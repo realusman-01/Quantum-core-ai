@@ -546,7 +546,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 @media(min-width:900px){#chat-box{padding-top:52px!important}.msg-wrap{max-width:820px!important}.input-area{margin-bottom:22px!important}}
 @media(max-width:640px){header{height:56px!important;padding:0 12px!important}.header-title{font-size:12px!important;letter-spacing:1.2px!important}#chat-box{padding:22px 14px 30px!important;gap:22px!important}.welcome{padding:28px 4px!important}.qc-mark{width:58px!important;height:58px!important;border-radius:18px!important}.qc-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin-top:22px!important}.qc-quick-grid .quick{min-height:66px!important;padding:12px!important;font-size:11px!important;gap:9px!important}.msg-wrap{max-width:100%!important}.msg.user{max-width:91%!important}.input-area{width:calc(100% - 16px)!important;margin-bottom:8px!important;padding:10px 11px 8px!important;border-radius:20px!important}#preview{width:calc(100% - 16px)!important}.tools{margin-top:5px!important}.token-counter{display:none!important}.tool-btn,.live-btn{height:32px!important;min-width:32px!important;width:32px!important}.live-btn{width:auto!important;padding:0 8px!important;font-size:10px!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
-</style>
+.reply-style-btn svg{width:17px;height:17px;vertical-align:-4px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.reply-style-btn{display:flex;align-items:center;justify-content:center;gap:2px}</style>
 </head>
 
 <body class="dark-mode">
@@ -574,23 +574,23 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <div class="setting-group"><label class="setting-label" data-i18n="theme">Theme</label><div class="segment"><button id="light-theme" onclick="setTheme('light')" data-i18n="light">Light</button><button id="dark-theme" class="active" onclick="setTheme('dark')" data-i18n="dark">Dark</button><button id="auto-theme" onclick="setTheme('auto')" data-i18n="auto">Auto</button></div></div>
 <div class="setting-group"><label class="setting-label" data-i18n="reply_style">Reply Style</label>
 <div class="reply-style-grid" id="reply-style-grid">
-<button class="reply-style-btn active" data-style="auto" onclick="setReplyStyle('auto')">🌐 Auto</button>
-<button class="reply-style-btn" data-style="concise" onclick="setReplyStyle('concise')">⚡ Concise</button>
-<button class="reply-style-btn" data-style="detailed" onclick="setReplyStyle('detailed')">📚 Detailed</button>
-<button class="reply-style-btn" data-style="creative" onclick="setReplyStyle('creative')">🎨 Creative</button>
-<button class="reply-style-btn" data-style="professional" onclick="setReplyStyle('professional')">💼 Professional</button>
-<button class="reply-style-btn" data-style="friendly" onclick="setReplyStyle('friendly')">😊 Friendly</button>
+<button class="reply-style-btn active" data-style="auto" onclick="setReplyStyle('auto')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg> Auto</button>
+<button class="reply-style-btn" data-style="concise" onclick="setReplyStyle('concise')"><svg viewBox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 10-13h-7l0-7Z"/></svg> Concise</button>
+<button class="reply-style-btn" data-style="detailed" onclick="setReplyStyle('detailed')"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg> Detailed</button>
+<button class="reply-style-btn" data-style="creative" onclick="setReplyStyle('creative')"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.7-3.1 1.5 1.5 0 0 1 1.3-2.3H18a3 3 0 0 0 3-3c0-5.3-4-9.6-9-9.6Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="7.5" r="1"/><circle cx="15.5" cy="9" r="1"/></svg> Creative</button>
+<button class="reply-style-btn" data-style="professional" onclick="setReplyStyle('professional')"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V4h8v3M3 12h18M10 12v2h4v-2"/></svg> Professional</button>
+<button class="reply-style-btn" data-style="friendly" onclick="setReplyStyle('friendly')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.3 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg> Friendly</button>
 </div>
 </div>
 <div class="setting-group"><label class="setting-label" data-i18n="language">App Language</label>
 <div class="custom-dropdown" id="ui-lang-dropdown">
-<button type="button" class="custom-dropdown-btn" onclick="toggleUiLangDropdown(event)"><span id="ui-lang-label">🇬🇧 English</span><i class="fa-solid fa-chevron-down"></i></button>
+<button type="button" class="custom-dropdown-btn" onclick="toggleUiLangDropdown(event)"><span id="ui-lang-label">English</span><i class="fa-solid fa-chevron-down"></i></button>
 <div class="custom-dropdown-menu" id="ui-lang-menu"></div>
 </div>
 </div>
 <div class="setting-group"><label class="setting-label" data-i18n="ai_lang">AI Response Language</label>
 <div class="custom-dropdown" id="ai-lang-dropdown">
-<button type="button" class="custom-dropdown-btn" onclick="toggleAiLangDropdown(event)"><span id="ai-lang-label">🌐 Auto (Same as User)</span><i class="fa-solid fa-chevron-down"></i></button>
+<button type="button" class="custom-dropdown-btn" onclick="toggleAiLangDropdown(event)"><span id="ai-lang-label">Auto (Same as User)</span><i class="fa-solid fa-chevron-down"></i></button>
 <div class="custom-dropdown-menu" id="ai-lang-menu"></div>
 </div>
 </div>
