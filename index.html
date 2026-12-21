@@ -650,11 +650,63 @@ header{height:58px;background:rgba(15,17,23,.88);backdrop-filter:blur(18px);bord
  .live-btn{font-size:10px;padding:0 8px;}
 }
 
+
+/* Quantum Core cinematic, lightweight startup screen */
+#splash-screen{
+ position:fixed;inset:0;z-index:99999;overflow:hidden;display:flex;flex-direction:column;
+ align-items:center;justify-content:center;gap:0;background:#080910;color:#e9e8f2;
+ transition:opacity .55s ease,visibility .55s ease;
+}
+#splash-screen:before,#splash-screen:after{content:"";position:absolute;pointer-events:none;border-radius:50%;filter:blur(1px);}
+#splash-screen:before{width:min(82vw,620px);height:min(82vw,620px);background:radial-gradient(circle,rgba(124,87,194,.19),rgba(74,66,147,.07) 38%,transparent 70%);}
+#splash-screen:after{width:100%;height:1px;top:50%;background:linear-gradient(90deg,transparent,rgba(167,139,250,.12),transparent);}
+.splash-orbit{position:relative;width:132px;height:132px;display:grid;place-items:center;margin-bottom:28px;z-index:1;}
+.splash-orbit-ring{position:absolute;inset:4px;border:1px solid rgba(167,139,250,.25);border-radius:31px;transform:rotate(45deg);animation:splashOrbit 9s linear infinite;}
+.splash-orbit-ring-a{border-color:rgba(167,139,250,.48);box-shadow:0 0 35px rgba(139,92,246,.1),inset 0 0 22px rgba(139,92,246,.06);}
+.splash-orbit-ring-b{inset:18px;border-color:rgba(129,140,248,.32);transform:rotate(0deg);animation:splashOrbitReverse 12s linear infinite;}
+.splash-core-mark{width:82px;height:82px;display:grid;place-items:center;color:#c4b5fd;filter:drop-shadow(0 0 18px rgba(167,139,250,.42));animation:splashPulse 2.8s ease-in-out infinite;}
+.splash-core-mark svg{width:100%;height:100%;}
+.splash-brand{z-index:1;font-size:23px;font-weight:850;letter-spacing:5px;color:#f5f3ff;}
+.splash-brand span{color:#a78bfa;}
+.splash-tagline{z-index:1;margin-top:9px;font-size:9px;letter-spacing:4px;font-weight:700;color:#77768e;}
+.splash-progress{z-index:1;width:174px;height:3px;margin-top:38px;border-radius:9px;overflow:hidden;background:rgba(255,255,255,.09);}
+.splash-progress span{display:block;width:42%;height:100%;border-radius:9px;background:linear-gradient(90deg,#8b5cf6,#a5b4fc);box-shadow:0 0 12px rgba(167,139,250,.7);animation:splashLoad 1.55s ease-in-out infinite;}
+.splash-status{z-index:1;display:flex;align-items:center;gap:8px;margin-top:17px;color:#9c9bad;font-size:9px;letter-spacing:1.65px;font-weight:700;}
+.splash-status i{width:6px;height:6px;border-radius:50%;background:#a78bfa;box-shadow:0 0 10px #a78bfa;animation:splashBlink 1.2s ease-in-out infinite;}
+.splash-version{z-index:1;position:absolute;bottom:26px;color:#55566a;font-size:8px;letter-spacing:1.8px;font-weight:700;}
+.splash-version span{padding:0 5px;color:#8b5cf6;}
+#splash-screen.hide{opacity:0;visibility:hidden;pointer-events:none;}
+@keyframes splashOrbit{to{transform:rotate(405deg)}}
+@keyframes splashOrbitReverse{to{transform:rotate(-360deg)}}
+@keyframes splashPulse{0%,100%{transform:scale(.96);opacity:.88}50%{transform:scale(1.04);opacity:1}}
+@keyframes splashLoad{0%{transform:translateX(-130%)}100%{transform:translateX(260%)}}
+@keyframes splashBlink{0%,100%{opacity:.35}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.splash-orbit-ring,.splash-core-mark,.splash-progress span,.splash-status i{animation:none!important}}
+@media(max-width:480px){.splash-orbit{width:112px;height:112px;margin-bottom:24px}.splash-core-mark{width:72px;height:72px}.splash-brand{font-size:19px;letter-spacing:4px}.splash-version{font-size:7px;letter-spacing:1.2px}}
+
 </style>
 </head>
 
 <body class="dark-mode">
-<div id="splash-screen"><div class="splash-logo">✨</div><div class="splash-title">QUANTUM CORE</div><div class="splash-loader"></div></div>
+<div id="splash-screen" aria-label="Quantum Core loading">
+  <div class="splash-orbit" aria-hidden="true">
+    <div class="splash-orbit-ring splash-orbit-ring-a"></div>
+    <div class="splash-orbit-ring splash-orbit-ring-b"></div>
+    <div class="splash-core-mark">
+      <svg viewBox="0 0 64 64" role="img" aria-label="Quantum Core">
+        <path d="M32 5 53 17v30L32 59 11 47V17L32 5Z" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <path d="m32 15 12 7v20l-12 7-12-7V22l12-7Z" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".72"/>
+        <path d="m32 24 7 4v8l-7 4-7-4v-8l7-4Z" fill="currentColor"/>
+        <path d="M32 5v10M53 17l-9 5M53 47l-9-5M32 59V49M11 47l9-5M11 17l9 5" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".55"/>
+      </svg>
+    </div>
+  </div>
+  <div class="splash-brand">QUANTUM <span>CORE</span></div>
+  <div class="splash-tagline">THINK BEYOND LIMITS</div>
+  <div class="splash-progress" role="presentation"><span></span></div>
+  <div class="splash-status"><i></i> INITIALIZING YOUR WORKSPACE</div>
+  <div class="splash-version">QUANTUM CORE AI <span>•</span> INTELLIGENCE INTERFACE</div>
+</div>
 <div id="overlay" onclick="closeDrawers()"></div>
 
 <aside id="sidebar" class="drawer">
