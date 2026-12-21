@@ -838,7 +838,7 @@ export default async function handler(req) {
     ? body.pdfAttachment
     : null;
   const hasPdfAttachment = !!pdfAttachmentRef;
-  const pdfPathPattern = /^quantum-pdfs\\/[A-Za-z0-9._-]{1,180}\\.pdf$/i;
+  const pdfPathPattern = /^quantum-pdfs\/[A-Za-z0-9._-]{1,180}\.pdf$/i;
   const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
   const rawConversationId = body?.conversationId || body?.conversation_id || body?.chatId || body?.chat_id || '';
