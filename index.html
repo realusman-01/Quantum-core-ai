@@ -629,22 +629,22 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 
 <div id="preview">
 <div class="preview-wrap" id="image-preview-wrap" style="display:none;"><img id="preview-img" class="preview-img"><button class="remove-img" onclick="removeImage()">×</button></div>
-<div class="pdf-preview-chip" id="pdf-preview-chip" style="display:none;"><i class="fa-solid fa-file-pdf"></i><div class="pdf-meta"><span class="pdf-name" id="pdf-name">document.pdf</span><span class="pdf-size" id="pdf-size">0 KB</span></div><button class="remove-img" style="position:static;margin-left:8px;" onclick="removePdf()">×</button></div>
+<div class="pdf-preview-chip" id="pdf-preview-chip" style="display:none;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M14 2v6h6M8 14h8M8 17h6"/></svg><div class="pdf-meta"><span class="pdf-name" id="pdf-name">document.pdf</span><span class="pdf-size" id="pdf-size">0 KB</span></div><button class="remove-img" style="position:static;margin-left:8px;" onclick="removePdf()">×</button></div>
 </div>
 
 <div id="speech-transcript-box"><div style="font-size:10px;font-weight:800;color:var(--primary);margin-bottom:4px;text-transform:uppercase;"><i class="fa-solid fa-wave-square"></i> Live Speech</div><div id="transcript-text" style="font-style:italic;">Listening...</div></div>
 
 <div class="input-area">
-<div class="input-row"><textarea id="user-input" rows="1" placeholder="Message Quantum Core..." oninput="resizeInput(this)" onkeydown="handleKeyDown(event)" enterkeyhint="enter" inputmode="text"></textarea><button id="action-btn" onclick="mainAction()" title="Send"><i id="action-icon" class="fa-solid fa-paper-plane"></i></button></div>
+<div class="input-row"><textarea id="user-input" rows="1" placeholder="Message Quantum Core..." oninput="resizeInput(this)" onkeydown="handleKeyDown(event)" enterkeyhint="enter" inputmode="text"></textarea><button id="action-btn" onclick="mainAction()" title="Send"><svg id="action-icon" viewBox="0 0 24 24"><path d="m21 3-7.2 18-3.7-7.1L3 10.2 21 3Z"/><path d="M10.1 13.9 21 3"/></svg></button></div>
 <div class="tools"><div class="tools-left">
-<button class="tool-btn" onclick="document.getElementById('file-input').click()" title="Upload image"><i class="fa-solid fa-paperclip"></i></button>
+<button class="tool-btn" onclick="document.getElementById('file-input').click()" title="Attach image"><svg viewBox="0 0 24 24"><path d="m8 12.5 7.2-7.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2"/></svg></button>
 <input id="file-input" type="file" accept="image/*" style="display:none" onchange="handleImage(event)">
-<button class="tool-btn" onclick="document.getElementById('camera-input').click()" title="Take photo"><i class="fa-solid fa-camera"></i></button>
+<button class="tool-btn" onclick="document.getElementById('camera-input').click()" title="Take photo"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10H2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
 <input id="camera-input" type="file" accept="image/*" capture="environment" style="display:none" onchange="handleImage(event)">
-<button class="tool-btn" onclick="document.getElementById('pdf-input').click()" title="Upload PDF"><i class="fa-solid fa-file-pdf"></i></button>
+<button class="tool-btn" onclick="document.getElementById('pdf-input').click()" title="Attach PDF"><svg viewBox="0 0 24 24"><path d="M6 2h8l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M14 2v6h6M8 14h8M8 17h6"/></svg></button>
 <input id="pdf-input" type="file" accept="application/pdf" style="display:none" onchange="handlePdf(event)">
-<button id="mic-btn" class="tool-btn" onclick="toggleVoiceInput()" title="Voice input"><i class="fa-solid fa-microphone"></i></button>
-<button id="gen-img-btn" class="tool-btn" onclick="openImageGenModal()" title="Generate image"><i class="fa-solid fa-image"></i></button>
+<button id="mic-btn" class="tool-btn" onclick="toggleVoiceInput()" title="Voice input"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></button>
+<button id="gen-img-btn" class="tool-btn" onclick="openImageGenModal()" title="Generate image"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m4 16 5-5 4 4 3-3 4 4M15 7h.01"/></svg></button>
 <button id="live-btn" class="live-btn" onclick="toggleLiveVoice()"><i class="fa-solid fa-tower-broadcast"></i> <span id="live-label">Go Live with AI</span></button>
 </div><div class="token-counter" id="token-counter">Tokens: ~0</div></div>
 </div>
@@ -1434,7 +1434,7 @@ function createMessageElement(role,text,image,index){
     else if(text&&text.startsWith("[PDF_DATA]")){const parts=text.split("|");const pdfName=parts[1]||"document.pdf";message.innerHTML+='<div class="pdf-preview-chip"><i class="fa-solid fa-file-pdf"></i><div class="pdf-meta"><span class="pdf-name">'+escapeHTML(pdfName)+'</span><span class="pdf-size">Analyzed</span></div></div>';}
     else if(text&&text.indexOf("[IMAGE_GEN]IMAGE_GENERATION_TRIGGER::")!==-1){const before=text.substring(0,text.indexOf("[IMAGE_GEN]IMAGE_GENERATION_TRIGGER::")).trim();if(before)message.innerHTML+=renderMarkdown(before);message.innerHTML+='<div class="image-generating-placeholder"><div class="spinner"></div><div class="image-generating-text">🎨 Generating image...</div></div>';}
     else{message.innerHTML+=renderMarkdown(text);}
-  }else{message.appendChild(document.createTextNode(text||""));}
+  }else{const raw=String(text||"");if(raw.startsWith("[PDF_DATA]|")){const p=raw.split("|");const chip=document.createElement("div");chip.className="pdf-message-card";chip.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M14 2v6h6M8 14h8M8 17h6"/></svg><span><strong>'+escapeHTML(p[1]||"PDF document")+'</strong><small>PDF attached · ready for analysis</small></span>';message.appendChild(chip);const question=raw.split("|").slice(2).join("|").trim();if(question)message.appendChild(document.createTextNode(question));}else{message.appendChild(document.createTextNode(raw));}}
   wrapper.appendChild(message);
   const actions=document.createElement("div");
   actions.className="actions";
@@ -2055,7 +2055,7 @@ function copyCodeFromButton(button){try{const code=decodeURIComponent(button.get
 async function copyText(text){try{await navigator.clipboard.writeText(text);showToast("Copied");}catch(e){const a=document.createElement("textarea");a.value=text;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();showToast("Copied");}}
 function sendQuick(text){userInput.value=text;resizeInput(userInput);mainAction();}
 function mainAction(){if(isGenerating)stopGeneration();else sendMessage();}
-function setGenerating(v){isGenerating=v;if(v){actionBtn.classList.add("stop");actionIcon.className="fa-solid fa-stop";}else{actionBtn.classList.remove("stop");actionIcon.className="fa-solid fa-paper-plane";}}
+function setGenerating(v){isGenerating=v;if(v){actionBtn.classList.add("stop");actionIcon.innerHTML='<rect x="6" y="6" width="12" height="12" rx="2"/>';}else{actionBtn.classList.remove("stop");actionIcon.innerHTML='<path d="m21 3-7.2 18-3.7-7.1L3 10.2 21 3Z"/><path d="M10.1 13.9 21 3"/>';}}
 
 async function sendMessage(overrideText){
   overrideText=(overrideText===undefined)?null:overrideText;
