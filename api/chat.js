@@ -821,7 +821,8 @@ flowchart TD
 \`\`\`
 `;
 
-export default async function handler(req) {
+export default {
+  async fetch(req) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
@@ -1197,4 +1198,5 @@ export default async function handler(req) {
     status: 200,
     headers: { ...CORS_HEADERS, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no' }
   });
-}
+  }
+};
