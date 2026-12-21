@@ -546,7 +546,75 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 @media(min-width:900px){#chat-box{padding-top:52px!important}.msg-wrap{max-width:820px!important}.input-area{margin-bottom:22px!important}}
 @media(max-width:640px){header{height:56px!important;padding:0 12px!important}.header-title{font-size:12px!important;letter-spacing:1.2px!important}#chat-box{padding:22px 14px 30px!important;gap:22px!important}.welcome{padding:28px 4px!important}.qc-mark{width:58px!important;height:58px!important;border-radius:18px!important}.qc-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin-top:22px!important}.qc-quick-grid .quick{min-height:66px!important;padding:12px!important;font-size:11px!important;gap:9px!important}.msg-wrap{max-width:100%!important}.msg.user{max-width:91%!important}.input-area{width:calc(100% - 16px)!important;margin-bottom:8px!important;padding:10px 11px 8px!important;border-radius:20px!important}#preview{width:calc(100% - 16px)!important}.tools{margin-top:5px!important}.token-counter{display:none!important}.tool-btn,.live-btn{height:32px!important;min-width:32px!important;width:32px!important}.live-btn{width:auto!important;padding:0 8px!important;font-size:10px!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
-.reply-style-btn svg{width:17px;height:17px;vertical-align:-4px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.reply-style-btn{display:flex;align-items:center;justify-content:center;gap:2px}</style>
+.reply-style-btn svg{width:17px;height:17px;vertical-align:-4px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.reply-style-btn{display:flex;align-items:center;justify-content:center;gap:2px}
+/* Quantum Core 3.0 visual system: calmer, focused, ChatGPT-style workspace */
+:root{
+ --bg:#0b0d12;--card:#151820;--primary:#a78bfa;--accent:#f5f5f5;--text:#ececf1;
+ --muted:#9a9ba5;--sidebar:#101218;--border:#292c35;--hover:#20232c;--code:#080a0f;
+ --shadow:0 18px 55px rgba(0,0,0,.28);--gradient-1:linear-gradient(135deg,#8b5cf6,#6366f1);
+ --gradient-2:linear-gradient(135deg,#7c3aed,#4f46e5);
+}
+body{background:var(--bg);color:var(--text);}
+body::before{background:radial-gradient(ellipse at 50% -20%,rgba(139,92,246,.10),transparent 55%);}
+header{height:58px;background:rgba(15,17,23,.88);backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,255,255,.07);box-shadow:none;padding:0 18px;}
+.header-title{font-size:14px;letter-spacing:1.4px;background:linear-gradient(90deg,#c4b5fd,#818cf8);-webkit-background-clip:text;}
+.mode-badge{background:rgba(139,92,246,.14);color:#c4b5fd;border:1px solid rgba(167,139,250,.24);box-shadow:none;border-radius:20px;padding:5px 10px;}
+.icon-btn{color:#b8bac5;border-radius:10px;}
+.icon-btn:hover{background:#242731;color:#fff;transform:none;}
+.drawer{background:#101218;border-color:#292c35;box-shadow:0 18px 60px rgba(0,0,0,.45);}
+.drawer-title{color:#c4b5fd;letter-spacing:1.1px;}
+.search-box,.prompt-area,.modal-input{background:#171a22;border:1px solid #30333d;color:#eee;border-radius:12px;}
+.search-box:focus,.prompt-area:focus,.modal-input:focus{border-color:#8b5cf6;box-shadow:0 0 0 3px rgba(139,92,246,.14);}
+.new-chat{background:#24202f;border:1px solid rgba(167,139,250,.25);box-shadow:none;color:#e5dcff;}
+.new-chat:hover{background:#302640;box-shadow:0 8px 24px rgba(0,0,0,.2);}
+.folder-chip,.chat-item,.setting-row,.info-box,.export-btn{background:#171a22;border-color:#2b2e38;color:#d9dae2;box-shadow:none;}
+.folder-chip.active{background:#312544;border-color:#7552a8;color:#e9ddff;box-shadow:none;}
+.chat-item{border-radius:12px;padding:11px;}
+.chat-item:hover,.chat-item.active{background:#20232c;border-color:#51416d;box-shadow:none;transform:none;}
+.chat-title{color:#e7e7ed;font-weight:650;}
+.chat-preview{color:#858895;}
+#chat-box{max-width:940px;width:100%;margin:0 auto;padding:28px 30px 36px;gap:26px;}
+.welcome{max-width:660px;padding:24px 20px;}
+.welcome-logo{font-size:44px;filter:drop-shadow(0 5px 18px rgba(139,92,246,.25));}
+.welcome h2{font-size:30px;letter-spacing:-.8px;background:linear-gradient(90deg,#e9d5ff,#a5b4fc);-webkit-background-clip:text;}
+.welcome p{font-size:14px;color:#9b9daa;}
+.quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:600px;margin:28px auto 0;gap:10px;}
+.quick{min-height:58px;text-align:left;padding:13px 15px;background:#151820;border:1px solid #2c303a;border-radius:14px;color:#d8d9e1;font-size:12.5px;}
+.quick:hover{background:#20232c;border-color:#66508b;color:#eee;transform:translateY(-1px);box-shadow:none;}
+.msg-wrap{max-width:100%;gap:8px;}
+.msg{font-size:14.5px;line-height:1.78;padding:0;border-radius:0;}
+.msg.user{max-width:min(78%,650px);padding:12px 16px;background:#272333;color:#f2edff;border:1px solid rgba(167,139,250,.15);border-radius:18px 18px 5px 18px;box-shadow:none;}
+.msg.bot{width:100%;padding:2px 0 4px;background:transparent;border:0;border-radius:0;box-shadow:none;}
+.bot-wrap{padding:0 2px;}
+.msg.bot h1,.msg.bot h2,.msg.bot h3{color:#d4c4ff;}
+.code-wrapper{border:1px solid #303440;border-radius:13px;box-shadow:none;}
+.code-head{background:#171a22;}
+#composer,.composer,.input-container{background:transparent;}
+.composer-wrap{max-width:900px;margin:0 auto;width:100%;padding:0 22px 18px;}
+.prompt-container,.input-box,.composer-box{background:#171a22!important;border:1px solid #343743!important;border-radius:22px!important;box-shadow:0 10px 35px rgba(0,0,0,.22)!important;}
+.prompt-container:focus-within,.input-box:focus-within,.composer-box:focus-within{border-color:#67518c!important;box-shadow:0 0 0 3px rgba(139,92,246,.10)!important;}
+.tool-btn,.action-btn{color:#a9abb6;}
+.tool-btn:hover,.action-btn:hover{background:#292d38;color:#eee;}
+#action-btn{background:#eee;color:#171820;border-radius:50%;box-shadow:none;}
+#action-btn:hover{background:#d7c8f7;}
+.modal-card{background:#171a22;border:1px solid #343743;box-shadow:0 25px 80px rgba(0,0,0,.5);}
+.segment{background:#11141b;border-color:#30333d;}
+.segment button.active{background:#3a2d50;color:#e8dcff;box-shadow:none;}
+.setting-label{color:#999cab;}
+.export-btn:hover{background:#222631;border-color:#66508b;color:#e9ddff;}
+@media(max-width:700px){
+ header{height:54px;padding:0 10px;}
+ #chat-box{padding:22px 16px 26px;gap:22px;}
+ .welcome{padding:20px 8px;}
+ .welcome h2{font-size:25px;}
+ .quick-grid{grid-template-columns:1fr;gap:8px;margin-top:22px;}
+ .quick{min-height:50px;}
+ .msg.user{max-width:90%;}
+ .composer-wrap{padding:0 10px 10px;}
+ .drawer{width:min(88vw,340px);}
+}
+
+</style>
 </head>
 
 <body class="dark-mode">
@@ -2067,14 +2135,14 @@ async function sendMessage(overrideText){
   if(overrideText===null){userInput.value="";userInput.style.height="44px";}
   removeImage();removePdf();
   let finalContent=text;
-  if(pdfToSend){finalContent=(text?text+"\n\n":"")+"[PDF_DATA]|"+pdfToSend.name+"|"+(pdfToSend.text||"").slice(0,12000);}
+  if(pdfToSend){finalContent="[PDF_DATA]|"+pdfToSend.name+"|"+(text||"Please read the attached PDF and provide a clear summary of its contents.");}
   if(chat.messages.length===0)chat.title=text?text.replace(/\s+/g," ").slice(0,45):(pdfToSend?"PDF Chat":"Image");
   chat.messages.push({role:"user",content:finalContent,image:imageToSend,pdfPages:pdfToSend?.pages||[]});
   renderCurrentChat();renderChatList();scheduleSave();
   const bot=createMessageElement("bot","Thinking...",null,-1);
   chatBox.appendChild(bot.wrapper);scrollToBottom(false);setGenerating(true);
   abortController=new AbortController();
-  try{await streamAIResponse(bot.message,finalContent,abortController.signal,imageToSend,bot);}
+  try{await streamAIResponse(bot.message,finalContent,abortController.signal,imageToSend,bot,pdfToSend);}
   catch(error){if(error.name==="AbortError")bot.message.innerHTML="<span style='color:var(--muted)'>Stopped.</span>";else showErrorInMessage(bot.message,error);}
   finally{setGenerating(false);abortController=null;}
 }
@@ -2242,16 +2310,27 @@ function buildSystemInstruction(){
   return finalInstruction;
 }
 
-async function streamAIResponse(botElement,userPrompt,signal,imageOverride,botRef){
+async function streamAIResponse(botElement,userPrompt,signal,imageOverride,botRef,pdfOverride){
   const useLocalKey=LOCAL_TEST_API_KEY&&LOCAL_TEST_API_KEY.trim()!=="";
   const url=useLocalKey?"direct":"/api/chat";
   const chat=getCurrentChat();
   if(!chat)throw new Error("Chat unavailable");
-  const contents=chat.messages.map(function(m){
+  let latestUserIndex=-1;
+  for(let i=chat.messages.length-1;i>=0;i--){if(chat.messages[i].role==="user"){latestUserIndex=i;break;}}
+  const contents=chat.messages.map(function(m,index){
     const parts=[];
     if(m.image){const split=m.image.split(",");const data=split[1];const mime=m.image.split(";")[0].replace("data:","");if(data)parts.push({inlineData:{mimeType:mime,data:data}});}
-    if(Array.isArray(m.pdfPages)){m.pdfPages.slice(0,4).forEach(function(page){if(typeof page==="string"&&page.startsWith("data:image/")){const split=page.split(",");const mime=page.slice(5,page.indexOf(";"));if(split[1])parts.push({inlineData:{mimeType:mime,data:split[1]}});}});}
+    if(!pdfOverride&&Array.isArray(m.pdfPages)){m.pdfPages.slice(0,4).forEach(function(page){if(typeof page==="string"&&page.startsWith("data:image/")){const split=page.split(",");const mime=page.slice(5,page.indexOf(";"));if(split[1])parts.push({inlineData:{mimeType:mime,data:split[1]}});}});}
     let msgText=m.content||"Analyze image.";
+    if(pdfOverride&&index===latestUserIndex&&pdfOverride.base64){
+      parts.push({inlineData:{mimeType:"application/pdf",data:pdfOverride.base64}});
+      if(msgText.startsWith("[PDF_DATA]|")){
+        const pdfParts=msgText.split("|");
+        const pdfName=pdfParts[1]||"document.pdf";
+        const pdfQuestion=pdfParts.slice(2).join("|").trim();
+        msgText="The user attached the PDF document: "+pdfName+". Read and analyze the attached PDF itself.\n\nUser request: "+(pdfQuestion||"Summarize the document and explain its key points.");
+      }
+    }
     if(msgText.startsWith("[IMAGE_DATA]"))msgText="Generate an image.";
     if(msgText.indexOf("[IMAGE_GEN]")!==-1)msgText=msgText.split("[IMAGE_GEN]")[0].trim()||"Generate an image.";
     parts.push({text:msgText});
@@ -3003,12 +3082,15 @@ async function handlePdf(e){
   const file=e.target.files[0];
   if(!file)return;
   if(file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf")){showToast("Please select a PDF document");e.target.value="";return;}
-  if(file.size>15*1024*1024){showToast("PDF must be under 15MB");e.target.value="";return;}
+  if(file.size>3*1024*1024){showToast("For direct PDF understanding, please use a PDF under 3MB.");e.target.value="";return;}
   showToast("Reading PDF pages...");
   try{
     if(!window.pdfjsLib||!pdfjsLib.getDocument)throw new Error("PDF reader could not load. Refresh and try again.");
     const bytes=new Uint8Array(await file.arrayBuffer());
-    const pdf=await pdfjsLib.getDocument({data:bytes}).promise;
+    let binary="";
+    for(let offset=0;offset<bytes.length;offset+=0x8000){binary+=String.fromCharCode.apply(null,bytes.subarray(offset,Math.min(offset+0x8000,bytes.length)));}
+    const pdfBase64=btoa(binary);
+    const pdf=await pdfjsLib.getDocument({data:bytes.slice()}).promise;
     if(!pdf.numPages)throw new Error("This PDF has no readable pages.");
     let extractedText="";
     const pageCount=Math.min(pdf.numPages,40);
@@ -3035,7 +3117,7 @@ async function handlePdf(e){
       }
     }
     if(!usefulText&&pageImages.length===0)throw new Error("Could not read this PDF. It may be damaged or password protected.");
-    pdfAttachment={name:file.name,size:file.size,text:usefulText.slice(0,12000),pages:pageImages,pageCount:pdf.numPages};
+    pdfAttachment={name:file.name,size:file.size,text:usefulText.slice(0,12000),pages:pageImages,pageCount:pdf.numPages,base64:pdfBase64,mimeType:"application/pdf"};
     document.getElementById("pdf-name").innerText=file.name;
     document.getElementById("pdf-size").innerText=pdf.numPages+" pages · "+formatBytes(file.size);
     document.getElementById("pdf-preview-chip").style.display="";
