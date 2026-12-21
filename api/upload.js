@@ -30,6 +30,7 @@ export default {
         }
 
         return {
+          access: 'private',
           allowedContentTypes: ['application/pdf'],
           maximumSizeInBytes: MAX_PDF_BYTES,
           addRandomSuffix: true,
