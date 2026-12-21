@@ -1,5 +1,5 @@
 export const config = {
-  runtime: 'edge'
+  runtime: 'nodejs'
 };
 
 import { get } from '@vercel/blob';
