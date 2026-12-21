@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#2563eb">
 <title>Quantum Core AI</title>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";}</script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.0/dist/mermaid.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
@@ -2040,9 +2042,9 @@ async function sendMessage(overrideText){
   if(overrideText===null){userInput.value="";userInput.style.height="44px";}
   removeImage();removePdf();
   let finalContent=text;
-  if(pdfToSend){finalContent=(text?text+"\n\n":"")+"[PDF_DATA]|"+pdfToSend.name+"|"+pdfToSend.text.slice(0,8000);}
+  if(pdfToSend){finalContent=(text?text+"\n\n":"")+"[PDF_DATA]|"+pdfToSend.name+"|"+(pdfToSend.text||"").slice(0,12000);}
   if(chat.messages.length===0)chat.title=text?text.replace(/\s+/g," ").slice(0,45):(pdfToSend?"PDF Chat":"Image");
-  chat.messages.push({role:"user",content:finalContent,image:imageToSend});
+  chat.messages.push({role:"user",content:finalContent,image:imageToSend,pdfPages:pdfToSend?.pages||[]});
   renderCurrentChat();renderChatList();scheduleSave();
   const bot=createMessageElement("bot","Thinking...",null,-1);
   chatBox.appendChild(bot.wrapper);scrollToBottom(false);setGenerating(true);
@@ -2223,6 +2225,7 @@ async function streamAIResponse(botElement,userPrompt,signal,imageOverride,botRe
   const contents=chat.messages.map(function(m){
     const parts=[];
     if(m.image){const split=m.image.split(",");const data=split[1];const mime=m.image.split(";")[0].replace("data:","");if(data)parts.push({inlineData:{mimeType:mime,data:data}});}
+    if(Array.isArray(m.pdfPages)){m.pdfPages.slice(0,4).forEach(function(page){if(typeof page==="string"&&page.startsWith("data:image/")){const split=page.split(",");const mime=page.slice(5,page.indexOf(";"));if(split[1])parts.push({inlineData:{mimeType:mime,data:split[1]}});}});}
     let msgText=m.content||"Analyze image.";
     if(msgText.startsWith("[IMAGE_DATA]"))msgText="Generate an image.";
     if(msgText.indexOf("[IMAGE_GEN]")!==-1)msgText=msgText.split("[IMAGE_GEN]")[0].trim()||"Generate an image.";
@@ -2974,36 +2977,49 @@ function updatePreviewVisibility(){
 async function handlePdf(e){
   const file=e.target.files[0];
   if(!file)return;
-  if(file.size>15*1024*1024){showToast("PDF must be under 15MB");return;}
-  showToast("📄 Reading PDF...");
+  if(file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf")){showToast("Please select a PDF document");e.target.value="";return;}
+  if(file.size>15*1024*1024){showToast("PDF must be under 15MB");e.target.value="";return;}
+  showToast("Reading PDF pages...");
   try{
-    const arrayBuffer=await file.arrayBuffer();
+    if(!window.pdfjsLib||!pdfjsLib.getDocument)throw new Error("PDF reader could not load. Refresh and try again.");
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    const pdf=await pdfjsLib.getDocument({data:bytes}).promise;
+    if(!pdf.numPages)throw new Error("This PDF has no readable pages.");
     let extractedText="";
-    try{
-      if(window.pdfjsLib && window.pdfjsLib.getDocument){
-        const pdf=await window.pdfjsLib.getDocument({data:arrayBuffer}).promise;
-        const maxPages=Math.min(pdf.numPages,30);
-        for(let i=1;i<=maxPages;i++){
-          const page=await pdf.getPage(i);
-          const content=await page.getTextContent();
-          const pageText=content.items.map(function(it){return it.str;}).join(" ");
-          extractedText+="\n--- Page "+i+" ---\n"+pageText;
-        }
-      }
-    }catch(err){ console.warn("pdf.js failed:",err); }
-    if(!extractedText.trim()){
-      const decoder=new TextDecoder("utf-8",{fatal:false});
-      const raw=decoder.decode(arrayBuffer);
-      extractedText=raw.replace(/[^\x20-\x7E\n]+/g," ").trim();
+    const pageCount=Math.min(pdf.numPages,40);
+    for(let i=1;i<=pageCount;i++){
+      const page=await pdf.getPage(i);
+      const content=await page.getTextContent();
+      const pageText=content.items.map(function(item){return item.str||"";}).join(" ").replace(/\s+/g," ").trim();
+      if(pageText)extractedText+="\n\n[Page "+i+"]\n"+pageText;
     }
-    if(!extractedText.trim()){showToast("⚠️ Could not extract text (maybe scanned)");return;}
-    pdfAttachment={ name:file.name, size:file.size, text:extractedText.slice(0,15000) };
+    const usefulText=extractedText.replace(/\[Page \d+\]/g,"").trim();
+    let pageImages=[];
+    if(usefulText.length<80){
+      const renderCount=Math.min(pdf.numPages,4);
+      for(let i=1;i<=renderCount;i++){
+        const page=await pdf.getPage(i);
+        const base=page.getViewport({scale:1});
+        const viewport=page.getViewport({scale:Math.min(1.35,1200/base.width)});
+        const canvas=document.createElement("canvas");
+        canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+        const ctx=canvas.getContext("2d",{alpha:false});
+        await page.render({canvasContext:ctx,viewport:viewport}).promise;
+        pageImages.push(canvas.toDataURL("image/jpeg",0.68));
+        canvas.width=0;canvas.height=0;
+      }
+    }
+    if(!usefulText&&pageImages.length===0)throw new Error("Could not read this PDF. It may be damaged or password protected.");
+    pdfAttachment={name:file.name,size:file.size,text:usefulText.slice(0,12000),pages:pageImages,pageCount:pdf.numPages};
     document.getElementById("pdf-name").innerText=file.name;
-    document.getElementById("pdf-size").innerText=formatBytes(file.size);
+    document.getElementById("pdf-size").innerText=pdf.numPages+" pages · "+formatBytes(file.size);
     document.getElementById("pdf-preview-chip").style.display="";
     updatePreviewVisibility();
-    showToast("✅ PDF ready ("+Math.round(extractedText.length/1000)+"k chars)");
-  }catch(err){ console.error("PDF parse failed:",err); showToast("⚠️ Failed to read PDF"); }
+    showToast(pageImages.length?"Scanned PDF pages ready for visual analysis":"PDF text extracted and ready");
+  }catch(err){
+    console.error("PDF read failed:",err);
+    showToast(err.message||"Could not read this PDF");
+  }
   e.target.value="";
 }
 function removePdf(){
