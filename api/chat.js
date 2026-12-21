@@ -64,7 +64,10 @@ function getLatestUserText(contents) {
         .join(' ')
         .trim();
 
-      if (text) return text;
+      if (text) {
+        const pdfMatch = text.match(/^\[PDF_DATA\]\|[^|]*\|([\s\S]*)$/);
+        return pdfMatch ? (pdfMatch[1].trim() || 'Please analyze the attached PDF document.') : text;
+      }
     }
   }
 
@@ -829,6 +832,13 @@ export default async function handler(req) {
   const activeMode = body?.mode === 'core' ? 'core' : 'fast';
   const clientInstruction = body?.systemInstruction?.parts?.[0]?.text || '';
   const userText = getLatestUserText(contents);
+  const hasPdfAttachment = contents.some(message =>
+    Array.isArray(message?.parts) && message.parts.some(part =>
+      part?.inlineData?.mimeType === 'application/pdf' &&
+      typeof part?.inlineData?.data === 'string' &&
+      part.inlineData.data.length > 0
+    )
+  );
 
   const rawConversationId = body?.conversationId || body?.conversation_id || body?.chatId || body?.chat_id || '';
   const conversationId = typeof rawConversationId === 'string' ? rawConversationId.slice(0, 200) : '';
@@ -989,7 +999,7 @@ export default async function handler(req) {
         let lastError = null;
         let succeeded = false;
 
-        if (!isDiagram) {
+        if (!isDiagram && !hasPdfAttachment) {
           const radoxChain = RADOX_MODELS[activeMode] || RADOX_MODELS.fast;
           const openaiMessages = contentsToMessages(contents);
 
@@ -1055,6 +1065,9 @@ export default async function handler(req) {
         }
 
         if (!succeeded) {
+          if (hasPdfAttachment) {
+            send({ type: 'status', status: 'Reading PDF document...', stage: 'analyzing' });
+          }
           const geminiChain = GEMINI_MODEL_CHAIN[activeMode] || GEMINI_MODEL_CHAIN.fast;
           for (const model of geminiChain) {
             let attemptSent = false;
