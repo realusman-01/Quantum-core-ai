@@ -404,6 +404,20 @@ body.select-locked .msg-wrap.select-active *{-webkit-user-select:text !important
 .think-box.collapsed .think-header i{transform:rotate(-90deg);}
 .think-content{padding:14px;color:var(--muted);font-size:13px;line-height:1.7;border-top:1px solid rgba(139, 92, 246, 0.15);white-space:pre-wrap;font-style:italic;}
 .think-box.collapsed .think-content{display:none;}
+
+/* Quantum Core visual refresh */
+:root{color-scheme:dark}
+body{background:radial-gradient(ellipse at 15% 0%,rgba(79,70,229,.13),transparent 38%),radial-gradient(ellipse at 90% 100%,rgba(124,58,237,.10),transparent 35%),#080b14}
+button,.btn{transition:background .2s ease,border-color .2s ease,transform .2s ease}
+button:active,.btn:active{transform:scale(.98)}
+#chat-container,.chat-container{scrollbar-width:thin;scrollbar-color:rgba(129,140,248,.35) transparent}
+.message.user,.user-message,.message-user{background:linear-gradient(135deg,rgba(79,70,229,.96),rgba(109,40,217,.92));border:1px solid rgba(167,139,250,.24);box-shadow:0 8px 28px rgba(79,70,229,.14)}
+.message.assistant,.assistant-message,.message-assistant{background:rgba(17,24,39,.72);border:1px solid rgba(148,163,184,.12);backdrop-filter:blur(14px)}
+header,.header,.top-bar{backdrop-filter:blur(18px);background:rgba(8,11,20,.78)}
+input,textarea{background:rgba(15,23,42,.82)!important;border-color:rgba(148,163,184,.18)!important}
+input:focus,textarea:focus{border-color:rgba(129,140,248,.7)!important;box-shadow:0 0 0 3px rgba(99,102,241,.13)!important;outline:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
 </style>
 </head>
 
