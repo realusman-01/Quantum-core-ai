@@ -1,9 +1,12 @@
 import { handleUpload } from '@vercel/blob/client';
 
+export const config = { runtime: 'nodejs' };
+
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
 const PDF_PATH_PATTERN = /^quantum-pdfs\/[A-Za-z0-9._-]{1,180}\.pdf$/i;
 
-export default async function handler(request) {
+export default {
+  async fetch(request) {
   if (request.method !== 'POST') {
     return Response.json({ error: 'Method not allowed' }, { status: 405 });
   }
@@ -43,4 +46,5 @@ export default async function handler(request) {
       { status: 400 }
     );
   }
-}
+  }
+};
