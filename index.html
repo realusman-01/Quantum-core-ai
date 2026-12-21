@@ -614,6 +614,42 @@ header{height:58px;background:rgba(15,17,23,.88);backdrop-filter:blur(18px);bord
  .drawer{width:min(88vw,340px);}
 }
 
+
+/* Actual composer and message layout refinements */
+.chat-wrapper{min-height:0;background:transparent;}
+#chat-box{max-width:900px;width:100%;margin:0 auto;padding:30px 28px 34px;gap:28px;}
+.input-area{width:min(900px,calc(100% - 40px));margin:0 auto;padding:12px 18px 18px;background:rgba(11,13,18,.94);border:1px solid rgba(255,255,255,.06);border-bottom:0;border-radius:22px 22px 0 0;backdrop-filter:blur(18px);}
+.input-row{display:flex;align-items:flex-end;gap:12px;padding:13px 14px;background:#171a22;border:1px solid #343743;border-radius:20px;transition:border-color .2s,box-shadow .2s;}
+.input-row:focus-within{border-color:#67518c;box-shadow:0 0 0 3px rgba(139,92,246,.10);}
+#user-input{min-height:28px;max-height:180px;flex:1;background:transparent;color:#f0eff5;border:0;outline:0;resize:none;font-size:15px;line-height:1.55;padding:3px 2px;}
+#user-input::placeholder{color:#858895;}
+#action-btn{width:38px;height:38px;min-width:38px;border:0;border-radius:13px;background:#eee;color:#15151b;display:grid;place-items:center;box-shadow:none;}
+#action-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 4px 0;}
+.tools-left{display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+.tool-btn{width:36px;height:36px;border:0;border-radius:11px;background:transparent;color:#a9abb6;display:grid;place-items:center;}
+.tool-btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+.tool-btn:hover{background:#292d38;color:#eee;}
+.live-btn{height:34px;padding:0 12px;border-radius:11px;border:1px solid #3b334b;background:#211b2b;color:#d8c8f7;font-size:11px;font-weight:700;}
+#preview{width:min(900px,calc(100% - 40px));margin:0 auto;padding:8px 18px 0;background:rgba(11,13,18,.94);}
+#preview.active{display:block;}
+.pdf-preview-chip,.pdf-message-card{background:#201d29;border:1px solid #493a60;border-radius:13px;color:#e8ddfa;}
+.pdf-preview-chip svg,.pdf-message-card svg{stroke:#c4a7f7;}
+#speech-transcript-box{background:#171a22;border:1px solid #343743;color:#ddd;border-radius:14px;}
+#scroll-btn{background:#24202f;border:1px solid #51416d;color:#e5dcff;box-shadow:none;}
+.actions{opacity:.78;}
+.action-btn{border-radius:9px;}
+@media(max-width:700px){
+ #chat-box{padding:22px 16px 24px;gap:22px;}
+ .input-area,#preview{width:100%;padding-left:12px;padding-right:12px;border-radius:0;}
+ .input-area{padding-bottom:10px;}
+ .input-row{border-radius:18px;padding:10px 11px;}
+ .tools{gap:4px;}
+ .tools-left{gap:1px;}
+ .tool-btn{width:34px;height:34px;}
+ .live-btn{font-size:10px;padding:0 8px;}
+}
+
 </style>
 </head>
 
@@ -2315,9 +2351,10 @@ async function streamAIResponse(botElement,userPrompt,signal,imageOverride,botRe
   const url=useLocalKey?"direct":"/api/chat";
   const chat=getCurrentChat();
   if(!chat)throw new Error("Chat unavailable");
+  const conversationMessages=pdfOverride?chat.messages.slice(-10):chat.messages;
   let latestUserIndex=-1;
-  for(let i=chat.messages.length-1;i>=0;i--){if(chat.messages[i].role==="user"){latestUserIndex=i;break;}}
-  const contents=chat.messages.map(function(m,index){
+  for(let i=conversationMessages.length-1;i>=0;i--){if(conversationMessages[i].role==="user"){latestUserIndex=i;break;}}
+  const contents=conversationMessages.map(function(m,index){
     const parts=[];
     if(m.image){const split=m.image.split(",");const data=split[1];const mime=m.image.split(";")[0].replace("data:","");if(data)parts.push({inlineData:{mimeType:mime,data:data}});}
     if(!pdfOverride&&Array.isArray(m.pdfPages)){m.pdfPages.slice(0,4).forEach(function(page){if(typeof page==="string"&&page.startsWith("data:image/")){const split=page.split(",");const mime=page.slice(5,page.indexOf(";"));if(split[1])parts.push({inlineData:{mimeType:mime,data:split[1]}});}});}
@@ -3082,7 +3119,7 @@ async function handlePdf(e){
   const file=e.target.files[0];
   if(!file)return;
   if(file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf")){showToast("Please select a PDF document");e.target.value="";return;}
-  if(file.size>3*1024*1024){showToast("For direct PDF understanding, please use a PDF under 3MB.");e.target.value="";return;}
+  if(file.size>2.5*1024*1024){showToast("For direct PDF understanding, please use a PDF under 2.5MB.");e.target.value="";return;}
   showToast("Reading PDF pages...");
   try{
     if(!window.pdfjsLib||!pdfjsLib.getDocument)throw new Error("PDF reader could not load. Refresh and try again.");
