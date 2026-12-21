@@ -4,6 +4,18 @@ export const config = {
 };
 
 const CF_MODEL = '@cf/black-forest-labs/flux-1-schnell';
+const MAX_PROMPT_LENGTH = 4000;
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 45000) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -27,13 +39,16 @@ export default async function handler(req, res) {
   if (!prompt || typeof prompt !== 'string' || !prompt.trim()) {
     return res.status(400).json({ error: 'prompt is required' });
   }
+  if (prompt.length > MAX_PROMPT_LENGTH) {
+    return res.status(413).json({ error: 'Image prompt is too long. Keep it under 4,000 characters.' });
+  }
 
   const url = `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${CF_MODEL}`;
 
   try {
-    console.log('Image gen:', prompt.substring(0, 100));
+    console.log('Image generation request received. Prompt length:', prompt.trim().length);
 
-    const cfRes = await fetch(url, {
+    const cfRes = await fetchWithTimeout(url, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${apiToken}`,
@@ -59,6 +74,11 @@ export default async function handler(req, res) {
       return res.status(cfRes.status).json({ error: friendly, details: errDetails });
     }
 
+    const declaredLength = Number(cfRes.headers.get('content-length') || 0);
+    if (declaredLength > MAX_IMAGE_BYTES) {
+      return res.status(502).json({ error: 'Generated image exceeded the response size limit.' });
+    }
+
     const contentType = (cfRes.headers.get('content-type') || '').toLowerCase();
     console.log('CF Response Content-Type:', contentType);
 
@@ -68,7 +88,6 @@ export default async function handler(req, res) {
     if (contentType.includes('application/json')) {
       // JSON response: { result: { image: "base64..." } }
       const data = await cfRes.json();
-      console.log('CF JSON keys:', Object.keys(data));
 
       // Different possible paths
       if (data.result && data.result.image) {
@@ -87,6 +106,9 @@ export default async function handler(req, res) {
     } else {
       // Raw binary response
       const arrayBuffer = await cfRes.arrayBuffer();
+      if (arrayBuffer.byteLength > MAX_IMAGE_BYTES) {
+        return res.status(502).json({ error: 'Generated image exceeded the response size limit.' });
+      }
       const bytes = new Uint8Array(arrayBuffer);
       console.log('CF binary size:', bytes.length, 'first bytes:', bytes[0], bytes[1], bytes[2], bytes[3]);
 
@@ -112,7 +134,8 @@ export default async function handler(req, res) {
     });
 
   } catch (err) {
-    console.error('Proxy error:', err);
-    return res.status(502).json({ error: err.message });
+    console.error('Image proxy error:', err?.name || 'Error', err?.message || 'Unknown failure');
+    const message = err?.name === 'AbortError' ? 'Image generation timed out. Please try again.' : 'Image generation failed. Please try again.';
+    return res.status(502).json({ error: message });
   }
 }
