@@ -3268,7 +3268,7 @@ async function handlePdf(e){
   const file=e.target.files[0];
   if(!file)return;
   if(file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf")){showToast("Please select a PDF document");e.target.value="";return;}
-  if(file.size>10*1024*1024){showToast("PDF size limit is 10 MB.");e.target.value="";return;}
+  if(file.size>4*1024*1024){showToast("PDF size limit is 4 MB for secure private uploads.");e.target.value="";return;}
   showToast("Reading PDF pages...");
   try{
     if(!window.pdfjsLib||!pdfjsLib.getDocument)throw new Error("PDF reader could not load. Refresh and try again.");
@@ -3302,14 +3302,11 @@ async function handlePdf(e){
     if(!usefulText&&pageImages.length===0)throw new Error("Could not read this PDF. It may be damaged or password protected.");
 
     showToast("Uploading PDF securely...");
-    const {upload}=await import("https://esm.sh/@vercel/blob@2.0.0/client");
-    const safeName=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").replace(/^-+|-+$/g,"").slice(-150)||"document.pdf";
-    const uploaded=await upload("quantum-pdfs/"+Date.now()+"-"+safeName,file,{
-      access:"private",
-      handleUploadUrl:"/api/upload",
-      contentType:"application/pdf",
-      multipart:true
-    });
+    const uploadForm=new FormData();
+    uploadForm.append("file",file,file.name);
+    const uploadResponse=await fetch("/api/upload",{method:"POST",body:uploadForm});
+    const uploaded=await uploadResponse.json().catch(()=>({}));
+    if(!uploadResponse.ok)throw new Error(uploaded.error||"Could not upload PDF securely.");
     if(!uploaded||!uploaded.pathname)throw new Error("Private PDF upload did not return a file reference.");
 
     pdfAttachment={name:file.name,size:file.size,text:usefulText.slice(0,12000),pages:pageImages,pageCount:pdf.numPages,pathname:uploaded.pathname,mimeType:"application/pdf"};
