@@ -888,16 +888,22 @@ export default async function handler(req) {
         binary += String.fromCharCode(...pdfBuffer.subarray(offset, Math.min(offset + 0x8000, pdfBuffer.length)));
       }
       const pdfBase64 = btoa(binary);
-      let latestUserMessage = null;
-      for (let i = contents.length - 1; i >= 0; i--) {
-        if (contents[i]?.role === 'user' && Array.isArray(contents[i].parts)) {
-          latestUserMessage = contents[i];
-          break;
+      const requestedIndex = Number.isInteger(pdfAttachmentRef.messageIndex)
+        ? pdfAttachmentRef.messageIndex
+        : -1;
+      let pdfMessage = requestedIndex >= 0 ? contents[requestedIndex] : null;
+      if (!pdfMessage || pdfMessage.role !== 'user' || !Array.isArray(pdfMessage.parts)) {
+        pdfMessage = null;
+        for (let i = contents.length - 1; i >= 0; i--) {
+          if (contents[i]?.role === 'user' && Array.isArray(contents[i].parts)) {
+            pdfMessage = contents[i];
+            break;
+          }
         }
       }
-      if (!latestUserMessage) return json({ error: 'PDF message is missing.' }, 400);
+      if (!pdfMessage) return json({ error: 'PDF message is missing.' }, 400);
 
-      latestUserMessage.parts.push({
+      pdfMessage.parts.push({
         inlineData: { mimeType: 'application/pdf', data: pdfBase64 }
       });
     } catch (error) {
