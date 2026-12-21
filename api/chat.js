@@ -2,6 +2,8 @@ export const config = {
   runtime: 'edge'
 };
 
+import { get } from '@vercel/blob';
+
 const RADOX_API = 'https://radoxai.com/v1/chat/completions';
 
 const RADOX_MODELS = {
@@ -832,13 +834,12 @@ export default async function handler(req) {
   const activeMode = body?.mode === 'core' ? 'core' : 'fast';
   const clientInstruction = body?.systemInstruction?.parts?.[0]?.text || '';
   const userText = getLatestUserText(contents);
-  const hasPdfAttachment = contents.some(message =>
-    Array.isArray(message?.parts) && message.parts.some(part =>
-      part?.inlineData?.mimeType === 'application/pdf' &&
-      typeof part?.inlineData?.data === 'string' &&
-      part.inlineData.data.length > 0
-    )
-  );
+  const pdfAttachmentRef = body?.pdfAttachment && typeof body.pdfAttachment === 'object'
+    ? body.pdfAttachment
+    : null;
+  const hasPdfAttachment = !!pdfAttachmentRef;
+  const pdfPathPattern = /^quantum-pdfs\\/[A-Za-z0-9._-]{1,180}\\.pdf$/i;
+  const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
   const rawConversationId = body?.conversationId || body?.conversation_id || body?.chatId || body?.chat_id || '';
   const conversationId = typeof rawConversationId === 'string' ? rawConversationId.slice(0, 200) : '';
@@ -857,6 +858,52 @@ export default async function handler(req) {
   }
   if (contents.length > 80 || userText.length > 16000 || totalTextLength > 100000 || imagePayloadTooLarge) {
     return json({ error: 'Request is too large. Shorten the conversation or use a smaller image.' }, 413);
+  }
+
+  // Fetch the original PDF from private Blob storage on the server.
+  // The browser sends only the opaque pathname, never the file bytes.
+  if (hasPdfAttachment) {
+    const pathname = typeof pdfAttachmentRef.pathname === 'string' ? pdfAttachmentRef.pathname : '';
+    if (!pdfPathPattern.test(pathname)) {
+      return json({ error: 'Invalid private PDF reference.' }, 400);
+    }
+
+    try {
+      const privatePdf = await get(pathname, { access: 'private' });
+      if (!privatePdf || privatePdf.statusCode !== 200 || !privatePdf.stream) {
+        return json({ error: 'The attached PDF could not be found. Please upload it again.' }, 404);
+      }
+
+      if (Number(privatePdf.blob?.size || 0) > MAX_PDF_BYTES) {
+        return json({ error: 'PDF files must be 10 MB or smaller.' }, 413);
+      }
+
+      const pdfBuffer = new Uint8Array(await new Response(privatePdf.stream).arrayBuffer());
+      if (!pdfBuffer.byteLength || pdfBuffer.byteLength > MAX_PDF_BYTES) {
+        return json({ error: 'PDF files must be between 1 byte and 10 MB.' }, 413);
+      }
+
+      let binary = '';
+      for (let offset = 0; offset < pdfBuffer.length; offset += 0x8000) {
+        binary += String.fromCharCode(...pdfBuffer.subarray(offset, Math.min(offset + 0x8000, pdfBuffer.length)));
+      }
+      const pdfBase64 = btoa(binary);
+      let latestUserMessage = null;
+      for (let i = contents.length - 1; i >= 0; i--) {
+        if (contents[i]?.role === 'user' && Array.isArray(contents[i].parts)) {
+          latestUserMessage = contents[i];
+          break;
+        }
+      }
+      if (!latestUserMessage) return json({ error: 'PDF message is missing.' }, 400);
+
+      latestUserMessage.parts.push({
+        inlineData: { mimeType: 'application/pdf', data: pdfBase64 }
+      });
+    } catch (error) {
+      console.error('Private PDF retrieval failed:', error);
+      return json({ error: 'Could not read the private PDF. Please upload it again.' }, 502);
+    }
   }
 
   // 🚨 BOUNCER: CHECK IF USER IS BLOCKED OR OVER LIMIT 🚨
