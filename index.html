@@ -2412,15 +2412,14 @@ async function streamAIResponse(botElement,userPrompt,signal,imageOverride,botRe
   const contents=conversationMessages.map(function(m,index){
     const parts=[];
     if(m.image){const split=m.image.split(",");const data=split[1];const mime=m.image.split(";")[0].replace("data:","");if(data)parts.push({inlineData:{mimeType:mime,data:data}});}
-    if(!pdfOverride&&Array.isArray(m.pdfPages)){m.pdfPages.slice(0,4).forEach(function(page){if(typeof page==="string"&&page.startsWith("data:image/")){const split=page.split(",");const mime=page.slice(5,page.indexOf(";"));if(split[1])parts.push({inlineData:{mimeType:mime,data:split[1]}});}});}
+    if(!m.pdfPathname&&!pdfOverride&&Array.isArray(m.pdfPages)){m.pdfPages.slice(0,4).forEach(function(page){if(typeof page==="string"&&page.startsWith("data:image/")){const split=page.split(",");const mime=page.slice(5,page.indexOf(";"));if(split[1])parts.push({inlineData:{mimeType:mime,data:split[1]}});}});}
     let msgText=m.content||"Analyze image.";
-    if(pdfOverride&&index===latestUserIndex&&pdfOverride.pathname){
-      const pdfName=pdfOverride.name||"document.pdf";
-      if(msgText.startsWith("[PDF_DATA]|")){
-        const pdfParts=msgText.split("|");
-        const pdfQuestion=pdfParts.slice(2).join("|").trim();
-        msgText="The user attached the PDF document: "+pdfName+". Read and analyze the original PDF document attached securely by the server.\n\nUser request: "+(pdfQuestion||"Summarize the document and explain its key points.");
-      }
+    const storedPdfPath=m.pdfPathname||(pdfOverride&&index===latestUserIndex?pdfOverride.pathname:null);
+    if(storedPdfPath&&msgText.startsWith("[PDF_DATA]|")){
+      const pdfParts=msgText.split("|");
+      const pdfName=m.pdfName||pdfOverride?.name||pdfParts[1]||"document.pdf";
+      const pdfQuestion=pdfParts.slice(2).join("|").trim();
+      msgText="The user attached the PDF document: "+pdfName+". Read and analyze the original PDF document attached securely by the server.\n\nUser request: "+(pdfQuestion||"Summarize the document and explain its key points.");
     }
     if(msgText.startsWith("[IMAGE_DATA]"))msgText="Generate an image.";
     if(msgText.indexOf("[IMAGE_GEN]")!==-1)msgText=msgText.split("[IMAGE_GEN]")[0].trim()||"Generate an image.";
@@ -2437,7 +2436,8 @@ async function streamAIResponse(botElement,userPrompt,signal,imageOverride,botRe
     return;
   }
   const payload={contents:contents,systemInstruction:{parts:[{text:finalInstruction}]},generationConfig:{temperature:aiTemperature},mode:activeMode,userId:QUANTUM_USER_ID,conversationId:currentChatId};
-  if(pdfOverride&&pdfOverride.pathname)payload.pdfAttachment={pathname:pdfOverride.pathname,name:pdfOverride.name||"document.pdf"};
+  const lastPdfRecord=conversationMessages.map(function(m,index){return m.pdfPathname?{pathname:m.pdfPathname,name:m.pdfName||"document.pdf",messageIndex:index}:null;}).filter(Boolean).pop();
+  if(lastPdfRecord)payload.pdfAttachment=lastPdfRecord;
   const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:signal});
   
   // 🚨 IMPORTANT FIX: Parse JSON Error to get exact backend message
