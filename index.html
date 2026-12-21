@@ -2402,7 +2402,8 @@ function buildSystemInstruction(){
 }
 
 async function streamAIResponse(botElement,userPrompt,signal,imageOverride,botRef,pdfOverride){
-  const useLocalKey=LOCAL_TEST_API_KEY&&LOCAL_TEST_API_KEY.trim()!==""&&!(pdfOverride&&pdfOverride.pathname);
+  const chatHasPdf=!!(getCurrentChat()?.messages||[]).some(function(m){return !!m.pdfPathname;});
+  const useLocalKey=LOCAL_TEST_API_KEY&&LOCAL_TEST_API_KEY.trim()!==""&&!chatHasPdf&&!(pdfOverride&&pdfOverride.pathname);
   const url=useLocalKey?"direct":"/api/chat";
   const chat=getCurrentChat();
   if(!chat)throw new Error("Chat unavailable");
