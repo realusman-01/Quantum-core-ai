@@ -1122,13 +1122,13 @@ export default {
               const reader = radoxRes.body.getReader();
               const decoder = new TextDecoder();
               let buffer = '';
-              let finishReason = '';
+              let finishReason = '';\n              let sawDoneMarker = false;
 
               const consumeLine = line => {
                 const trimmed = line.trim();
                 if (!trimmed.startsWith('data:')) return;
                 const raw = trimmed.substring(5).trim();
-                if (!raw || raw === '[DONE]') return;
+                if (!raw) return;\n                if (raw === '[DONE]') { sawDoneMarker = true; return; }
                 try {
                   const parsed = JSON.parse(raw);
                   const choice = parsed.choices?.[0];
@@ -1162,7 +1162,7 @@ export default {
 
               attemptScrubber.flush();
               accumulatedResponse += attemptText;
-              const wasTruncated = finishReason === 'length' || finishReason === 'max_tokens';
+              const wasTruncated = finishReason === 'length' || finishReason === 'max_tokens' || (!sawDoneMarker && finishReason !== 'stop');
               if (wasTruncated) {
                 continuationNeeded = true;
                 lastError = `Radox ${model} reached its output limit; continuing with a fallback model.`;
