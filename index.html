@@ -2157,7 +2157,7 @@ function renderMarkdown(text) {
   if (!window.marked) return escapeHTML(text);
 
   // Normalize escaped Markdown fence characters returned by some model streams.
-  text = String(text || "").replace(/\\\\`/g, "`");
+  text = String(text || "").replace(/\\`/g, "`");
   text = formatAIText(text);
   
   // Extract <thought> block if present
