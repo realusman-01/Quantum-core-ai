@@ -842,6 +842,17 @@ html[data-theme="light"] .danger{background:transparent!important;color:#d43d54!
 .call-ctrl.end-call{width:66px;height:66px;background:#ef4444;box-shadow:0 8px 28px rgba(239,68,68,.3);}
 @media(max-width:500px){#speech-transcript-box{bottom:calc(106px + env(safe-area-inset-bottom));}#call-avatar{width:116px;height:116px;}#call-transcript{width:92%;}}
 
+
+/* Floating speech controller */
+#qc-speech-float{position:fixed;z-index:99999;top:calc(env(safe-area-inset-top,0px) + 14px);right:14px;display:none;align-items:center;gap:8px;padding:7px 9px 7px 12px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(22,25,36,.94);color:#fff;box-shadow:0 10px 34px rgba(0,0,0,.32);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);touch-action:none;user-select:none;-webkit-user-select:none}
+#qc-speech-float.show{display:flex;animation:qcSpeechIn .22s ease-out}
+#qc-speech-float .qc-speech-grip{font-size:13px;opacity:.65;cursor:grab;padding:5px 2px;touch-action:none}
+#qc-speech-float button{width:36px;height:36px;border:0;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.12);font-size:14px;cursor:pointer}
+#qc-speech-float button:active{transform:scale(.92)}
+#qc-speech-float #qc-speech-close{width:28px;height:28px;background:rgba(255,255,255,.08);font-size:12px;color:#d1d5db}
+#qc-speech-float .qc-speech-label{font-size:11px;font-weight:650;letter-spacing:.2px;white-space:nowrap;pointer-events:none}
+@keyframes qcSpeechIn{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){#qc-speech-float.show{animation:none}}
 </style>
 </head>
 
@@ -1272,6 +1283,7 @@ let callFacingMode = "user";
 // Speech state (persistent)
 let speechState = {
   isSpeaking: false,
+  isPaused: false,
   currentButton: null,
   utterance: null,
   chunksQueue: [],
@@ -1552,6 +1564,7 @@ function saveCustomPrompt(){customSystemPrompt=document.getElementById("custom-p
 function togglePromptDropdown(event){event.stopPropagation();document.getElementById("prompt-dropdown-menu").classList.toggle("show");}
 function selectPromptTemplate(value,label){document.getElementById("prompt-dropdown-label").innerText=label;document.getElementById("prompt-dropdown-menu").classList.remove("show");if(!value)return;document.getElementById("custom-prompt").value=value;saveCustomPrompt();}
 
+initSpeechFloat();
 document.addEventListener("click",function(e){
   const dd=document.getElementById("prompt-dropdown");
   if(dd&&!dd.contains(e.target)){const menu=document.getElementById("prompt-dropdown-menu");if(menu)menu.classList.remove("show");}
@@ -1599,29 +1612,28 @@ function detectLanguage(text){
 }
 
 function pickBestVoice(gender,langCode){
-  if(!availableVoices||availableVoices.length===0)return null;
-  const FEMALE=["female","woman","zira","samantha","aria","jenny","swara","uzma","heera","nanami","zariyah"];
-  const MALE=["male","man","david","mark","guy","asad","madhur","ravi","keita","hamed"];
+  if(!availableVoices||!availableVoices.length)return null;
+  const FEMALE=["female","woman","zira","samantha","aria","jenny","swara","uzma","heera","nanami","zariyah","susan","linda","karen","victoria","siri female"];
+  const MALE=["male","man","david","mark","guy","asad","madhur","ravi","keita","hamed","daniel","alex","tom","fred","jorge","google us english"];
   const preferred=gender==="female"?FEMALE:MALE;
   const opposite=gender==="female"?MALE:FEMALE;
-  const langMap={en:["en-"],ur:["ur-pk","ur-","hi-in","hi-"],hi:["hi-in","hi-"],ar:["ar-sa","ar-"],ja:["ja-jp","ja-"]};
+  const langMap={en:["en-"],ur:["ur-pk","ur-"],hi:["hi-in","hi-"],ar:["ar-sa","ar-"],ja:["ja-jp","ja-"]};
   const prefixes=langMap[langCode]||["en-"];
   const matches=availableVoices.filter(function(v){
     const tag=String(v.lang||"").toLowerCase();
     return prefixes.some(function(prefix){return tag.indexOf(prefix)===0;});
   });
-  if(!matches.length)return null;
-  function score(v){
-    const name=String(v.name||"").toLowerCase();
-    let value=v.localService?2:0;
-    if(/natural|neural|premium/.test(name))value+=5;
-    if(/google/.test(name))value+=2;
-    if(preferred.some(function(word){return name.indexOf(word)!==-1;}))value+=12;
-    if(opposite.some(function(word){return name.indexOf(word)!==-1;}))value-=15;
-    return value;
+  function genderScore(v){
+    const identity=(String(v.name||"")+" "+String(v.voiceURI||"")+" "+String(v.gender||"")).toLowerCase();
+    let score=0;
+    if(preferred.some(function(word){return identity.indexOf(word)!==-1;}))score+=10;
+    if(opposite.some(function(word){return identity.indexOf(word)!==-1;}))score-=10;
+    if(v.gender&&String(v.gender).toLowerCase()===gender)score+=20;
+    return score;
   }
-  matches.sort(function(x,y){return score(y)-score(x);});
-  return matches[0];
+  const matched=matches.filter(function(v){return genderScore(v)>0;});
+  matched.sort(function(a,b){return genderScore(b)-genderScore(a)+(b.localService?1:0)-(a.localService?1:0);});
+  return matched[0]||null;
 }
 /* ============ SELECT-ALL LOCK ============ */
 function initSelectLock(){
@@ -3236,6 +3248,59 @@ function updateLiveVoiceStatus(text){
 }
 
 /* ============ TEXT-TO-SPEECH ============ */
+function showSpeechFloat(){
+  const panel=document.getElementById("qc-speech-float");
+  if(!panel)return;
+  panel.classList.add("show");
+  updateSpeechFloat();
+}
+function hideSpeechFloat(){
+  const panel=document.getElementById("qc-speech-float");
+  if(panel)panel.classList.remove("show");
+}
+function updateSpeechFloat(){
+  const toggle=document.getElementById("qc-speech-toggle");
+  const label=document.getElementById("qc-speech-label");
+  if(!toggle)return;
+  const paused=!!speechState.isPaused;
+  toggle.innerHTML=paused?'<i class="fa-solid fa-play"></i>':'<i class="fa-solid fa-pause"></i>';
+  toggle.setAttribute("aria-label",paused?"Resume voice":"Pause voice");
+  if(label)label.textContent=paused?"Paused":"Speaking";
+}
+function toggleSpeechPause(){
+  if(!speechState.isSpeaking||!("speechSynthesis" in window))return;
+  if(speechState.isPaused){window.speechSynthesis.resume();speechState.isPaused=false;}
+  else{window.speechSynthesis.pause();speechState.isPaused=true;}
+  updateSpeechFloat();
+}
+function initSpeechFloat(){
+  const panel=document.getElementById("qc-speech-float");
+  const drag=document.getElementById("qc-speech-drag");
+  const toggle=document.getElementById("qc-speech-toggle");
+  const close=document.getElementById("qc-speech-close");
+  if(!panel||panel.dataset.ready)return;
+  panel.dataset.ready="1";
+  if(toggle)toggle.addEventListener("click",toggleSpeechPause);
+  if(close)close.addEventListener("click",function(){stopAllSpeech();});
+  if(drag){
+    let active=false,startX=0,startY=0,left=0,top=0,pointerId=null;
+    drag.addEventListener("pointerdown",function(e){
+      active=true;pointerId=e.pointerId;const rect=panel.getBoundingClientRect();
+      left=rect.left;top=rect.top;startX=e.clientX;startY=e.clientY;
+      panel.style.left=left+"px";panel.style.top=top+"px";panel.style.right="auto";
+      try{drag.setPointerCapture(pointerId);}catch(_){}
+      e.preventDefault();
+    });
+    drag.addEventListener("pointermove",function(e){
+      if(!active||e.pointerId!==pointerId)return;
+      const x=Math.max(4,Math.min(window.innerWidth-panel.offsetWidth-4,left+e.clientX-startX));
+      const y=Math.max(4,Math.min(window.innerHeight-panel.offsetHeight-4,top+e.clientY-startY));
+      panel.style.left=x+"px";panel.style.top=y+"px";
+    });
+    function endDrag(e){if(active&&(!e||e.pointerId===pointerId)){active=false;pointerId=null;}}
+    drag.addEventListener("pointerup",endDrag);drag.addEventListener("pointercancel",endDrag);
+  }
+}
 function toggleSpeech(text,button,onEnd){
   if(speechState.isSpeaking&&speechState.currentButton===button){stopAllSpeech();if(onEnd)onEnd();return;}
   if(speechState.isSpeaking)stopAllSpeech();
@@ -3248,7 +3313,7 @@ function toggleSpeech(text,button,onEnd){
     .replace(/```[\s\S]*?```/g,"Code omitted.")
     .replace(/`([^`]+)`/g,"$1")
     .replace(/[*_#]/g,"")
-    .replace(/\$([^\$]+)\$/g,"$1")
+    .replace(/$([^$]+)$/g,"$1")
     .replace(/\n+/g," ").trim();
   if(!cleanText){if(onEnd)onEnd();return;}
   if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined"){
@@ -3258,10 +3323,17 @@ function toggleSpeech(text,button,onEnd){
   const lang=ttsLanguageMode==="auto"?detectLanguage(cleanText):ttsLanguageMode;
   const locales={ur:"ur-PK",en:"en-US",hi:"hi-IN",ar:"ar-SA",ja:"ja-JP"};
   const voice=pickBestVoice(voiceGender,lang);
-  speechState.isSpeaking=true;speechState.currentButton=button;speechState.onEndCallback=onEnd||null;speechState.lang=lang;
+  if(!voice){
+    const languageNames={ur:"Urdu",en:"English",hi:"Hindi",ar:"Arabic",ja:"Japanese"};
+    showToast("No clearly identified "+voiceGender+" voice is installed for "+(languageNames[lang]||lang)+". Check your phone's Text-to-Speech voice downloads.");
+    if(onEnd)onEnd();
+    return;
+  }
+  speechState.isSpeaking=true;speechState.isPaused=false;speechState.currentButton=button;speechState.onEndCallback=onEnd||null;speechState.lang=lang;
   speechState.chunksQueue=splitTextForSpeech(cleanText,280);speechState.chunkIndex=0;
   if(button){button.classList.add("voice-stop");button.innerHTML='<i class="fa-solid fa-stop"></i>';currentlySpeakingButton=button;}
   window.speechSynthesis.cancel();
+  showSpeechFloat();
   if(callActive){
     const avatar=document.getElementById("call-avatar"),wf=document.getElementById("call-waveform");
     if(avatar)avatar.classList.add("speaking");if(wf)wf.classList.add("active");
@@ -3269,8 +3341,9 @@ function toggleSpeech(text,button,onEnd){
   function finishSpeech(){
     if(!speechState.isSpeaking)return;
     const callback=speechState.onEndCallback,activeButton=speechState.currentButton;
-    speechState.isSpeaking=false;speechState.currentButton=null;speechState.onEndCallback=null;speechState.utterance=null;
+    speechState.isSpeaking=false;speechState.isPaused=false;speechState.currentButton=null;speechState.onEndCallback=null;speechState.utterance=null;
     if(activeButton)resetSpeechButton(activeButton);
+    hideSpeechFloat();
     if(callActive){
       const avatar=document.getElementById("call-avatar"),wf=document.getElementById("call-waveform");
       if(avatar)avatar.classList.remove("speaking");if(wf)wf.classList.remove("active");
@@ -3281,9 +3354,7 @@ function toggleSpeech(text,button,onEnd){
     if(!speechState.isSpeaking)return;
     if(speechState.chunkIndex>=speechState.chunksQueue.length){finishSpeech();return;}
     const utterance=new SpeechSynthesisUtterance(speechState.chunksQueue[speechState.chunkIndex]);
-    utterance.lang=voice?voice.lang:(locales[lang]||"en-US");
-    if(voice)utterance.voice=voice;
-    utterance.rate=0.93;utterance.pitch=voiceGender==="female"?1.04:0.96;utterance.volume=1;
+    utterance.lang=voice.lang;utterance.voice=voice;utterance.rate=0.93;utterance.pitch=1;utterance.volume=1;
     utterance.onend=function(){if(!speechState.isSpeaking)return;speechState.chunkIndex++;setTimeout(speakNext,100);};
     utterance.onerror=function(error){
       console.warn("Browser speech error:",error&&error.error||error);
@@ -3321,12 +3392,14 @@ function stopAllSpeech(){
   if("speechSynthesis" in window) window.speechSynthesis.cancel();
   const btn = speechState.currentButton;
   speechState.isSpeaking = false;
+  speechState.isPaused = false;
   speechState.currentButton = null;
   speechState.utterance = null;
   speechState.chunksQueue = [];
   speechState.chunkIndex = 0;
   speechState.onEndCallback = null;
   if(btn) resetSpeechButton(btn);
+  hideSpeechFloat();
   if(currentlySpeakingButton) resetSpeechButton(currentlySpeakingButton);
   if(callActive){
     const avatar=document.getElementById("call-avatar");
@@ -3782,5 +3855,12 @@ document.addEventListener("click",function(e){
   openInappBrowser(href);
 },true);
 </script>
+
+<div id="qc-speech-float" aria-label="Voice playback controls">
+  <span class="qc-speech-grip" id="qc-speech-drag" aria-label="Move voice controls"><i class="fa-solid fa-grip-vertical"></i></span>
+  <span class="qc-speech-label" id="qc-speech-label">Speaking</span>
+  <button type="button" id="qc-speech-toggle" aria-label="Pause voice"><i class="fa-solid fa-pause"></i></button>
+  <button type="button" id="qc-speech-close" aria-label="Stop and close voice controls"><i class="fa-solid fa-xmark"></i></button>
+</div>
 </body>
 </html>
