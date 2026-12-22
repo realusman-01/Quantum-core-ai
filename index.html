@@ -1613,26 +1613,30 @@ function detectLanguage(text){
 
 function pickBestVoice(gender,langCode){
   if(!availableVoices||!availableVoices.length)return null;
-  const FEMALE=["female","woman","zira","samantha","aria","jenny","swara","uzma","heera","nanami","zariyah","susan","linda","karen","victoria","siri female"];
-  const MALE=["male","man","david","mark","guy","asad","madhur","ravi","keita","hamed","daniel","alex","tom","fred","jorge","google us english"];
-  const preferred=gender==="female"?FEMALE:MALE;
-  const opposite=gender==="female"?MALE:FEMALE;
+  const FEMALE=["zira","samantha","aria","jenny","swara","uzma","heera","nanami","zariyah","susan","linda","karen","victoria","female","woman"];
+  const MALE=["david","mark","guy","asad","madhur","ravi","keita","hamed","daniel","alex","tom","fred","male","man"];
   const langMap={en:["en-"],ur:["ur-pk","ur-"],hi:["hi-in","hi-"],ar:["ar-sa","ar-"],ja:["ja-jp","ja-"]};
   const prefixes=langMap[langCode]||["en-"];
   const matches=availableVoices.filter(function(v){
     const tag=String(v.lang||"").toLowerCase();
     return prefixes.some(function(prefix){return tag.indexOf(prefix)===0;});
   });
-  function genderScore(v){
+  function classify(v){
     const identity=(String(v.name||"")+" "+String(v.voiceURI||"")+" "+String(v.gender||"")).toLowerCase();
-    let score=0;
-    if(preferred.some(function(word){return identity.indexOf(word)!==-1;}))score+=10;
-    if(opposite.some(function(word){return identity.indexOf(word)!==-1;}))score-=10;
-    if(v.gender&&String(v.gender).toLowerCase()===gender)score+=20;
-    return score;
+    if(v.gender&&/female/i.test(String(v.gender)))return "female";
+    if(v.gender&&/male/i.test(String(v.gender)))return "male";
+    if(FEMALE.some(function(word){return identity.indexOf(word)!==-1;}))return "female";
+    if(MALE.some(function(word){
+      if(word==="male")return /(^|[^a-z])male([^a-z]|$)/.test(identity);
+      return identity.indexOf(word)!==-1;
+    }))return "male";
+    return "unknown";
   }
-  const matched=matches.filter(function(v){return genderScore(v)>0;});
-  matched.sort(function(a,b){return genderScore(b)-genderScore(a)+(b.localService?1:0)-(a.localService?1:0);});
+  const matched=matches.filter(function(v){return classify(v)===gender;});
+  matched.sort(function(x,y){
+    const score=function(v){const n=String(v.name||"").toLowerCase();return (v.localService?2:0)+(/natural|neural|premium/.test(n)?5:0)+(/google/.test(n)?1:0);};
+    return score(y)-score(x);
+  });
   return matched[0]||null;
 }
 /* ============ SELECT-ALL LOCK ============ */
