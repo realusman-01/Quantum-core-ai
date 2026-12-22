@@ -1188,7 +1188,9 @@ export default {
 
           if (accumulatedResponse.trim()) {
             await saveConversationEvent(userId, conversationId, 'assistant', stripThoughts(accumulatedResponse));
-            send({ type: 'warning', message: 'The answer may be incomplete because all continuation models were unavailable. You can ask Quantum Core to continue.' });
+            const continuationNote = '\\n\\n_Note: The response was interrupted by provider limits. Ask me to continue from this point._';
+            send({ type: 'chunk', text: continuationNote });
+            await saveConversationEvent(userId, conversationId, 'assistant', stripThoughts(accumulatedResponse + continuationNote));
             send({ type: 'done' });
             succeeded = true;
             controller.close();
