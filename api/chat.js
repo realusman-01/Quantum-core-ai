@@ -81,9 +81,10 @@ function isDiagramRequest(text) {
   if (!text) return false;
   const t = String(text).toLowerCase();
   const keywords = [
-    'diagram', 'flowchart', 'flow chart', 'chart',
-    'visual', 'mindmap', 'graph', 'mermaid',
-    'draw a', 'draw the', 'naksha', 'chitra'
+    'diagram', 'flowchart', 'flow chart', 'mind map', 'mindmap', 'mermaid',
+    'sequence diagram', 'class diagram', 'state diagram', 'entity relationship diagram',
+    'draw a diagram', 'draw the diagram', 'make a diagram', 'create a diagram',
+    'draw a flowchart', 'draw the flowchart', 'naksha', 'chitra'
   ];
   return keywords.some(k => t.includes(k));
 }
@@ -608,7 +609,7 @@ async function callRadoxAI(model, messages, systemPrompt, temperature) {
       model,
       messages: [{ role: 'system', content: systemPrompt }, ...messages],
       temperature: typeof temperature === 'number' ? temperature : 0.7,
-      max_tokens: 8192,
+      max_tokens: 16000,
       stream: true
     })
   }, 60000);
@@ -751,7 +752,7 @@ async function generateDiagramWithRepair(contents, systemInstruction, generation
       const validation = validateMermaid(code);
       if (validation.valid) {
         console.log('[Diagram] Generated valid Mermaid diagram', { model, attempt: attempt + 1 });
-        return previousText;
+        return `\`\`\`mermaid\\n${code}\\n\`\`\``;
       }
 
       lastError = validation.error;
@@ -1027,7 +1028,8 @@ export default {
     return new Response(stream, { status: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no' } });
   }
 
-  const generationConfig = (body?.generationConfig && typeof body.generationConfig === 'object') ? body.generationConfig : { temperature: 0.7 };
+  const suppliedGenerationConfig = (body?.generationConfig && typeof body.generationConfig === 'object') ? body.generationConfig : {};
+  const generationConfig = { ...suppliedGenerationConfig, temperature: typeof suppliedGenerationConfig.temperature === 'number' ? suppliedGenerationConfig.temperature : 0.7, maxOutputTokens: Math.max(Number(suppliedGenerationConfig.maxOutputTokens) || 0, 12288) };
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream({
@@ -1096,66 +1098,101 @@ export default {
 
         if (!isDiagram && !hasPdfAttachment) {
           const radoxChain = RADOX_MODELS[activeMode] || RADOX_MODELS.fast;
-          const openaiMessages = contentsToMessages(contents);
+          const baseMessages = contentsToMessages(contents);
+          let accumulatedResponse = '';
+          let continuationNeeded = false;
 
           for (const model of radoxChain) {
-            let attemptSent = false;
-            const attemptScrubber = makeScrubber(event => {
-              if (event.type === 'chunk') attemptSent = true;
-              send(event);
-            });
+            let attemptText = '';
+            const attemptScrubber = makeScrubber(event => send(event));
+            const continuationMessages = continuationNeeded && accumulatedResponse.trim()
+              ? [
+                  ...baseMessages,
+                  { role: 'assistant', content: stripThoughts(accumulatedResponse).slice(-12000) },
+                  { role: 'user', content: 'Continue the answer from exactly where it stopped. Do not repeat any previous text. Finish every remaining section, code block, and explanation. If the previous answer ended inside code, continue that code and close the block.' }
+                ]
+              : baseMessages;
+
             try {
-              const radoxRes = await callRadoxAI(model, openaiMessages, finalInstruction, generationConfig.temperature);
+              const radoxRes = await callRadoxAI(model, continuationMessages, finalInstruction, generationConfig.temperature);
               if (!radoxRes.body) throw new Error('No stream body');
 
               const reader = radoxRes.body.getReader();
               const decoder = new TextDecoder();
               let buffer = '';
-              let fullAiResponse = '';
+              let finishReason = '';
+
+              const consumeLine = line => {
+                const trimmed = line.trim();
+                if (!trimmed.startsWith('data:')) return;
+                const raw = trimmed.substring(5).trim();
+                if (!raw || raw === '[DONE]') return;
+                try {
+                  const parsed = JSON.parse(raw);
+                  const choice = parsed.choices?.[0];
+                  if (choice?.finish_reason) finishReason = choice.finish_reason;
+                  const delta = choice?.delta?.content;
+                  if (typeof delta === 'string' && delta) {
+                    attemptScrubber.push(delta);
+                    attemptText += delta;
+                  }
+                } catch (parseError) {
+                  console.warn('[Stream] Ignored malformed provider event:', parseError?.message || parseError);
+                }
+              };
 
               while (true) {
                 const { done, value } = await reader.read();
-                if (done) { buffer += decoder.decode(); break; }
+                if (done) {
+                  buffer += decoder.decode();
+                  break;
+                }
                 buffer += decoder.decode(value, { stream: true });
                 const lines = buffer.split('\n');
                 buffer = lines.pop() || '';
-                for (const line of lines) {
-                  const trimmed = line.trim();
-                  if (!trimmed.startsWith('data:')) continue;
-                  const raw = trimmed.substring(5).trim();
-                  if (!raw || raw === '[DONE]') continue;
-                  try {
-                    const parsed = JSON.parse(raw);
-                    const delta = parsed.choices?.[0]?.delta?.content;
-                    if (delta) { attemptScrubber.push(delta); fullAiResponse += delta; }
-                  } catch {}
-                }
+                for (const line of lines) consumeLine(line);
               }
-              if (buffer.trim().startsWith('data:')) {
-                const raw = buffer.trim().slice(5).trim();
-                if (raw && raw !== '[DONE]') {
-                  try {
-                    const parsed = JSON.parse(raw);
-                    const delta = parsed.choices?.[0]?.delta?.content;
-                    if (delta) { attemptScrubber.push(delta); fullAiResponse += delta; }
-                  } catch {}
-                }
+              if (buffer.trim()) consumeLine(buffer);
+
+              if (!attemptText.trim()) {
+                throw new Error(`Radox ${model} returned an empty response`);
               }
-              // 🛡️ Empty response check — fallback only before any output is sent
-              if (!fullAiResponse.trim()) {
-                throw new Error(`Radox ${model} returned empty response`);
-              }
+
               attemptScrubber.flush();
-              // 🧠 Strip <thought> blocks before saving to Supabase
-              await saveConversationEvent(userId, conversationId, 'assistant', stripThoughts(fullAiResponse));
+              accumulatedResponse += attemptText;
+              const wasTruncated = finishReason === 'length' || finishReason === 'max_tokens';
+              if (wasTruncated) {
+                continuationNeeded = true;
+                lastError = `Radox ${model} reached its output limit; continuing with a fallback model.`;
+                console.warn('[Stream] Model output limit reached; attempting continuation.', { model, chars: accumulatedResponse.length });
+                continue;
+              }
+
+              await saveConversationEvent(userId, conversationId, 'assistant', stripThoughts(accumulatedResponse));
               send({ type: 'done' });
               succeeded = true;
               controller.close();
               return;
             } catch (error) {
-              if (attemptSent) throw error;
               lastError = error;
+              if (attemptText.trim()) {
+                attemptScrubber.flush();
+                accumulatedResponse += attemptText;
+                continuationNeeded = true;
+                console.warn('[Stream] Provider interrupted after partial output; trying continuation.', { model, chars: accumulatedResponse.length, error: error?.message || error });
+              } else {
+                console.warn('[Stream] Provider attempt failed before output; trying fallback.', { model, error: error?.message || error });
+              }
             }
+          }
+
+          if (accumulatedResponse.trim()) {
+            await saveConversationEvent(userId, conversationId, 'assistant', stripThoughts(accumulatedResponse));
+            send({ type: 'warning', message: 'The answer may be incomplete because all continuation models were unavailable. You can ask Quantum Core to continue.' });
+            send({ type: 'done' });
+            succeeded = true;
+            controller.close();
+            return;
           }
         }
 
