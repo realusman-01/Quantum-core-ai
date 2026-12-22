@@ -3298,21 +3298,33 @@ function updateSpeechFloat(){
 function toggleSpeechPause(){
   if(!speechState.isSpeaking||!("speechSynthesis" in window))return;
   if(!speechState.isPaused){
-    // Android Web Speech may accept pause() but fail to produce audio after resume().
-    // Cancel the active utterance safely; onboundary has already saved the latest word position.
+    // Save a conservative time-based position when Android does not emit boundary events.
+    const started=Number(speechState.utteranceStartedAt)||0;
+    const startChar=Number(speechState.utteranceStartChar)||0;
+    if(started&&speechState.chunkIndex<speechState.chunksQueue.length){
+      const full=speechState.chunksQueue[speechState.chunkIndex]||"";
+      const elapsed=Math.max(0,(Date.now()-started)/1000);
+      const estimate=Math.min(full.length,startChar+Math.floor(elapsed*10));
+      let safe=estimate;
+      while(safe>startChar&&safe<full.length&&!/\s/.test(full.charAt(safe)))safe--;
+      if(safe<=startChar){
+        safe=estimate;
+        while(safe<full.length&&!/\s/.test(full.charAt(safe)))safe++;
+      }
+      speechState.currentCharIndex=Math.max(speechState.currentCharIndex||0,safe);
+    }
     speechState.isPaused=true;
     const active=speechState.utterance;
     if(active){active.onend=null;active.onerror=null;}
     try{window.speechSynthesis.cancel();}catch(e){}
   }else{
     speechState.isPaused=false;
-    // Recreate speech from the last reported boundary instead of relying on Android native resume().
     try{window.speechSynthesis.cancel();}catch(e){}
     setTimeout(function(){
       if(speechState.isSpeaking&&!speechState.isPaused&&typeof speechState.resumeSpeech==="function"){
         speechState.resumeSpeech();
       }
-    },120);
+    },180);
   }
   updateSpeechFloat();
 }
@@ -3435,9 +3447,10 @@ function toggleSpeech(text,button,onEnd){
     utterance.lang=voice?voice.lang:(locales[lang]||"en-US");
     if(voice)utterance.voice=voice;
     utterance.rate=0.93;utterance.pitch=voiceGender==="female"?1.12:0.88;utterance.volume=1;
+    speechState.utteranceStartedAt=Date.now();
+    speechState.utteranceStartChar=skipped;
     utterance.onboundary=function(event){
-      // Android browsers don't always label boundary events as "word".
-      // Save every valid boundary, never move the saved position backwards.
+      // Prefer the engine's real character position whenever it provides one.
       if(speechState.isPaused||typeof event.charIndex!=="number")return;
       const absolute=Math.min(fullChunk.length,skipped+event.charIndex);
       speechState.currentCharIndex=Math.max(speechState.currentCharIndex||0,absolute);
