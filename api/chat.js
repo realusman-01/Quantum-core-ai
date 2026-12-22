@@ -1,5 +1,6 @@
 export const config = {
-  runtime: 'nodejs'
+  runtime: 'nodejs',
+  maxDuration: 60
 };
 
 import { get } from '@vercel/blob';
