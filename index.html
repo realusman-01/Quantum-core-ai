@@ -862,6 +862,12 @@ html[data-theme="light"] .danger{background:transparent!important;color:#d43d54!
 <div class="drawer-header"><span class="drawer-title" data-i18n="settings">Settings</span><button class="icon-btn" onclick="toggleSettings()"><i class="fa-solid fa-xmark"></i></button></div>
 <div class="settings-body">
 <div class="settings-section-title">Account & Security</div>
+<div class="setting-group" id="quantum-account-card">
+  <div class="info-box" style="display:flex;align-items:center;gap:12px;justify-content:space-between;">
+    <div style="min-width:0;flex:1;"><strong id="quantum-account-title" style="display:block;color:var(--text);font-size:13px;">Guest account</strong><span id="quantum-account-subtitle" style="font-size:11px;">5 free messages, then sign in</span></div>
+    <button class="save-prompt" id="quantum-account-action" style="width:auto;min-width:105px;padding:0 12px;margin:0;" onclick="handleQuantumAccountAction()">Sign in</button>
+  </div>
+</div>
 <div class="setting-group"><label class="setting-label" data-i18n="api_key_status">API Key Status</label><div class="info-box"><i class="fa-solid fa-shield-halved"></i> <span data-i18n="api_secure">Your API key is fully secured on the server side.</span></div></div>
 <div class="settings-section-title">AI Preferences</div>
 <div class="setting-group"><label class="setting-label" data-i18n="ai_mode">AI Performance Mode</label><div class="segment"><button id="fast-mode" class="active" onclick="setMode('fast')" data-i18n="fast">Fast</button><button id="core-mode" onclick="setMode('core')" data-i18n="core">Core</button></div></div>
@@ -1014,9 +1020,95 @@ html[data-theme="light"] .danger{background:transparent!important;color:#d43d54!
 </div>
 </div>
 
+
+<div id="quantum-auth-modal" style="display:none;position:fixed;inset:0;z-index:20000;background:rgba(2,6,23,.72);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:22px;">
+  <div style="width:min(100%,380px);background:var(--card);border:1px solid var(--border);border-radius:22px;padding:24px;box-shadow:0 24px 80px rgba(0,0,0,.35);">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;"><strong style="font-size:17px;">Sign in to Quantum Core</strong><button class="icon-btn" onclick="closeQuantumAuth()" aria-label="Close sign in"><i class="fa-solid fa-xmark"></i></button></div>
+    <p style="color:var(--muted);font-size:13px;line-height:1.6;margin-bottom:20px;">Sign in with Google to unlock your account features and image generation.</p>
+    <button id="quantum-google-signin" class="save-prompt" style="height:48px;margin:0;display:flex;align-items:center;justify-content:center;gap:10px;" onclick="signInWithGoogle()"><i class="fa-brands fa-google"></i> Continue with Google</button>
+    <p id="quantum-auth-error" style="display:none;color:var(--danger);font-size:12px;line-height:1.5;margin-top:12px;"></p>
+    <p style="color:var(--muted);font-size:10px;line-height:1.5;text-align:center;margin-top:16px;">Secure sign-in powered by Google and Supabase Auth.</p>
+  </div>
+</div>
 <div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const LOCAL_TEST_API_KEY = "";
+
+const QUANTUM_SUPABASE_URL = "https://lxykguzcbduihevdnqxo.supabase.co";
+const QUANTUM_SUPABASE_KEY = "sb_publishable_MB2IQunxTua-G4oLkweSWw_qDOZalQg";
+let quantumSupabase = null;
+let quantumAuthSession = null;
+let quantumAuthReady = null;
+
+function initQuantumAuth(){
+  if(quantumAuthReady)return quantumAuthReady;
+  quantumAuthReady=(async function(){
+    if(!window.supabase||!window.supabase.createClient)throw new Error("Secure sign-in library did not load.");
+    quantumSupabase=window.supabase.createClient(QUANTUM_SUPABASE_URL,QUANTUM_SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"pkce"}});
+    const result=await quantumSupabase.auth.getSession();
+    if(result.error)throw result.error;
+    quantumAuthSession=result.data.session||null;
+    updateQuantumAccountUI();
+    quantumSupabase.auth.onAuthStateChange(function(event,session){
+      quantumAuthSession=session||null;
+      updateQuantumAccountUI();
+      if(event==="SIGNED_IN"){closeQuantumAuth();showToast("Google account connected");}
+      if(event==="SIGNED_OUT")showToast("Signed out");
+    });
+  })();
+  return quantumAuthReady;
+}
+function updateQuantumAccountUI(){
+  const title=document.getElementById("quantum-account-title");
+  const subtitle=document.getElementById("quantum-account-subtitle");
+  const action=document.getElementById("quantum-account-action");
+  if(!title||!subtitle||!action)return;
+  if(quantumAuthSession&&quantumAuthSession.user){
+    const u=quantumAuthSession.user;
+    title.textContent=u.user_metadata?.full_name||u.user_metadata?.name||u.email||"Google account";
+    subtitle.textContent=u.email||"Signed in with Google";
+    action.textContent="Sign out";
+  }else{
+    title.textContent="Guest account";
+    subtitle.textContent="5 free messages, then sign in";
+    action.textContent="Sign in";
+  }
+}
+function openQuantumAuth(message){
+  const modal=document.getElementById("quantum-auth-modal");
+  const error=document.getElementById("quantum-auth-error");
+  if(error){error.textContent=message||"";error.style.display=message?"block":"none";}
+  if(modal)modal.style.display="flex";
+}
+function closeQuantumAuth(){const modal=document.getElementById("quantum-auth-modal");if(modal)modal.style.display="none";}
+async function signInWithGoogle(){
+  const button=document.getElementById("quantum-google-signin");
+  const error=document.getElementById("quantum-auth-error");
+  try{
+    await initQuantumAuth();
+    if(button){button.disabled=true;button.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Connecting...';}
+    const result=await quantumSupabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+window.location.pathname,queryParams:{access_type:"offline",prompt:"select_account"}}});
+    if(result.error)throw result.error;
+  }catch(e){
+    if(error){error.textContent=e.message||"Google sign-in could not start.";error.style.display="block";}
+    if(button){button.disabled=false;button.innerHTML='<i class="fa-brands fa-google"></i> Continue with Google';}
+  }
+}
+async function handleQuantumAccountAction(){
+  try{
+    await initQuantumAuth();
+    if(quantumAuthSession){const result=await quantumSupabase.auth.signOut();if(result.error)throw result.error;}
+    else openQuantumAuth();
+  }catch(e){showToast("Account action failed: "+(e.message||"Please retry"));}
+}
+async function getQuantumAuthHeaders(){
+  try{await initQuantumAuth();}catch(e){}
+  const headers={};
+  if(quantumAuthSession&&quantumAuthSession.access_token)headers.Authorization="Bearer "+quantumAuthSession.access_token;
+  return headers;
+}
+
 
 const UI_LANGUAGES = [
   { code: 'en', name: 'English', flag: '🇬🇧' },
@@ -1314,6 +1406,7 @@ document.addEventListener("DOMContentLoaded", async function(){
   const splash=document.getElementById("splash-screen");
   if(splash)splash.classList.add("hide");
   loadSettings();
+  try{await initQuantumAuth();}catch(e){console.error("Auth initialization failed:",e);}
   try{
     await initDB();
     await migrateFromLocalStorage();
@@ -1851,7 +1944,7 @@ async function generateImageFromChat(prompt,botElement){
   }
   botElement.innerHTML='<div class="image-generating-placeholder"><div class="spinner"></div><div class="image-generating-text">🎨 Generating image...</div></div>';
   try{
-    const res=await fetch("/api/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:prompt})});
+    const res=await fetch("/api/image",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},await getQuantumAuthHeaders()),body:JSON.stringify({prompt:prompt})});
     if(!res.ok){let errText="Image API failed ("+res.status+")";try{const errData=await res.json();errText=errData.error||errData.details||errText;}catch(e){}throw new Error(errText);}
     const data=await res.json();
     if(!data.imageUrl)throw new Error(data.error||"No image in response");
@@ -1889,7 +1982,7 @@ async function regenerateImage(prompt){
   streamFollowEnabled=true;chatBox.appendChild(bot.wrapper);chatBox.scrollTop=chatBox.scrollHeight;setGenerating(true);
   try{
     if(!isMeaningfulImagePrompt(prompt)){bot.message.innerHTML='<div style="padding:14px 16px;background:var(--hover);border-left:4px solid var(--danger);border-radius:0 12px 12px 0;"><strong style="color:var(--danger);">⚠️ Please provide a meaningful prompt.</strong></div>';return;}
-    const res=await fetch("/api/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:prompt})});
+    const res=await fetch("/api/image",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},await getQuantumAuthHeaders()),body:JSON.stringify({prompt:prompt})});
     if(!res.ok)throw new Error("Image API failed ("+res.status+")");
     const data=await res.json();
     if(!data.imageUrl)throw new Error(data.error||"No image");
@@ -2385,7 +2478,7 @@ async function generateImage(){
   const bot=createMessageElement("bot","Thinking...",null,-1);
   streamFollowEnabled=true;chatBox.appendChild(bot.wrapper);chatBox.scrollTop=chatBox.scrollHeight;setGenerating(true);
   try{
-    const res=await fetch("/api/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:prompt})});
+    const res=await fetch("/api/image",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},await getQuantumAuthHeaders()),body:JSON.stringify({prompt:prompt})});
     if(!res.ok)throw new Error("Image API failed ("+res.status+")");
     const data=await res.json();
     if(!data.imageUrl)throw new Error(data.error||"No image in response");
@@ -2629,10 +2722,11 @@ async function streamAIResponse(botElement,userPrompt,signal,imageOverride,botRe
     await processStream(response,botElement,userPrompt,botRef);
     return;
   }
-  const payload={contents:contents,systemInstruction:{parts:[{text:finalInstruction}]},generationConfig:{temperature:aiTemperature},mode:activeMode,userId:QUANTUM_USER_ID,conversationId:currentChatId};
+  const payload={contents:contents,systemInstruction:{parts:[{text:finalInstruction}]},generationConfig:{temperature:aiTemperature},mode:activeMode,guestId:QUANTUM_USER_ID,conversationId:currentChatId};
   const lastPdfRecord=conversationMessages.map(function(m,index){return m.pdfPathname?{pathname:m.pdfPathname,name:m.pdfName||"document.pdf",messageIndex:index}:null;}).filter(Boolean).pop();
   if(lastPdfRecord)payload.pdfAttachment=lastPdfRecord;
-  const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:signal});
+  const authHeaders=await getQuantumAuthHeaders();
+  const response=await fetch(url,{method:"POST",headers:Object.assign({"Content-Type":"application/json"},authHeaders),body:JSON.stringify(payload),signal:signal});
   
   // 🚨 IMPORTANT FIX: Parse JSON Error to get exact backend message
   if(!response.ok){
