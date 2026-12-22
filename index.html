@@ -814,6 +814,34 @@ html[data-theme="light"] .danger{background:transparent!important;color:#d43d54!
 #user-input::placeholder{font-weight:400;}
 .msg{font-size:15px;font-weight:450;}
 @media(max-width:700px){#user-input{font-size:16.5px!important;}}
+
+/* Real-time voice input and Live with AI polish */
+#speech-transcript-box{left:50%;right:auto;bottom:calc(112px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(12px);width:min(92vw,430px);max-height:240px;overflow:hidden;padding:17px 18px 15px;border:1px solid rgba(139,124,255,.35);border-radius:22px;background:rgba(15,20,36,.96);color:#f8fafc;box-shadow:0 20px 65px rgba(0,0,0,.42),0 0 0 1px rgba(139,124,255,.08);backdrop-filter:blur(22px);opacity:0;transition:opacity .22s ease,transform .22s ease;z-index:7000;display:block;pointer-events:none;}
+#speech-transcript-box.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.speech-panel-head{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:750;letter-spacing:.3px;color:#cbd5e1;}
+.speech-live-dot{width:8px;height:8px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 5px rgba(239,68,68,.12);animation:pulseMic 1.4s infinite;}
+.speech-live-tag{margin-left:auto;color:#a5b4fc;font-size:9px;letter-spacing:1.1px;}
+.speech-orb{width:48px;height:48px;margin:13px auto 12px;border-radius:50%;display:grid;place-items:center;position:relative;background:linear-gradient(145deg,#7668ff,#3b82f6);color:white;font-size:18px;box-shadow:0 8px 28px rgba(99,102,241,.3);}
+.speech-orb span{position:absolute;inset:-7px;border:1px solid rgba(139,124,255,.5);border-radius:50%;animation:speechRipple 1.8s ease-out infinite;}
+@keyframes speechRipple{0%{transform:scale(.86);opacity:.8}100%{transform:scale(1.4);opacity:0}}
+#speech-transcript-box #transcript-text{min-height:28px;max-height:82px;overflow:auto;text-align:center;font-size:15px;line-height:1.5;font-weight:550;color:#f8fafc;overflow-wrap:anywhere;}
+.speech-panel-foot{text-align:center;color:#94a3b8;font-size:10px;margin-top:9px;}
+#speech-transcript-box.captured .speech-live-dot{background:#10b981;box-shadow:0 0 0 5px rgba(16,185,129,.12);animation:none;}
+#call-overlay.no-camera{background:radial-gradient(ellipse at 50% 40%,#1d2850 0%,#0c1224 48%,#070b15 100%);}
+#call-header{padding:calc(18px + env(safe-area-inset-top)) 22px 18px;background:linear-gradient(180deg,rgba(3,7,18,.72),transparent);}
+#call-status{font-size:12px;letter-spacing:.25px;color:#dbeafe;}
+#call-status-dot{background:#22c55e;box-shadow:0 0 14px rgba(34,197,94,.55);}
+#call-center{gap:18px;}
+#call-avatar{width:132px;height:132px;border:1px solid rgba(255,255,255,.22);background:radial-gradient(circle at 35% 25%,#a5b4fc,#6657e8 45%,#273b86 100%);box-shadow:0 0 0 12px rgba(129,140,248,.07),0 18px 60px rgba(59,130,246,.25);}
+#call-name{font-size:18px;letter-spacing:2px;font-weight:800;}
+#call-transcript{width:min(88vw,460px);max-width:460px;min-height:66px;max-height:150px;overflow:auto;border-radius:18px;background:rgba(15,23,42,.58);border:1px solid rgba(255,255,255,.14);font-size:14px;backdrop-filter:blur(18px);}
+#call-waveform{height:44px;gap:5px;}
+#call-waveform span{width:4px;background:linear-gradient(180deg,#c4b5fd,#60a5fa);}
+#call-controls{padding-bottom:calc(30px + env(safe-area-inset-bottom));gap:16px;background:linear-gradient(0deg,rgba(3,7,18,.8),transparent);}
+.call-ctrl{width:58px;height:58px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.12);}
+.call-ctrl.end-call{width:66px;height:66px;background:#ef4444;box-shadow:0 8px 28px rgba(239,68,68,.3);}
+@media(max-width:500px){#speech-transcript-box{bottom:calc(106px + env(safe-area-inset-bottom));}#call-avatar{width:116px;height:116px;}#call-transcript{width:92%;}}
+
 </style>
 </head>
 
@@ -939,7 +967,7 @@ html[data-theme="light"] .danger{background:transparent!important;color:#d43d54!
 <div class="pdf-preview-chip" id="pdf-preview-chip" style="display:none;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M14 2v6h6M8 14h8M8 17h6"/></svg><div class="pdf-meta"><span class="pdf-name" id="pdf-name">document.pdf</span><span class="pdf-size" id="pdf-size">0 KB</span></div><button class="remove-img" style="position:static;margin-left:8px;" onclick="removePdf()">×</button></div>
 </div>
 
-<div id="speech-transcript-box"><div style="font-size:10px;font-weight:800;color:var(--primary);margin-bottom:4px;text-transform:uppercase;"><i class="fa-solid fa-wave-square"></i> Live Speech</div><div id="transcript-text" style="font-style:italic;">Listening...</div></div>
+<div id="speech-transcript-box"><div class="speech-panel-head"><span class="speech-live-dot"></span><span id="speech-state-label">Listening to your voice</span><span class="speech-live-tag">VOICE INPUT</span></div><div class="speech-orb"><i class="fa-solid fa-microphone"></i><span></span></div><div id="transcript-text">Start speaking…</div><div class="speech-panel-foot">Your words will appear here. Tap the microphone again to finish.</div></div>
 
 <div class="input-area">
 <div class="composer-shell">
@@ -3015,87 +3043,142 @@ function closeSourcesSheet(){
 }
 
 /* ============ SPEECH RECOGNITION ============ */
+function getSpeechRecognitionLocale(){
+  const code=String(aiResponseLanguage||"auto").toLowerCase();
+  if(code==="ur")return "ur-PK";
+  if(code==="hi")return "hi-IN";
+  if(code==="en")return "en-US";
+  if(code==="ar")return "ar-SA";
+  if(code==="auto")return "en-US";
+  return code;
+}
 function setupSpeechRecognition(){
   const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!Speech){console.warn("SpeechRecognition not supported");return;}
   recognition=new Speech();
   recognition.continuous=false;
   recognition.interimResults=true;
-  recognition.lang = "en-US";
-  recognition.maxAlternatives = 1;
+  recognition.maxAlternatives=3;
+  recognition.lang=getSpeechRecognitionLocale();
+  recognition._lastTranscript="";
+  recognition._finalTranscript="";
+  recognition._manualStop=false;
 
   recognition.onresult=function(e){
-    let interimText="", finalText="";
+    let interimText="",finalText="";
     for(let i=e.resultIndex;i<e.results.length;i++){
-      const transcript=e.results[i][0].transcript;
-      if(e.results[i].isFinal){finalText+=transcript;}
-      else{interimText+=transcript;}
+      const result=e.results[i];
+      const transcript=result[0]&&result[0].transcript?result[0].transcript:"";
+      if(result.isFinal)finalText+=transcript;
+      else interimText+=transcript;
     }
-    const combined=(finalText||interimText).trim();
-    if(liveVoiceActive){updateLiveVoiceStatus("🔴 " + (combined || "Listening..."));}
-    else{userInput.value=combined;resizeInput(userInput);}
+    if(finalText)recognition._finalTranscript=(recognition._finalTranscript+" "+finalText).trim();
+    const combined=(recognition._finalTranscript+" "+interimText).trim();
     recognition._lastTranscript=combined;
     recognition._isFinal=!!finalText;
+    if(liveVoiceActive){
+      updateLiveVoiceStatus(combined||"Listening...");
+      const status=document.getElementById("call-status-text");
+      if(status)status.innerText="Listening";
+    }else{
+      const transcript=document.getElementById("transcript-text");
+      if(transcript)transcript.innerText=combined||"Listening…";
+      const label=document.getElementById("speech-state-label");
+      if(label)label.innerText=combined?"Hearing your words":"Listening to your voice";
+      const box=document.getElementById("speech-transcript-box");
+      if(box)box.classList.add("show");
+    }
   };
 
   recognition.onend=function(){
     isListening=false;
-    document.getElementById("mic-btn").classList.remove("listening");
+    const mic=document.getElementById("mic-btn");
+    if(mic)mic.classList.remove("listening");
+    const heard=(recognition._finalTranscript||recognition._lastTranscript||"").trim();
     if(liveVoiceActive){
-      const heard=(recognition._lastTranscript||"").trim();
-      if(heard){
-        updateLiveVoiceStatus("✅ " + heard);
+      if(heard&&!recognition._manualStop){
+        updateLiveVoiceStatus(heard);
         recognition._lastTranscript="";
+        recognition._finalTranscript="";
         userInput.value=heard;
-        if(transcriptTimer) clearTimeout(transcriptTimer);
-        transcriptTimer = setTimeout(function(){
-          if(callActive){ sendMessage(heard); userInput.value=""; }
-          else{ sendMessage(); }
-        }, 900);
-      }else{
-        document.getElementById("speech-transcript-box").classList.remove("show");
+        if(transcriptTimer)clearTimeout(transcriptTimer);
+        transcriptTimer=setTimeout(function(){
+          if(!liveVoiceActive)return;
+          sendMessage(heard);
+          userInput.value="";
+        },650);
+      }else if(liveVoiceActive&&!callMicMuted&&!isGenerating){
         if(voiceRestartTimer)clearTimeout(voiceRestartTimer);
-        voiceRestartTimer=setTimeout(function(){if(liveVoiceActive&&!isGenerating&&!isListening)startLiveListening();},400);
+        voiceRestartTimer=setTimeout(function(){if(liveVoiceActive&&!callMicMuted&&!isGenerating&&!isListening)startLiveListening();},350);
       }
     }else{
-      document.getElementById("speech-transcript-box").classList.remove("show");
+      if(heard){
+        userInput.value=heard;
+        resizeInput(userInput);
+        const label=document.getElementById("speech-state-label");
+        if(label)label.innerText="Voice captured";
+        const box=document.getElementById("speech-transcript-box");
+        if(box)box.classList.add("captured");
+        setTimeout(function(){
+          const b=document.getElementById("speech-transcript-box");
+          if(b)b.classList.remove("show","captured");
+        },1000);
+      }else{
+        const box=document.getElementById("speech-transcript-box");
+        if(box)box.classList.remove("show");
+      }
     }
+    recognition._manualStop=false;
   };
 
   recognition.onerror=function(e){
     isListening=false;
-    document.getElementById("mic-btn").classList.remove("listening");
+    const mic=document.getElementById("mic-btn");
+    if(mic)mic.classList.remove("listening");
     console.warn("Speech error:",e.error);
+    if(e.error==="aborted")return;
     if(liveVoiceActive){
       if(e.error==="not-allowed"||e.error==="service-not-allowed"){
-        updateLiveVoiceStatus("⚠️ Microphone permission denied");
-        showToast("⚠️ Please allow microphone access");
-        liveVoiceActive=false;
-        document.getElementById("live-btn").classList.remove("active");
-        document.getElementById("live-label").innerText="Go Live with AI";
+        updateLiveVoiceStatus("Microphone permission is needed");
+        showToast("Please allow microphone access");
+        endCall();
         return;
       }
-      if(e.error==="aborted")return;
-      updateLiveVoiceStatus("⚠️ Restarting...");
-      if(voiceRestartTimer)clearTimeout(voiceRestartTimer);
-      voiceRestartTimer=setTimeout(function(){if(liveVoiceActive&&!isGenerating&&!isListening)startLiveListening();},800);
+      if(!callMicMuted){
+        updateLiveVoiceStatus("Reconnecting to microphone…");
+        if(voiceRestartTimer)clearTimeout(voiceRestartTimer);
+        voiceRestartTimer=setTimeout(function(){if(liveVoiceActive&&!callMicMuted&&!isGenerating&&!isListening)startLiveListening();},900);
+      }
     }else{
-      if(e.error==="not-allowed")showToast("⚠️ Please allow microphone access");
-      document.getElementById("speech-transcript-box").classList.remove("show");
+      if(e.error==="not-allowed")showToast("Please allow microphone access");
+      const box=document.getElementById("speech-transcript-box");
+      if(box)box.classList.remove("show");
     }
   };
 }
 
 function toggleVoiceInput(){
-  if(!recognition){showToast("Speech not supported on this browser");return;}
-  if(isListening){try{recognition.stop();}catch(e){}return;}
-  isListening=true;
-  document.getElementById("mic-btn").classList.add("listening");
-  document.getElementById("speech-transcript-box").classList.add("show");
-  document.getElementById("transcript-text").innerText="Listening...";
+  if(!recognition){showToast("Speech recognition is not supported in this browser");return;}
+  if(isListening){recognition._manualStop=true;try{recognition.stop();}catch(e){}return;}
+  recognition.lang=getSpeechRecognitionLocale();
   recognition._lastTranscript="";
-  recognition._isFinal=false;
-  try{recognition.start();}catch(e){console.warn("Recognition start failed:",e);isListening=false;document.getElementById("mic-btn").classList.remove("listening");}
+  recognition._finalTranscript="";
+  recognition._manualStop=false;
+  isListening=true;
+  const mic=document.getElementById("mic-btn");
+  if(mic)mic.classList.add("listening");
+  const box=document.getElementById("speech-transcript-box");
+  if(box){box.classList.remove("captured");box.classList.add("show");}
+  const label=document.getElementById("speech-state-label");
+  if(label)label.innerText="Listening to your voice";
+  const transcript=document.getElementById("transcript-text");
+  if(transcript)transcript.innerText="Start speaking…";
+  try{recognition.start();}catch(e){
+    console.warn("Recognition start failed:",e);
+    isListening=false;
+    if(mic)mic.classList.remove("listening");
+    if(box)box.classList.remove("show");
+  }
 }
 
 function toggleLiveVoice(){
@@ -3211,10 +3294,11 @@ function toggleSpeech(text, button, onEnd){
       const bestVoice=pickBestVoice(voiceGender,lang);
       if(bestVoice){utterance.voice=bestVoice;utterance.lang=bestVoice.lang;}
     }
-    utterance.rate=1.0;
-    utterance.pitch=voiceGender==="female"?1.08:0.92;
+    utterance.rate=0.94;
+    utterance.pitch=1.0;
     utterance.volume=1;
-    utterance.onend=function(){if(!speechState.isSpeaking)return;speechState.chunkIndex++;speakNext();};
+    if(!utterance.voice)utterance.lang=lang==="ur"?"hi-IN":lang==="hi"?"hi-IN":lang==="en"?"en-US":lang;
+    utterance.onend=function(){if(!speechState.isSpeaking)return;speechState.chunkIndex++;setTimeout(speakNext,90);};
     utterance.onerror=function(e){console.warn("Speech chunk error:",e);if(!speechState.isSpeaking)return;speechState.chunkIndex++;speakNext();};
     speechState.utterance = utterance;
     window.speechSynthesis.speak(utterance);
