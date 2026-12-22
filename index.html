@@ -1613,14 +1613,15 @@ function detectLanguage(text){
 
 function pickBestVoice(gender,langCode){
   if(!availableVoices||!availableVoices.length)return null;
-  const FEMALE=["zira","samantha","aria","jenny","swara","uzma","heera","nanami","zariyah","susan","linda","karen","victoria","female","woman"];
-  const MALE=["david","mark","guy","asad","madhur","ravi","keita","hamed","daniel","alex","tom","fred","male","man"];
+  const FEMALE=["zira","samantha","aria","jenny","swara","uzma","heera","nanami","zariyah","susan","linda","karen","victoria","female","woman","sfg#female","female_1","female-1"];
+  const MALE=["david","mark","guy","asad","madhur","ravi","keita","hamed","daniel","alex","tom","fred","male","man","sfg#male","male_1","male-1"];
   const langMap={en:["en-"],ur:["ur-pk","ur-"],hi:["hi-in","hi-"],ar:["ar-sa","ar-"],ja:["ja-jp","ja-"]};
   const prefixes=langMap[langCode]||["en-"];
   const matches=availableVoices.filter(function(v){
     const tag=String(v.lang||"").toLowerCase();
     return prefixes.some(function(prefix){return tag.indexOf(prefix)===0;});
   });
+  if(!matches.length)return null;
   function classify(v){
     const identity=(String(v.name||"")+" "+String(v.voiceURI||"")+" "+String(v.gender||"")).toLowerCase();
     if(v.gender&&/female/i.test(String(v.gender)))return "female";
@@ -1628,16 +1629,26 @@ function pickBestVoice(gender,langCode){
     if(FEMALE.some(function(word){return identity.indexOf(word)!==-1;}))return "female";
     if(MALE.some(function(word){
       if(word==="male")return /(^|[^a-z])male([^a-z]|$)/.test(identity);
+      if(word==="man")return /(^|[^a-z])man([^a-z]|$)/.test(identity);
       return identity.indexOf(word)!==-1;
     }))return "male";
     return "unknown";
   }
-  const matched=matches.filter(function(v){return classify(v)===gender;});
-  matched.sort(function(x,y){
-    const score=function(v){const n=String(v.name||"").toLowerCase();return (v.localService?2:0)+(/natural|neural|premium/.test(n)?5:0)+(/google/.test(n)?1:0);};
-    return score(y)-score(x);
-  });
-  return matched[0]||null;
+  function quality(v){
+    const name=String(v.name||"").toLowerCase();
+    return (v.localService?3:0)+(/natural|neural|premium/.test(name)?5:0)+(/google/.test(name)?2:0);
+  }
+  const exact=matches.filter(function(v){return classify(v)===gender;});
+  if(exact.length){exact.sort(function(x,y){return quality(y)-quality(x);});return exact[0];}
+  // Android engines often hide gender metadata. Use a distinct installed voice
+  // when possible rather than refusing to speak.
+  const unknown=matches.filter(function(v){return classify(v)==="unknown";});
+  unknown.sort(function(x,y){return quality(y)-quality(x);});
+  if(unknown.length>1)return gender==="female"?unknown[0]:unknown[unknown.length-1];
+  const opposite=matches.filter(function(v){return classify(v)!=="unknown";});
+  if(unknown.length===1)return unknown[0];
+  if(opposite.length)return opposite.sort(function(x,y){return quality(y)-quality(x);})[0];
+  return matches[0];
 }
 /* ============ SELECT-ALL LOCK ============ */
 function initSelectLock(){
@@ -3327,12 +3338,6 @@ function toggleSpeech(text,button,onEnd){
   const lang=ttsLanguageMode==="auto"?detectLanguage(cleanText):ttsLanguageMode;
   const locales={ur:"ur-PK",en:"en-US",hi:"hi-IN",ar:"ar-SA",ja:"ja-JP"};
   const voice=pickBestVoice(voiceGender,lang);
-  if(!voice){
-    const languageNames={ur:"Urdu",en:"English",hi:"Hindi",ar:"Arabic",ja:"Japanese"};
-    showToast("No clearly identified "+voiceGender+" voice is installed for "+(languageNames[lang]||lang)+". Check your phone's Text-to-Speech voice downloads.");
-    if(onEnd)onEnd();
-    return;
-  }
   speechState.isSpeaking=true;speechState.isPaused=false;speechState.currentButton=button;speechState.onEndCallback=onEnd||null;speechState.lang=lang;
   speechState.chunksQueue=splitTextForSpeech(cleanText,280);speechState.chunkIndex=0;
   if(button){button.classList.add("voice-stop");button.innerHTML='<i class="fa-solid fa-stop"></i>';currentlySpeakingButton=button;}
@@ -3358,7 +3363,7 @@ function toggleSpeech(text,button,onEnd){
     if(!speechState.isSpeaking)return;
     if(speechState.chunkIndex>=speechState.chunksQueue.length){finishSpeech();return;}
     const utterance=new SpeechSynthesisUtterance(speechState.chunksQueue[speechState.chunkIndex]);
-    utterance.lang=voice.lang;utterance.voice=voice;utterance.rate=0.93;utterance.pitch=1;utterance.volume=1;
+    utterance.lang=voice?voice.lang:(locales[lang]||"en-US");if(voice)utterance.voice=voice;utterance.rate=0.93;utterance.pitch=voiceGender==="female"?1.12:0.88;utterance.volume=1;
     utterance.onend=function(){if(!speechState.isSpeaking)return;speechState.chunkIndex++;setTimeout(speakNext,100);};
     utterance.onerror=function(error){
       console.warn("Browser speech error:",error&&error.error||error);
