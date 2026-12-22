@@ -1070,7 +1070,7 @@ export default {
           '- Be accurate and helpful.\n' +
           '- For coding, debugging, research, and multi-step tasks, provide complete detailed answers. Do not stop at a short summary when implementation or explanation is requested.\n' +
           '- For code, include required files, preserve existing functionality, avoid placeholders, and explain setup and testing.\n' +
-          '- Follow the user\\'s requested language.\n' +
+          '- Follow the user\'s requested language.\n' +
           '- End with ONE short follow-up question.\n';
 
         send({ type: 'status', status: 'Writing answer...', stage: 'writing' });
