@@ -873,7 +873,7 @@ export default {
   catch { return json({ error: 'Invalid request body' }, 400); }
 
   const contents = Array.isArray(body?.contents) ? body.contents : [];
-  const bearer = (req.headers.get('authorization') || '').match(/^Bearer\\s+(.+)$/i);
+  const bearer = (req.headers.get('authorization') || '').match(/^Bearer\s+(.+)$/i);
   let authUser = null;
   if (bearer) {
     if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) return json({ error: 'Authentication service is not configured.' }, 503);
