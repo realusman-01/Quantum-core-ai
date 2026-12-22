@@ -1288,6 +1288,10 @@ let speechState = {
   utterance: null,
   chunksQueue: [],
   chunkIndex: 0,
+  currentChunkText: "",
+  currentCharIndex: 0,
+  resumeSpeech: null,
+  wakeLock: null,
   onEndCallback: null,
   lang: 'en'
 };
@@ -3282,53 +3286,88 @@ function updateSpeechFloat(){
   toggle.setAttribute("aria-label",paused?"Resume voice":"Pause voice");
   if(label)label.textContent=paused?"Paused":"Speaking";
 }
+function updateSpeechFloat(){
+  const toggle=document.getElementById("qc-speech-toggle");
+  const label=document.getElementById("qc-speech-label");
+  if(!toggle)return;
+  const paused=!!speechState.isPaused;
+  toggle.innerHTML=paused?'<i class="fa-solid fa-play"></i>':'<i class="fa-solid fa-pause"></i>';
+  toggle.setAttribute("aria-label",paused?"Resume voice":"Pause voice");
+  if(label)label.textContent=paused?"Paused":"Speaking";
+}
 function toggleSpeechPause(){
   if(!speechState.isSpeaking||!("speechSynthesis" in window))return;
-  if(speechState.isPaused){window.speechSynthesis.resume();speechState.isPaused=false;}
-  else{window.speechSynthesis.pause();speechState.isPaused=true;}
+  if(!speechState.isPaused){
+    speechState.isPaused=true;
+    // Cancel the current utterance and resume from its last reported word boundary.
+    try{window.speechSynthesis.cancel();}catch(e){}
+  }else{
+    speechState.isPaused=false;
+    if(typeof speechState.resumeSpeech==="function")speechState.resumeSpeech();
+  }
   updateSpeechFloat();
 }
 function initSpeechFloat(){
   const panel=document.getElementById("qc-speech-float");
-  const drag=document.getElementById("qc-speech-drag");
   if(!panel||panel.dataset.ready==="1")return;
   panel.dataset.ready="1";
-  // Delegate button actions so they remain reliable on mobile browsers.
   panel.addEventListener("click",function(e){
     const pause=e.target.closest("#qc-speech-toggle");
     const close=e.target.closest("#qc-speech-close");
     if(pause){e.preventDefault();e.stopPropagation();toggleSpeechPause();}
     if(close){e.preventDefault();e.stopPropagation();stopAllSpeech();}
   });
-  if(!drag)return;
+  // Drag from anywhere on the floating panel, except the actual control buttons.
   let active=false,startX=0,startY=0,left=0,top=0;
-  function point(e){return e.touches&&e.touches.length?e.touches[0]:e;}
+  function getPoint(e){return e.touches&&e.touches.length?e.touches[0]:e;}
   function begin(e){
     if(e.target.closest("button"))return;
-    const p=point(e),rect=panel.getBoundingClientRect();
-    active=true;startX=p.clientX;startY=p.clientY;left=rect.left;top=rect.top;
+    const point=getPoint(e),rect=panel.getBoundingClientRect();
+    active=true;startX=point.clientX;startY=point.clientY;left=rect.left;top=rect.top;
     panel.style.left=left+"px";panel.style.top=top+"px";panel.style.right="auto";
-    e.preventDefault();
+    if(e.cancelable)e.preventDefault();
   }
   function move(e){
     if(!active)return;
-    const p=point(e);
-    const x=Math.max(4,Math.min(window.innerWidth-panel.offsetWidth-4,left+p.clientX-startX));
-    const y=Math.max(4,Math.min(window.innerHeight-panel.offsetHeight-4,top+p.clientY-startY));
+    const point=getPoint(e);
+    const x=Math.max(4,Math.min(window.innerWidth-panel.offsetWidth-4,left+point.clientX-startX));
+    const y=Math.max(4,Math.min(window.innerHeight-panel.offsetHeight-4,top+point.clientY-startY));
     panel.style.left=x+"px";panel.style.top=y+"px";
     if(e.cancelable)e.preventDefault();
   }
   function end(){active=false;}
-  drag.addEventListener("pointerdown",begin);
+  panel.addEventListener("pointerdown",begin);
   document.addEventListener("pointermove",move,{passive:false});
   document.addEventListener("pointerup",end);
   document.addEventListener("pointercancel",end);
-  // Touch fallback for older Android WebViews.
-  drag.addEventListener("touchstart",begin,{passive:false});
+  panel.addEventListener("touchstart",begin,{passive:false});
   document.addEventListener("touchmove",move,{passive:false});
   document.addEventListener("touchend",end,{passive:true});
   document.addEventListener("touchcancel",end,{passive:true});
 }
+function requestSpeechWakeLock(){
+  if(!("wakeLock" in navigator)||document.visibilityState!=="visible")return;
+  navigator.wakeLock.request("screen").then(function(lock){
+    speechState.wakeLock=lock;
+    lock.addEventListener("release",function(){if(speechState.wakeLock===lock)speechState.wakeLock=null;});
+  }).catch(function(){});
+}
+function releaseSpeechWakeLock(){
+  const lock=speechState.wakeLock;speechState.wakeLock=null;
+  if(lock){try{lock.release();}catch(e){}}
+}
+document.addEventListener("visibilitychange",function(){
+  if(!speechState.isSpeaking||speechState.isPaused)return;
+  if(document.visibilityState==="visible"){
+    requestSpeechWakeLock();
+    // Some Android browsers suspend speech when switching apps; attempt to resume.
+    setTimeout(function(){
+      if(speechState.isSpeaking&&!speechState.isPaused&&window.speechSynthesis){
+        try{if(window.speechSynthesis.paused)window.speechSynthesis.resume();}catch(e){}
+      }
+    },250);
+  }
+});
 function toggleSpeech(text,button,onEnd){
   if(speechState.isSpeaking&&speechState.currentButton===button){stopAllSpeech();if(onEnd)onEnd();return;}
   if(speechState.isSpeaking)stopAllSpeech();
@@ -3341,7 +3380,6 @@ function toggleSpeech(text,button,onEnd){
     .replace(/```[\s\S]*?```/g,"Code omitted.")
     .replace(/`([^`]+)`/g,"$1")
     .replace(/[*_#]/g,"")
-    .replace(/$([^$]+)$/g,"$1")
     .replace(/\n+/g," ").trim();
   if(!cleanText){if(onEnd)onEnd();return;}
   if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined"){
@@ -3351,11 +3389,12 @@ function toggleSpeech(text,button,onEnd){
   const lang=ttsLanguageMode==="auto"?detectLanguage(cleanText):ttsLanguageMode;
   const locales={ur:"ur-PK",en:"en-US",hi:"hi-IN",ar:"ar-SA",ja:"ja-JP"};
   const voice=pickBestVoice(voiceGender,lang);
-  speechState.isSpeaking=true;speechState.isPaused=false;speechState.currentButton=button;speechState.onEndCallback=onEnd||null;speechState.lang=lang;
+  speechState.isSpeaking=true;speechState.isPaused=false;speechState.currentButton=button;
+  speechState.onEndCallback=onEnd||null;speechState.lang=lang;
   speechState.chunksQueue=splitTextForSpeech(cleanText,280);speechState.chunkIndex=0;
+  speechState.currentChunkText="";speechState.currentCharIndex=0;
   if(button){button.classList.add("voice-stop");button.innerHTML='<i class="fa-solid fa-stop"></i>';currentlySpeakingButton=button;}
-  window.speechSynthesis.cancel();
-  showSpeechFloat();
+  window.speechSynthesis.cancel();showSpeechFloat();requestSpeechWakeLock();
   if(callActive){
     const avatar=document.getElementById("call-avatar"),wf=document.getElementById("call-waveform");
     if(avatar)avatar.classList.add("speaking");if(wf)wf.classList.add("active");
@@ -3363,28 +3402,47 @@ function toggleSpeech(text,button,onEnd){
   function finishSpeech(){
     if(!speechState.isSpeaking)return;
     const callback=speechState.onEndCallback,activeButton=speechState.currentButton;
-    speechState.isSpeaking=false;speechState.isPaused=false;speechState.currentButton=null;speechState.onEndCallback=null;speechState.utterance=null;
+    speechState.isSpeaking=false;speechState.isPaused=false;speechState.currentButton=null;
+    speechState.onEndCallback=null;speechState.utterance=null;speechState.resumeSpeech=null;
     if(activeButton)resetSpeechButton(activeButton);
-    hideSpeechFloat();
+    hideSpeechFloat();releaseSpeechWakeLock();
     if(callActive){
       const avatar=document.getElementById("call-avatar"),wf=document.getElementById("call-waveform");
       if(avatar)avatar.classList.remove("speaking");if(wf)wf.classList.remove("active");
     }
     if(callback)callback();
   }
-  function speakNext(){
-    if(!speechState.isSpeaking)return;
+  function speakCurrentChunk(){
+    if(!speechState.isSpeaking||speechState.isPaused)return;
     if(speechState.chunkIndex>=speechState.chunksQueue.length){finishSpeech();return;}
-    const utterance=new SpeechSynthesisUtterance(speechState.chunksQueue[speechState.chunkIndex]);
-    utterance.lang=voice?voice.lang:(locales[lang]||"en-US");if(voice)utterance.voice=voice;utterance.rate=0.93;utterance.pitch=voiceGender==="female"?1.12:0.88;utterance.volume=1;
-    utterance.onend=function(){if(!speechState.isSpeaking)return;speechState.chunkIndex++;setTimeout(speakNext,100);};
-    utterance.onerror=function(error){
-      console.warn("Browser speech error:",error&&error.error||error);
-      if(!speechState.isSpeaking)return;speechState.chunkIndex++;setTimeout(speakNext,80);
+    const fullChunk=speechState.chunksQueue[speechState.chunkIndex];
+    const offset=Math.max(0,Math.min(fullChunk.length,speechState.currentCharIndex||0));
+    const remaining=fullChunk.slice(offset).trimStart();
+    const skipped=fullChunk.slice(0,offset).length;
+    if(!remaining){speechState.chunkIndex++;speechState.currentCharIndex=0;speakCurrentChunk();return;}
+    const utterance=new SpeechSynthesisUtterance(remaining);
+    utterance.lang=voice?voice.lang:(locales[lang]||"en-US");
+    if(voice)utterance.voice=voice;
+    utterance.rate=0.93;utterance.pitch=voiceGender==="female"?1.12:0.88;utterance.volume=1;
+    utterance.onboundary=function(event){
+      if(typeof event.charIndex==="number")speechState.currentCharIndex=Math.min(fullChunk.length,skipped+event.charIndex);
     };
-    speechState.utterance=utterance;window.speechSynthesis.speak(utterance);
+    utterance.onend=function(){
+      if(!speechState.isSpeaking||speechState.isPaused)return;
+      speechState.chunkIndex++;speechState.currentCharIndex=0;
+      setTimeout(speakCurrentChunk,90);
+    };
+    utterance.onerror=function(error){
+      if(!speechState.isSpeaking||speechState.isPaused)return;
+      console.warn("Browser speech error:",error&&error.error||error);
+      speechState.chunkIndex++;speechState.currentCharIndex=0;setTimeout(speakCurrentChunk,80);
+    };
+    speechState.utterance=utterance;
+    try{window.speechSynthesis.speak(utterance);}
+    catch(error){console.warn("Speech start failed",error);finishSpeech();}
   }
-  speakNext();
+  speechState.resumeSpeech=speakCurrentChunk;
+  speakCurrentChunk();
 }
 function splitTextForSpeech(text,maxLen){
   const sentences=String(text).split(/(?<=[.!?؟۔])\s+/),chunks=[];
@@ -3419,7 +3477,11 @@ function stopAllSpeech(){
   speechState.utterance = null;
   speechState.chunksQueue = [];
   speechState.chunkIndex = 0;
+  speechState.currentChunkText = "";
+  speechState.currentCharIndex = 0;
+  speechState.resumeSpeech = null;
   speechState.onEndCallback = null;
+  releaseSpeechWakeLock();
   if(btn) resetSpeechButton(btn);
   hideSpeechFloat();
   if(currentlySpeakingButton) resetSpeechButton(currentlySpeakingButton);
