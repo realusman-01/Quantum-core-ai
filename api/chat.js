@@ -752,7 +752,7 @@ async function generateDiagramWithRepair(contents, systemInstruction, generation
       const validation = validateMermaid(code);
       if (validation.valid) {
         console.log('[Diagram] Generated valid Mermaid diagram', { model, attempt: attempt + 1 });
-        return `\`\`\`mermaid\\n${code}\\n\`\`\``;
+        return '```mermaid' + String.fromCharCode(10) + code + String.fromCharCode(10) + '```';
       }
 
       lastError = validation.error;
@@ -1128,7 +1128,8 @@ export default {
                 const trimmed = line.trim();
                 if (!trimmed.startsWith('data:')) return;
                 const raw = trimmed.substring(5).trim();
-                if (!raw) return;\n                if (raw === '[DONE]') { sawDoneMarker = true; return; }
+                if (!raw) return;
+                if (raw === '[DONE]') { sawDoneMarker = true; return; }
                 try {
                   const parsed = JSON.parse(raw);
                   const choice = parsed.choices?.[0];
