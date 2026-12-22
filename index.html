@@ -2114,10 +2114,10 @@ function copyMermaidCode(btn){
 
 /* ============ MARKDOWN & THINKING ============ */
 function formatAIText(text) {
-  // If a model returns Mermaid source without Markdown fences, render it as a diagram instead of plain text.
-  const rawMermaid = /^(flowchart|graph)\\s+(TD|TB|BT|RL|LR)\\b/i;
-  if (rawMermaid.test(String(text || "").trim()) && !/\`\`\`/.test(text)) {
-    text = "\`\`\`mermaid\\n" + String(text).trim() + "\\n\`\`\`";
+  // Normalize a raw Mermaid response so it is rendered as a diagram, not plain text.
+  const rawMermaid = /^(flowchart|graph)\s+(TD|TB|BT|RL|LR)\b/i;
+  if (rawMermaid.test(String(text || "").trim()) && !/```/.test(text)) {
+    text = "```mermaid" + String.fromCharCode(10) + String(text).trim() + String.fromCharCode(10) + "```";
   }
   text = text.replace(/```([a-z]+)\s+([\s\S]*?)\s*```/gi, function(match, lang, code) {
     let formattedCode = code.trim();
