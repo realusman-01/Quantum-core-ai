@@ -846,8 +846,8 @@ html[data-theme="light"] .danger{background:transparent!important;color:#d43d54!
 /* Floating speech controller */
 #qc-speech-float{position:fixed;z-index:99999;top:calc(env(safe-area-inset-top,0px) + 14px);right:14px;display:none;align-items:center;gap:8px;padding:7px 9px 7px 12px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(22,25,36,.94);color:#fff;box-shadow:0 10px 34px rgba(0,0,0,.32);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);touch-action:none;user-select:none;-webkit-user-select:none}
 #qc-speech-float.show{display:flex;animation:qcSpeechIn .22s ease-out}
-#qc-speech-float .qc-speech-grip{font-size:13px;opacity:.65;cursor:grab;padding:5px 2px;touch-action:none}
-#qc-speech-float button{width:36px;height:36px;border:0;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.12);font-size:14px;cursor:pointer}
+#qc-speech-float .qc-speech-grip{font-size:13px;opacity:.75;cursor:grab;padding:8px 5px;touch-action:none;pointer-events:auto;display:grid;place-items:center;min-width:28px;min-height:32px}
+#qc-speech-float button{width:40px;height:40px;min-width:40px;min-height:40px;flex:0 0 auto;border:0;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.12);font-size:15px;cursor:pointer;position:relative;z-index:2;pointer-events:auto;touch-action:manipulation}
 #qc-speech-float button:active{transform:scale(.92)}
 #qc-speech-float #qc-speech-close{width:28px;height:28px;background:rgba(255,255,255,.08);font-size:12px;color:#d1d5db}
 #qc-speech-float .qc-speech-label{font-size:11px;font-weight:650;letter-spacing:.2px;white-space:nowrap;pointer-events:none}
@@ -1564,7 +1564,7 @@ function saveCustomPrompt(){customSystemPrompt=document.getElementById("custom-p
 function togglePromptDropdown(event){event.stopPropagation();document.getElementById("prompt-dropdown-menu").classList.toggle("show");}
 function selectPromptTemplate(value,label){document.getElementById("prompt-dropdown-label").innerText=label;document.getElementById("prompt-dropdown-menu").classList.remove("show");if(!value)return;document.getElementById("custom-prompt").value=value;saveCustomPrompt();}
 
-initSpeechFloat();
+document.addEventListener("DOMContentLoaded",function(){initSpeechFloat();},{once:true});
 document.addEventListener("click",function(e){
   const dd=document.getElementById("prompt-dropdown");
   if(dd&&!dd.contains(e.target)){const menu=document.getElementById("prompt-dropdown-menu");if(menu)menu.classList.remove("show");}
@@ -3291,30 +3291,43 @@ function toggleSpeechPause(){
 function initSpeechFloat(){
   const panel=document.getElementById("qc-speech-float");
   const drag=document.getElementById("qc-speech-drag");
-  const toggle=document.getElementById("qc-speech-toggle");
-  const close=document.getElementById("qc-speech-close");
-  if(!panel||panel.dataset.ready)return;
+  if(!panel||panel.dataset.ready==="1")return;
   panel.dataset.ready="1";
-  if(toggle)toggle.addEventListener("click",toggleSpeechPause);
-  if(close)close.addEventListener("click",function(){stopAllSpeech();});
-  if(drag){
-    let active=false,startX=0,startY=0,left=0,top=0,pointerId=null;
-    drag.addEventListener("pointerdown",function(e){
-      active=true;pointerId=e.pointerId;const rect=panel.getBoundingClientRect();
-      left=rect.left;top=rect.top;startX=e.clientX;startY=e.clientY;
-      panel.style.left=left+"px";panel.style.top=top+"px";panel.style.right="auto";
-      try{drag.setPointerCapture(pointerId);}catch(_){}
-      e.preventDefault();
-    });
-    drag.addEventListener("pointermove",function(e){
-      if(!active||e.pointerId!==pointerId)return;
-      const x=Math.max(4,Math.min(window.innerWidth-panel.offsetWidth-4,left+e.clientX-startX));
-      const y=Math.max(4,Math.min(window.innerHeight-panel.offsetHeight-4,top+e.clientY-startY));
-      panel.style.left=x+"px";panel.style.top=y+"px";
-    });
-    function endDrag(e){if(active&&(!e||e.pointerId===pointerId)){active=false;pointerId=null;}}
-    drag.addEventListener("pointerup",endDrag);drag.addEventListener("pointercancel",endDrag);
+  // Delegate button actions so they remain reliable on mobile browsers.
+  panel.addEventListener("click",function(e){
+    const pause=e.target.closest("#qc-speech-toggle");
+    const close=e.target.closest("#qc-speech-close");
+    if(pause){e.preventDefault();e.stopPropagation();toggleSpeechPause();}
+    if(close){e.preventDefault();e.stopPropagation();stopAllSpeech();}
+  });
+  if(!drag)return;
+  let active=false,startX=0,startY=0,left=0,top=0;
+  function point(e){return e.touches&&e.touches.length?e.touches[0]:e;}
+  function begin(e){
+    if(e.target.closest("button"))return;
+    const p=point(e),rect=panel.getBoundingClientRect();
+    active=true;startX=p.clientX;startY=p.clientY;left=rect.left;top=rect.top;
+    panel.style.left=left+"px";panel.style.top=top+"px";panel.style.right="auto";
+    e.preventDefault();
   }
+  function move(e){
+    if(!active)return;
+    const p=point(e);
+    const x=Math.max(4,Math.min(window.innerWidth-panel.offsetWidth-4,left+p.clientX-startX));
+    const y=Math.max(4,Math.min(window.innerHeight-panel.offsetHeight-4,top+p.clientY-startY));
+    panel.style.left=x+"px";panel.style.top=y+"px";
+    if(e.cancelable)e.preventDefault();
+  }
+  function end(){active=false;}
+  drag.addEventListener("pointerdown",begin);
+  document.addEventListener("pointermove",move,{passive:false});
+  document.addEventListener("pointerup",end);
+  document.addEventListener("pointercancel",end);
+  // Touch fallback for older Android WebViews.
+  drag.addEventListener("touchstart",begin,{passive:false});
+  document.addEventListener("touchmove",move,{passive:false});
+  document.addEventListener("touchend",end,{passive:true});
+  document.addEventListener("touchcancel",end,{passive:true});
 }
 function toggleSpeech(text,button,onEnd){
   if(speechState.isSpeaking&&speechState.currentButton===button){stopAllSpeech();if(onEnd)onEnd();return;}
