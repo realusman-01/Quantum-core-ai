@@ -36,6 +36,23 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
+  const bearer = (req.headers.authorization || '').match(/^Bearer\\s+(.+)$/i);
+  if (!bearer) return res.status(401).json({ error: 'Sign in with Google to generate images.' });
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) {
+    return res.status(503).json({ error: 'Authentication service is not configured.' });
+  }
+  try {
+    const authRes = await fetchWithTimeout(`${process.env.SUPABASE_URL}/auth/v1/user`, {
+      headers: { apikey: process.env.SUPABASE_SECRET_KEY, Authorization: `Bearer ${bearer[1]}` }
+    }, 8000);
+    if (!authRes.ok) return res.status(401).json({ error: 'Your sign-in session expired. Please sign in again.' });
+    const authUser = await authRes.json();
+    if (!authUser?.id) return res.status(401).json({ error: 'Invalid sign-in session.' });
+  } catch (error) {
+    console.error('[Image Auth] Verification failed:', error?.message || error);
+    return res.status(503).json({ error: 'Could not verify your sign-in session. Please retry.' });
+  }
+
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   const apiToken = process.env.CLOUDFLARE_API_TOKEN;
 
