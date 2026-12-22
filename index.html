@@ -1938,6 +1938,7 @@ function isMeaningfulImagePrompt(prompt){
 }
 
 async function generateImageFromChat(prompt,botElement){
+  if(!quantumAuthSession){openQuantumAuth("Sign in with Google to generate images.");botElement.textContent="Please sign in with Google before generating images.";return;}
   if(!isMeaningfulImagePrompt(prompt)){
     botElement.innerHTML='<div style="padding:14px 16px;background:var(--hover);border-left:4px solid var(--danger);border-radius:0 12px 12px 0;"><strong style="color:var(--danger);display:block;margin-bottom:6px;">⚠️ I couldn\'t understand your request</strong><span style="color:var(--muted);font-size:13px;">Please provide a proper or meaningful prompt.</span></div>';
     return;
@@ -1977,6 +1978,7 @@ function retryImageAt(messageIndex){
 }
 
 async function regenerateImage(prompt){
+  if(!quantumAuthSession){openQuantumAuth("Sign in with Google to generate images.");showToast("Sign in to generate images");return;}
   const chat=getCurrentChat();if(!chat)return;
   const bot=createMessageElement("bot","Thinking...",null,-1);
   streamFollowEnabled=true;chatBox.appendChild(bot.wrapper);chatBox.scrollTop=chatBox.scrollHeight;setGenerating(true);
@@ -2525,6 +2527,12 @@ function showErrorInMessage(msgEl,error){
   const errStr=String(error.message||error);
   let errMsg="⚠️ Something went wrong. ";
   
+  if(errStr.includes("5 free messages")||errStr.includes("Sign in required")||errStr.includes("session expired")){
+    openQuantumAuth(errStr);
+    msgEl.textContent="Sign in with Google to continue chatting.";
+    return;
+  }
+
   // 🚨 CUSTOM BACKEND ERRORS (BAN / LIMIT)
   if (errStr.includes("banned") || errStr.includes("limit") || errStr.includes("violating the rules")) {
     const cleanMsg = errStr.replace(/^API \d+: /, ''); // Remove "API 403:" if present
