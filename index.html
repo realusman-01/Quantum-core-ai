@@ -6,17 +6,17 @@
 <meta name="theme-color" content="#2563eb">
 <title>Quantum Core AI</title>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script>if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";}</script>
-<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.0/dist/mermaid.min.js"></script>
+<!-- PDF.js loads only when a PDF is selected. -->
+<script>function configurePdfWorker(){if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";}</script>
+<!-- Mermaid loads only when a diagram is present. -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+<!-- Highlight.js optional runtime. -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<!-- Python runtime loads only when used. -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
-<script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.38.0/min/vs/loader.min.js"></script>
+<!-- KaTeX optional runtime. -->
+<!-- KaTeX auto-render optional runtime. -->
+<!-- Monaco loads only when editor opens. -->
 <style>
 :root{--bg:#f8fafc;--card:#ffffff;--primary:#2563eb;--accent:#0f172a;--text:#1e293b;--muted:#64748b;--sidebar:#ffffff;--border:#e2e8f0;--hover:#f1f5f9;--code:#0f172a;--danger:#ef4444;--success:#10b981;--shadow:0 4px 20px rgba(0,0,0,.08);--font:Inter,Segoe UI,Roboto,Helvetica,Arial,sans-serif;--ease-smooth:cubic-bezier(0.16,1,0.3,1);--ease-bounce:cubic-bezier(0.34,1.56,0.64,1);--gradient-1:linear-gradient(135deg,#2563eb 0%,#8b5cf6 100%);--gradient-2:linear-gradient(135deg,#3b82f6 0%,#a855f7 100%);}
 body.dark-mode{--bg:#0a0e1a;--card:#151b2e;--primary:#3b82f6;--accent:#f8fafc;--text:#f8fafc;--muted:#94a3b8;--sidebar:#0f1423;--border:#1e2942;--hover:#1a2238;--code:#050810;--shadow:0 6px 24px rgba(0,0,0,.35);}
@@ -758,6 +758,27 @@ body:not(.dark-mode) .code-wrapper,body:not(.dark-mode) .msg.bot pre{background:
 body:not(.dark-mode) .code-head{background:#1f2937!important;}
 body:not(.dark-mode) #scroll-btn{background:var(--card)!important;border-color:var(--border)!important;color:var(--text)!important;}
 @media(max-width:700px){#sidebar{width:min(90vw,356px);}.sidebar-brand{padding-bottom:13px;}}
+
+html[data-theme="light"]{--bg:#f5f7fb;--card:#fff;--primary:#6555c8;--accent:#172033;--text:#20283a;--muted:#68748a;--sidebar:#fff;--border:#e3e8f1;--hover:#f0f2fa;--code:#111827;--shadow:0 14px 40px rgba(25,35,60,.10);--gradient-1:linear-gradient(135deg,#6555c8,#8068d8);--gradient-2:linear-gradient(135deg,#5b65ce,#8068d8);color-scheme:light}
+html[data-theme="dark"]{--bg:#101114;--card:#181a20;--primary:#a78bfa;--accent:#f8f8fa;--text:#ececf1;--muted:#92939c;--sidebar:#14151a;--border:rgba(255,255,255,.085);--hover:rgba(255,255,255,.065);--code:#0b0c10;--shadow:0 20px 70px rgba(0,0,0,.38);--gradient-1:linear-gradient(135deg,#8b7cf6,#b48af8);--gradient-2:linear-gradient(135deg,#8b7cf6,#a17cf1);color-scheme:dark}
+html[data-theme="light"] body,html[data-theme="light"] body.dark-mode{background:radial-gradient(ellipse at 50% -30%,rgba(101,85,200,.09),transparent 54%),var(--bg)!important;color:var(--text)!important}
+html[data-theme="light"] header{background:rgba(255,255,255,.94)!important;border-color:var(--border)!important;box-shadow:0 3px 18px rgba(30,41,59,.05)!important;backdrop-filter:blur(12px)!important}
+html[data-theme="light"] .header-title{background:none!important;-webkit-text-fill-color:var(--text)!important;color:var(--text)!important}html[data-theme="light"] .icon-btn{color:#536078!important}html[data-theme="light"] .icon-btn:hover{background:#f0f2fa!important;border-color:#e2e5f0!important;color:#4f46a5!important}
+html[data-theme="light"] .mode-badge{background:#f0edff!important;color:#6555c8!important;border:1px solid #e1dbff!important;box-shadow:none!important}html[data-theme="light"] .drawer{background:#fff!important;border-color:var(--border)!important;backdrop-filter:blur(12px)!important}
+html[data-theme="light"] .drawer-title,html[data-theme="light"] .setting-label{color:#6b62a7!important}html[data-theme="light"] .search-box,html[data-theme="light"] .modal-input,html[data-theme="light"] .prompt-area,html[data-theme="light"] .custom-dropdown-btn{background:#fff!important;color:var(--text)!important;border-color:var(--border)!important}
+html[data-theme="light"] .chat-item,html[data-theme="light"] .folder-chip,html[data-theme="light"] .setting-row,html[data-theme="light"] .info-box,html[data-theme="light"] .export-btn{background:#fff!important;color:var(--text)!important;border-color:var(--border)!important}html[data-theme="light"] .chat-item.active,html[data-theme="light"] .chat-item:hover,html[data-theme="light"] .folder-chip:hover{background:#f3f1ff!important;border-color:#cfc7f5!important}
+html[data-theme="light"] .chat-title,html[data-theme="light"] .setting-row span{color:var(--text)!important}html[data-theme="light"] .chat-preview{color:var(--muted)!important}html[data-theme="light"] .welcome h2{background:linear-gradient(135deg,#5146a8,#8567ca)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important}html[data-theme="light"] .welcome p{color:#68748a!important}html[data-theme="light"] .qc-eyebrow{color:#7265b4!important}
+html[data-theme="light"] .quick-grid button,html[data-theme="light"] .quick-prompts button,html[data-theme="light"] .suggestion-grid button,html[data-theme="light"] .quick-card,html[data-theme="light"] .quick{background:#fff!important;border-color:#e3e6f0!important;color:#39445c!important;box-shadow:0 5px 18px rgba(35,42,70,.045)!important}
+html[data-theme="light"] .msg.user{background:linear-gradient(135deg,#6658c8,#8069d4)!important;color:#fff!important;border-color:rgba(101,85,200,.18)!important}html[data-theme="light"] .msg.bot{background:#fff!important;color:#263148!important;border-color:#e5e8f0!important;box-shadow:0 8px 26px rgba(30,41,59,.055)!important}html[data-theme="light"] .msg.bot strong{color:#20283a!important}html[data-theme="light"] .msg.bot h1,html[data-theme="light"] .msg.bot h2,html[data-theme="light"] .msg.bot h3,html[data-theme="light"] .msg.bot h4{color:#594ba9!important}html[data-theme="light"] .msg.bot blockquote{background:#f5f3fc!important;color:#5b5870!important;border-color:#8171d0!important}html[data-theme="light"] .key-point{background:#f4f2fc!important;color:#36415a!important}
+html[data-theme="light"] .input-area{background:rgba(255,255,255,.97)!important;border:1px solid #e2e6f0!important;box-shadow:0 12px 38px rgba(30,41,59,.10)!important;backdrop-filter:blur(12px)!important}html[data-theme="light"] #user-input{background:#fff!important;color:#20283a!important;border-color:#e1e5ef!important}html[data-theme="light"] #user-input::placeholder{color:#929bad!important}
+html[data-theme="light"] .tool-btn{background:#f7f8fc!important;border-color:#e4e7f0!important;color:#65708a!important}html[data-theme="light"] .tool-btn:hover{background:#efedfb!important;color:#5b4cb0!important;border-color:#d7d0f4!important}html[data-theme="light"] .live-btn{background:#f0edff!important;border-color:#ddd6fb!important;color:#5d50a8!important}html[data-theme="light"] .token-counter{color:#818ba0!important}
+html[data-theme="light"] .segment{background:#f1f2f8!important;border-color:#e3e6ef!important}html[data-theme="light"] .segment button{color:#69748a!important}html[data-theme="light"] .segment button.active{color:#fff!important}html[data-theme="light"] .modal-card,html[data-theme="light"] .custom-dropdown-menu{background:#fff!important;color:var(--text)!important;border-color:var(--border)!important;box-shadow:0 22px 65px rgba(30,41,59,.16)!important}html[data-theme="light"] .custom-dropdown-item{color:var(--text)!important}html[data-theme="light"] .custom-dropdown-item:hover{background:#f1effb!important}
+html[data-theme="light"] #preview,html[data-theme="light"] .pdf-preview-chip,html[data-theme="light"] .pdf-message-card{background:#fff!important;color:var(--text)!important;border-color:var(--border)!important}html[data-theme="light"] #scroll-btn{background:#fff!important;color:#5c50a6!important;border-color:#e0dcf3!important;box-shadow:0 6px 20px rgba(30,41,59,.12)!important}html[data-theme="light"] .action-btn{background:#fff!important;color:#707b91!important;border-color:#e4e7ef!important}html[data-theme="light"] .mermaid-container{background:#fff!important;border-color:#e3e7f0!important}
+html[data-theme="light"] .msg th{background:#f1f2f8!important;color:#5146a8!important}html[data-theme="light"] .msg td{border-color:#e2e6ef!important}html[data-theme="light"] .code-wrapper,html[data-theme="light"] .msg.bot pre{background:#111827!important;color:#e5e7eb!important}html[data-theme="light"] .code-head{background:#1f2937!important}html[data-theme="light"] .code-lang{color:#aeb9ca!important}html[data-theme="light"] .code-btn{color:#fff!important}html[data-theme="light"] .info-box{color:#68748a!important}
+html[data-theme="light"] .danger{background:transparent!important;color:#d43d54!important}html[data-theme="light"] .danger:hover{background:#d43d54!important;color:#fff!important}html[data-theme="light"] .switch .slider{background:#d8deea!important}html[data-theme="light"] .switch input:checked+.slider{background:#6555c8!important}html[data-theme="light"] .sidebar-footer{color:#7b8497!important;border-color:var(--border)!important}html[data-theme="light"] #splash-screen{background:var(--bg)!important;color:var(--text)!important}
+#chat-box{scroll-behavior:auto!important;overflow-anchor:none}.msg-wrap{animation:qcMessageIn .18s ease-out both}@keyframes qcMessageIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:700px){body::before{display:none!important}header,.drawer,.input-area{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.msg-wrap{animation:none!important}#chat-box{gap:15px!important;padding-top:16px!important}.msg.bot{box-shadow:0 3px 12px rgba(20,30,55,.05)!important}.input-area{box-shadow:0 8px 22px rgba(20,30,55,.10)!important}}
+@media(prefers-reduced-motion:reduce){.msg-wrap{animation:none!important}}
 </style>
 </head>
 
@@ -1138,6 +1159,8 @@ function smoothScrollTo(target, duration){
   }
   scrollAnimationId = requestAnimationFrame(step);
 }
+let streamFollowRaf=null,streamFollowEnabled=true;
+function queueStreamFollow(){if(!autoScrollEnabled||!streamFollowEnabled||streamFollowRaf)return;function follow(){const target=Math.max(0,chatBox.scrollHeight-chatBox.clientHeight),delta=target-chatBox.scrollTop;if(Math.abs(delta)<1.2){chatBox.scrollTop=target;streamFollowRaf=null;return;}chatBox.scrollTop+=delta*.24;streamFollowRaf=requestAnimationFrame(follow);}streamFollowRaf=requestAnimationFrame(follow);}
 function smoothScrollToBottom(duration){ smoothScrollTo(chatBox.scrollHeight, duration || 300); }
 function scrollToBottom(force){
   if(force === undefined) force = false;
@@ -1243,7 +1266,7 @@ const PROMPT_LIBRARY = [
   { category: "Utility", name: "Summarizer", prompt: "Act as a summarizer. Condense long text into clear, concise bullet points preserving key information." }
 ];
 
-window.addEventListener("load", async function(){
+document.addEventListener("DOMContentLoaded", async function(){
   const splash=document.getElementById("splash-screen");
   if(splash)splash.classList.add("hide");
   loadSettings();
@@ -1266,7 +1289,6 @@ window.addEventListener("load", async function(){
   initImagePreviewPanZoom();
   initSelectLock();
   startNewChat();
-  if(window.require)require.config({paths:{'vs':'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.38.0/min/vs'}});
 });
 
 function loadSettings(){
@@ -1341,6 +1363,7 @@ function updateReplyStyleUI(){
 
 function applyTheme(theme,save){
   if(save===undefined)save=true;
+  if(theme!=="dark"&&theme!=="light"&&theme!=="auto")theme="dark";
   currentTheme=theme;
   const actual=theme==="auto"?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):theme;
   document.body.classList.toggle("dark-mode",actual==="dark");
@@ -1818,7 +1841,7 @@ function retryImageAt(messageIndex){
 async function regenerateImage(prompt){
   const chat=getCurrentChat();if(!chat)return;
   const bot=createMessageElement("bot","Thinking...",null,-1);
-  chatBox.appendChild(bot.wrapper);scrollToBottom(false);setGenerating(true);
+  streamFollowEnabled=true;chatBox.appendChild(bot.wrapper);scrollToBottom(false);setGenerating(true);
   try{
     if(!isMeaningfulImagePrompt(prompt)){bot.message.innerHTML='<div style="padding:14px 16px;background:var(--hover);border-left:4px solid var(--danger);border-radius:0 12px 12px 0;"><strong style="color:var(--danger);">⚠️ Please provide a meaningful prompt.</strong></div>';return;}
     const res=await fetch("/api/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:prompt})});
@@ -2016,6 +2039,7 @@ async function waitForMermaid(maxWaitMs){
 
 async function renderAllMermaids(container){
   if(!container||!container.querySelectorAll)return;
+  if(!window.mermaid){try{await loadOptionalScript("https://cdn.jsdelivr.net/npm/mermaid@11.4.0/dist/mermaid.min.js");initMermaid();}catch(e){console.warn("Mermaid unavailable",e);return;}}
   const ready=await waitForMermaid(2500);
   if(!ready){
     console.warn("Mermaid is unavailable. Keeping diagram source visible.");
@@ -2240,6 +2264,7 @@ function renderStreamText(text){
   return renderMarkdown(text);
 }
 
+async function ensurePyodideLoaded(){if(window.loadPyodide)return true;if(!window.__qcPyodidePromise){window.__qcPyodidePromise=new Promise(function(resolve,reject){const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js";script.onload=function(){resolve(true);};script.onerror=function(){reject(new Error("Python runtime could not be loaded."));};document.head.appendChild(script);});}await window.__qcPyodidePromise;return true;}
 async function runPythonCode(button){
   const code=decodeURIComponent(button.getAttribute("data-code"));
   const wrapper=button.closest(".code-wrapper");
@@ -2247,7 +2272,7 @@ async function runPythonCode(button){
   outputDiv.classList.add("show");outputDiv.innerText="Running...";
   if(!pyodideReady||!pyodideInstance){
     outputDiv.innerText="⏳ Downloading Python sandbox (~10MB). First time only...";
-    try{pyodideInstance=await loadPyodide();pyodideReady=true;outputDiv.innerText="✅ Ready. Running...";}
+    try{await ensurePyodideLoaded();pyodideInstance=await loadPyodide();pyodideReady=true;outputDiv.innerText="✅ Ready. Running...";}
     catch(e){outputDiv.innerText="Error loading Pyodide.";return;}
   }
   try{
@@ -2258,8 +2283,10 @@ async function runPythonCode(button){
     outputDiv.innerText=(stdout+(stderr?"\n[STDERR]:\n"+stderr:""))||"Executed (no output).";
   }catch(err){outputDiv.innerText="Error:\n"+err;}
 }
+function ensureMonacoLoaded(){if(window.require&&window.monaco)return Promise.resolve(true);if(!window.__qcMonacoPromise){window.__qcMonacoPromise=new Promise(function(resolve,reject){const script=document.createElement("script");script.src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.38.0/min/vs/loader.min.js";script.onload=function(){resolve(true);};script.onerror=function(){reject(new Error("Code editor could not be loaded."));};document.head.appendChild(script);});}return window.__qcMonacoPromise;}
 function openMonacoModal(){
   document.getElementById("monaco-modal").classList.add("active");
+  ensureMonacoLoaded().then(function(){if(window.require)require.config({paths:{vs:"https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.38.0/min/vs"}});}).catch(function(e){console.warn(e);});
   setTimeout(function(){
     const container=document.getElementById("monaco-editor-container");
     if(!container)return;
@@ -2282,7 +2309,7 @@ async function runMonacoCode(){
   if(lang==="python"){
     if(!pyodideReady||!pyodideInstance){
       out.innerText="⏳ Downloading Python sandbox...";
-      try{pyodideInstance=await loadPyodide();pyodideReady=true;}
+      try{await ensurePyodideLoaded();pyodideInstance=await loadPyodide();pyodideReady=true;}
       catch(e){out.innerText="Error loading Pyodide.";return;}
     }
     try{pyodideInstance.runPython("import sys, io\nsys.stdout = io.StringIO()\nsys.stderr = io.StringIO()");await pyodideInstance.runPythonAsync(code);out.innerText=pyodideInstance.runPython("sys.stdout.getvalue()")||"Executed cleanly.";}
@@ -2304,7 +2331,7 @@ async function generateImage(){
   chat.messages.push({role:"user",content:"🎨 Generate image: "+prompt,image:null});
   renderCurrentChat();
   const bot=createMessageElement("bot","Thinking...",null,-1);
-  chatBox.appendChild(bot.wrapper);scrollToBottom(false);setGenerating(true);
+  streamFollowEnabled=true;chatBox.appendChild(bot.wrapper);scrollToBottom(false);setGenerating(true);
   try{
     const res=await fetch("/api/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:prompt})});
     if(!res.ok)throw new Error("Image API failed ("+res.status+")");
@@ -2325,7 +2352,7 @@ function copyCodeFromButton(button){try{const code=decodeURIComponent(button.get
 async function copyText(text){try{await navigator.clipboard.writeText(text);showToast("Copied");}catch(e){const a=document.createElement("textarea");a.value=text;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();showToast("Copied");}}
 function sendQuick(text){userInput.value=text;resizeInput(userInput);mainAction();}
 function mainAction(){if(isGenerating)stopGeneration();else sendMessage();}
-function setGenerating(v){isGenerating=v;if(v){actionBtn.classList.add("stop");actionIcon.innerHTML='<rect x="6" y="6" width="12" height="12" rx="2"/>';}else{actionBtn.classList.remove("stop");actionIcon.innerHTML='<path d="m21 3-7.2 18-3.7-7.1L3 10.2 21 3Z"/><path d="M10.1 13.9 21 3"/>';}}
+function setGenerating(v){isGenerating=v;if(v){streamFollowEnabled=true;}else if(streamFollowRaf){cancelAnimationFrame(streamFollowRaf);streamFollowRaf=null;}if(v){actionBtn.classList.add("stop");actionIcon.innerHTML='<rect x="6" y="6" width="12" height="12" rx="2"/>';}else{actionBtn.classList.remove("stop");actionIcon.innerHTML='<path d="m21 3-7.2 18-3.7-7.1L3 10.2 21 3Z"/><path d="M10.1 13.9 21 3"/>';}}
 
 async function sendMessage(overrideText){
   overrideText=(overrideText===undefined)?null:overrideText;
@@ -2342,7 +2369,7 @@ async function sendMessage(overrideText){
   chat.messages.push({role:"user",content:finalContent,image:imageToSend,pdfPages:pdfToSend?.pages||[],pdfPathname:pdfToSend?.pathname||null,pdfName:pdfToSend?.name||null});
   renderCurrentChat();renderChatList();scheduleSave();
   const bot=createMessageElement("bot","Thinking...",null,-1);
-  chatBox.appendChild(bot.wrapper);scrollToBottom(false);setGenerating(true);
+  streamFollowEnabled=true;chatBox.appendChild(bot.wrapper);scrollToBottom(false);setGenerating(true);
   abortController=new AbortController();
   try{await streamAIResponse(bot.message,finalContent,abortController.signal,imageToSend,bot,pdfToSend);}
   catch(error){if(error.name==="AbortError")bot.message.innerHTML="<span style='color:var(--muted)'>Stopped.</span>";else showErrorInMessage(bot.message,error);}
@@ -2380,7 +2407,7 @@ function retryLastMessage(){
   chat.messages=chat.messages.slice(0,lastUser+1);
   scheduleSave();renderCurrentChat();
   const bot=createMessageElement("bot","Thinking...",null,-1);
-  chatBox.appendChild(bot.wrapper);scrollToBottom(false);setGenerating(true);
+  streamFollowEnabled=true;chatBox.appendChild(bot.wrapper);scrollToBottom(false);setGenerating(true);
   abortController=new AbortController();
   const savedPdf=lastUserMsg.pdfPathname?{pathname:lastUserMsg.pdfPathname,name:lastUserMsg.pdfName||"document.pdf"}:null;
   streamAIResponse(bot.message,lastUserMsg.content,abortController.signal,lastUserMsg.image,bot,savedPdf)
@@ -2576,7 +2603,7 @@ async function processStream(response,botElement,userPrompt,botRef){
   let buffer="",fullText="",rafId=null,lastRenderTime=0;
   let sourcesList = [];
   let thinkStartTime = null;
-  const MIN_RENDER_INTERVAL=30;
+  const MIN_RENDER_INTERVAL=78;
   const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
 
   function scrubClient(text) {
@@ -2599,7 +2626,7 @@ async function processStream(response,botElement,userPrompt,botRef){
       '<div class="stage-icon'+(stage==="searching"?" pulse":"")+'">'+icon+'</div>' +
       '<div class="stage-text"><div class="stage-title">Thinking<span class="thinking-dots"><span>.</span><span>.</span><span>.</span></span></div></div>' +
     '</div>';
-    if(autoScrollEnabled)chatBox.scrollTop=chatBox.scrollHeight;
+    if(autoScrollEnabled)queueStreamFollow();
   }
 
   function scheduleRender() {
@@ -2669,7 +2696,7 @@ async function processStream(response,botElement,userPrompt,botRef){
       }
       
       if (window.renderMathInElement) { try { renderMathInElement(botElement, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false }); } catch (e) {} }
-      if (autoScrollEnabled) { chatBox.scrollTop = chatBox.scrollHeight; }
+      if (autoScrollEnabled) queueStreamFollow();
     });
   }, delay);
 }
@@ -2724,7 +2751,7 @@ async function processStream(response,botElement,userPrompt,botRef){
       await updateSmartTitle(userPrompt);
       scheduleSave();renderChatList();
       await generateImageFromChat(imagePrompt,botElement);
-      if(autoScrollEnabled)chatBox.scrollTop=chatBox.scrollHeight;
+      if(autoScrollEnabled)queueStreamFollow();
       if(liveVoiceActive||callActive)updateLiveVoiceStatus("🎤 Listening...");
       return;
     }
@@ -2773,7 +2800,7 @@ botElement.innerHTML = renderMarkdown(displayText, finalElapsed);
       botRef.actions.style.opacity="1";
     }
     scheduleSave();renderChatList();
-    if(autoScrollEnabled)chatBox.scrollTop=chatBox.scrollHeight;
+    if(autoScrollEnabled)queueStreamFollow();
     if(liveVoiceActive||callActive){
       const speakText=fullText.replace(/\[IMAGE_GEN\][^\n]*/g,"").replace(/\[IMAGE_DATA\][^\s]+/g,"Image.").replace(/<thought>[\s\S]*?<\/thought>/gi,"").replace(/```mermaid[\s\S]*?```/g,"Diagram shown.").trim();
       updateLiveVoiceStatus("🔊 Speaking...");
@@ -3247,6 +3274,7 @@ async function callTakeSnapshot(){
 }
 
 /* ============ IMAGE / PDF ============ */
+function loadOptionalScript(src){if(!window.__qcScriptPromises)window.__qcScriptPromises={};if(window.__qcScriptPromises[src])return window.__qcScriptPromises[src];window.__qcScriptPromises[src]=new Promise(function(resolve,reject){const script=document.createElement("script");script.src=src;script.async=true;script.onload=function(){resolve(true);};script.onerror=function(){reject(new Error("Optional script failed to load."));};document.head.appendChild(script);});return window.__qcScriptPromises[src];}
 function handleImage(e){
   const file=e.target.files[0];
   if(!file)return;
@@ -3288,6 +3316,7 @@ function updatePreviewVisibility(){
 async function handlePdf(e){
   const file=e.target.files[0];
   if(!file)return;
+  if(!window.pdfjsLib){try{await loadOptionalScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");configurePdfWorker();}catch(err){showToast("PDF reader could not load. Check your connection.");e.target.value="";return;}}
   if(file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf")){showToast("Please select a PDF document");e.target.value="";return;}
   if(file.size>4*1024*1024){showToast("PDF size limit is 4 MB for secure private uploads.");e.target.value="";return;}
   showToast("Reading PDF pages...");
@@ -3366,10 +3395,7 @@ function handleKeyDown(e){
     mainAction();
   }
 }
-chatBox.addEventListener("scroll",function(){
-  const isBottom=chatBox.scrollHeight-chatBox.scrollTop-chatBox.clientHeight<100;
-  scrollBtn.classList.toggle("show",!isBottom);
-},{passive:true});
+chatBox.addEventListener("scroll",function(){const distance=chatBox.scrollHeight-chatBox.scrollTop-chatBox.clientHeight;const isBottom=distance<100;scrollBtn.classList.toggle("show",!isBottom);if(isGenerating){if(distance>180)streamFollowEnabled=false;else if(distance<90)streamFollowEnabled=true;}},{passive:true});
 
 /* ============ DRAWERS ============ */
 function toggleSidebar(){const o=document.getElementById("sidebar").classList.toggle("open");document.getElementById("overlay").classList.toggle("active",o);}
