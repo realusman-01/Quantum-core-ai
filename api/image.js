@@ -36,7 +36,7 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  const bearer = (req.headers.authorization || '').match(/^Bearer\\s+(.+)$/i);
+  const bearer = (req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
   if (!bearer) return res.status(401).json({ error: 'Sign in with Google to generate images.' });
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) {
     return res.status(503).json({ error: 'Authentication service is not configured.' });
