@@ -1842,7 +1842,7 @@ function retryImageAt(messageIndex){
 async function regenerateImage(prompt){
   const chat=getCurrentChat();if(!chat)return;
   const bot=createMessageElement("bot","Thinking...",null,-1);
-  streamFollowEnabled=true;chatBox.appendChild(bot.wrapper);scrollToBottom(false);setGenerating(true);
+  streamFollowEnabled=true;chatBox.appendChild(bot.wrapper);chatBox.scrollTop=chatBox.scrollHeight;setGenerating(true);
   try{
     if(!isMeaningfulImagePrompt(prompt)){bot.message.innerHTML='<div style="padding:14px 16px;background:var(--hover);border-left:4px solid var(--danger);border-radius:0 12px 12px 0;"><strong style="color:var(--danger);">⚠️ Please provide a meaningful prompt.</strong></div>';return;}
     const res=await fetch("/api/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:prompt})});
@@ -2223,6 +2223,7 @@ function renderMarkdown(text) {
       return '<div class="code-wrapper" data-mermaid="1"><div class="code-head"><span class="code-lang">MERMAID DIAGRAM</span><div class="code-actions"></div></div><pre><code class="language-mermaid hljs">' + escapeHTML(rawText) + '</code></pre></div>';
     }
     
+    if(!window.hljs&&!window.__qcHighlightRequested){window.__qcHighlightRequested=true;loadOptionalScript("https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js").then(function(){document.querySelectorAll(".code-wrapper pre code").forEach(function(node){try{node.innerHTML=hljs.highlightAuto(node.textContent||"").value;}catch(e){}});}).catch(function(e){console.warn("Syntax highlighting unavailable",e);});}
     let highlighted = "";
     try {
       if (language && window.hljs && hljs.getLanguage(language)) highlighted = hljs.highlight(rawText, { language: language }).value;
@@ -2331,7 +2332,7 @@ async function generateImage(){
   chat.messages.push({role:"user",content:"🎨 Generate image: "+prompt,image:null});
   renderCurrentChat();
   const bot=createMessageElement("bot","Thinking...",null,-1);
-  streamFollowEnabled=true;chatBox.appendChild(bot.wrapper);scrollToBottom(false);setGenerating(true);
+  streamFollowEnabled=true;chatBox.appendChild(bot.wrapper);chatBox.scrollTop=chatBox.scrollHeight;setGenerating(true);
   try{
     const res=await fetch("/api/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:prompt})});
     if(!res.ok)throw new Error("Image API failed ("+res.status+")");
@@ -2369,7 +2370,7 @@ async function sendMessage(overrideText){
   chat.messages.push({role:"user",content:finalContent,image:imageToSend,pdfPages:pdfToSend?.pages||[],pdfPathname:pdfToSend?.pathname||null,pdfName:pdfToSend?.name||null});
   renderCurrentChat();renderChatList();scheduleSave();
   const bot=createMessageElement("bot","Thinking...",null,-1);
-  streamFollowEnabled=true;chatBox.appendChild(bot.wrapper);scrollToBottom(false);setGenerating(true);
+  streamFollowEnabled=true;chatBox.appendChild(bot.wrapper);chatBox.scrollTop=chatBox.scrollHeight;setGenerating(true);
   abortController=new AbortController();
   try{await streamAIResponse(bot.message,finalContent,abortController.signal,imageToSend,bot,pdfToSend);}
   catch(error){if(error.name==="AbortError")bot.message.innerHTML="<span style='color:var(--muted)'>Stopped.</span>";else showErrorInMessage(bot.message,error);}
@@ -2407,7 +2408,7 @@ function retryLastMessage(){
   chat.messages=chat.messages.slice(0,lastUser+1);
   scheduleSave();renderCurrentChat();
   const bot=createMessageElement("bot","Thinking...",null,-1);
-  streamFollowEnabled=true;chatBox.appendChild(bot.wrapper);scrollToBottom(false);setGenerating(true);
+  streamFollowEnabled=true;chatBox.appendChild(bot.wrapper);chatBox.scrollTop=chatBox.scrollHeight;setGenerating(true);
   abortController=new AbortController();
   const savedPdf=lastUserMsg.pdfPathname?{pathname:lastUserMsg.pdfPathname,name:lastUserMsg.pdfName||"document.pdf"}:null;
   streamAIResponse(bot.message,lastUserMsg.content,abortController.signal,lastUserMsg.image,bot,savedPdf)
