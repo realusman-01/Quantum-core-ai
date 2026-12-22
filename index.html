@@ -1689,6 +1689,7 @@ function renderCurrentChat(){
   chat.messages.forEach(function(message,index){const el=createMessageElement(message.role,message.content,message.image,index);frag.appendChild(el.wrapper);});
   chatBox.appendChild(frag);
   if(window.renderMathInElement){try{renderMathInElement(chatBox,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});}catch(e){}}
+  if(!window.renderMathInElement&&/\$\$?|\\\\\(|\\\\\[/.test(chatBox.textContent||""))ensureMathRenderer().then(function(){try{renderMathInElement(chatBox,{delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}],throwOnError:false});}catch(e){}}).catch(function(e){console.warn(e);});
   renderAllMermaids(chatBox);
   updateStats();
   requestAnimationFrame(function(){chatBox.scrollTop=chatBox.scrollHeight;});
@@ -2286,17 +2287,16 @@ async function runPythonCode(button){
 function ensureMonacoLoaded(){if(window.require&&window.monaco)return Promise.resolve(true);if(!window.__qcMonacoPromise){window.__qcMonacoPromise=new Promise(function(resolve,reject){const script=document.createElement("script");script.src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.38.0/min/vs/loader.min.js";script.onload=function(){resolve(true);};script.onerror=function(){reject(new Error("Code editor could not be loaded."));};document.head.appendChild(script);});}return window.__qcMonacoPromise;}
 function openMonacoModal(){
   document.getElementById("monaco-modal").classList.add("active");
-  ensureMonacoLoaded().then(function(){if(window.require)require.config({paths:{vs:"https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.38.0/min/vs"}});}).catch(function(e){console.warn(e);});
-  setTimeout(function(){
-    const container=document.getElementById("monaco-editor-container");
-    if(!container)return;
-    if(monacoEditorInstance){monacoEditorInstance.layout();return;}
-    if(!window.require){container.innerHTML='<div style="padding:20px;color:#f87171;">Monaco not loaded.</div>';return;}
+  const container=document.getElementById("monaco-editor-container");if(!container)return;
+  if(monacoEditorInstance){monacoEditorInstance.layout();return;}
+  container.innerHTML='<div style="padding:18px;color:var(--muted);font-size:13px;">Loading code editor…</div>';
+  ensureMonacoLoaded().then(function(){
+    require.config({paths:{vs:"https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.38.0/min/vs"}});
     require(['vs/editor/editor.main'],function(){
-      try{monacoEditorInstance=monaco.editor.create(container,{value:'# Write your Python script\ndef greet(name):\n    return f"Hello, {name}!"\n\nprint(greet("Quantum Core"))',language:'python',theme:'vs-dark',automaticLayout:true,fontSize:14,minimap:{enabled:false}});}
+      try{monacoEditorInstance=monaco.editor.create(container,{value:'# Write your Python script\ndef greet(name):\n    return f"Hello, {name}!"\n\nprint(greet("Quantum Core"))',language:'python',theme:document.documentElement.getAttribute("data-theme")==="light"?"vs":"vs-dark",automaticLayout:true,fontSize:14,minimap:{enabled:false}});}
       catch(err){container.innerHTML='<div style="padding:20px;color:#f87171;">'+err.message+'</div>';}
     });
-  },300);
+  }).catch(function(err){container.innerHTML='<div style="padding:18px;color:#f87171;">'+escapeHTML(err.message)+'</div>';});
 }
 function closeMonacoModal(){document.getElementById("monaco-modal").classList.remove("active");}
 function changeMonacoLanguage(lang){if(monacoEditorInstance)monaco.editor.setModelLanguage(monacoEditorInstance.getModel(),lang);}
@@ -2352,7 +2352,7 @@ function copyCodeFromButton(button){try{const code=decodeURIComponent(button.get
 async function copyText(text){try{await navigator.clipboard.writeText(text);showToast("Copied");}catch(e){const a=document.createElement("textarea");a.value=text;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();showToast("Copied");}}
 function sendQuick(text){userInput.value=text;resizeInput(userInput);mainAction();}
 function mainAction(){if(isGenerating)stopGeneration();else sendMessage();}
-function setGenerating(v){isGenerating=v;if(v){streamFollowEnabled=true;}else if(streamFollowRaf){cancelAnimationFrame(streamFollowRaf);streamFollowRaf=null;}if(v){actionBtn.classList.add("stop");actionIcon.innerHTML='<rect x="6" y="6" width="12" height="12" rx="2"/>';}else{actionBtn.classList.remove("stop");actionIcon.innerHTML='<path d="m21 3-7.2 18-3.7-7.1L3 10.2 21 3Z"/><path d="M10.1 13.9 21 3"/>';}}
+function setGenerating(v){isGenerating=v;if(v)streamFollowEnabled=true;if(v){actionBtn.classList.add("stop");actionIcon.innerHTML='<rect x="6" y="6" width="12" height="12" rx="2"/>';}else{actionBtn.classList.remove("stop");actionIcon.innerHTML='<path d="m21 3-7.2 18-3.7-7.1L3 10.2 21 3Z"/><path d="M10.1 13.9 21 3"/>';}}
 
 async function sendMessage(overrideText){
   overrideText=(overrideText===undefined)?null:overrideText;
@@ -2761,6 +2761,7 @@ const finalElapsed = thinkStartTime ? Math.max(1, Math.floor((Date.now() - think
 botElement.innerHTML = renderMarkdown(displayText, finalElapsed);
 
     if(window.renderMathInElement){try{renderMathInElement(botElement,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});}catch(e){}}
+    if(!window.renderMathInElement&&/\$\$?|\\\\\(|\\\\\[/.test(displayText)){try{await ensureMathRenderer();renderMathInElement(botElement,{delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}],throwOnError:false});}catch(e){console.warn("Math renderer unavailable",e);}}
     renderAllMermaids(botElement);
 
     if(sourcesList.length > 0){
@@ -3274,6 +3275,7 @@ async function callTakeSnapshot(){
 }
 
 /* ============ IMAGE / PDF ============ */
+function ensureMathRenderer(){if(window.renderMathInElement)return Promise.resolve(true);return loadOptionalScript("https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js").then(function(){return loadOptionalScript("https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js");});}
 function loadOptionalScript(src){if(!window.__qcScriptPromises)window.__qcScriptPromises={};if(window.__qcScriptPromises[src])return window.__qcScriptPromises[src];window.__qcScriptPromises[src]=new Promise(function(resolve,reject){const script=document.createElement("script");script.src=src;script.async=true;script.onload=function(){resolve(true);};script.onerror=function(){reject(new Error("Optional script failed to load."));};document.head.appendChild(script);});return window.__qcScriptPromises[src];}
 function handleImage(e){
   const file=e.target.files[0];
