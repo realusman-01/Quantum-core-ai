@@ -1122,7 +1122,8 @@ export default {
               const reader = radoxRes.body.getReader();
               const decoder = new TextDecoder();
               let buffer = '';
-              let finishReason = '';\n              let sawDoneMarker = false;
+              let finishReason = '';
+              let sawDoneMarker = false;
 
               const consumeLine = line => {
                 const trimmed = line.trim();
