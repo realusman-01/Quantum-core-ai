@@ -3298,18 +3298,11 @@ function updateSpeechFloat(){
 function toggleSpeechPause(){
   if(!speechState.isSpeaking||!("speechSynthesis" in window))return;
   if(!speechState.isPaused){
-    // Android WebView speech engines can become silent after native resume.
-    // Cancel only the active utterance, keeping the last word boundary.
     speechState.isPaused=true;
-    try{window.speechSynthesis.cancel();}catch(e){}
+    try{window.speechSynthesis.pause();}catch(e){}
   }else{
     speechState.isPaused=false;
-    // Let Android finish clearing the cancelled utterance before queuing
-    // the remainder. currentCharIndex is the last reported word boundary.
-    setTimeout(function(){
-      if(!speechState.isSpeaking||speechState.isPaused)return;
-      if(typeof speechState.resumeSpeech==="function")speechState.resumeSpeech();
-    },120);
+    try{window.speechSynthesis.resume();}catch(e){}
   }
   updateSpeechFloat();
 }
@@ -3397,7 +3390,8 @@ function toggleSpeech(text,button,onEnd){
   const voice=pickBestVoice(voiceGender,lang);
   speechState.isSpeaking=true;speechState.isPaused=false;speechState.currentButton=button;
   speechState.onEndCallback=onEnd||null;speechState.lang=lang;
-  speechState.chunksQueue=splitTextForSpeech(cleanText,64);speechState.chunkIndex=0;
+  // Keep one utterance for continuous playback; do not create audible gaps at fixed character limits.
+  speechState.chunksQueue=[cleanText];speechState.chunkIndex=0;
   speechState.currentChunkText="";speechState.currentCharIndex=0;
   if(button){button.classList.add("voice-stop");button.innerHTML='<i class="fa-solid fa-stop"></i>';currentlySpeakingButton=button;}
   window.speechSynthesis.cancel();showSpeechFloat();requestSpeechWakeLock();
