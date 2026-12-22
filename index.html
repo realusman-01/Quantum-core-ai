@@ -3297,7 +3297,7 @@ function toggleSpeech(text, button, onEnd){
     if(wf)wf.classList.add("active");
   }
 
-  const chunks = splitTextForSpeech(cleanText, 220);
+  const chunks = splitTextForSpeech(cleanText, 1400);
   speechState.chunksQueue = chunks;
   speechState.chunkIndex = 0;
 
