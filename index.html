@@ -182,7 +182,7 @@ body.dark-mode .msg tr:nth-child(even) td{background:rgba(255,255,255,0.02);}
 .mermaid-container svg{max-width:100%;height:auto;display:inline-block;}
 .mermaid-container .diagram-label{position:absolute;top:8px;left:12px;font-size:10px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--primary);opacity:0.75;}
 body.dark-mode .mermaid-container{background:#0d1220;}
-.mermaid-toolbar{display:flex;gap:6px;justify-content:flex-end;margin-bottom:8px;}
+.mermaid-render-error{margin:8px 0;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--hover);color:var(--muted);font-size:12px;}.mermaid-toolbar{display:flex;gap:6px;justify-content:flex-end;margin-bottom:8px;}
 .mermaid-toolbar button{height:28px;padding:0 10px;border-radius:7px;border:1.5px solid var(--border);background:var(--card);color:var(--muted);font-size:11px;font-weight:700;cursor:pointer;transition:all .15s;}
 .mermaid-toolbar button:hover{color:var(--primary);border-color:var(--primary);}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;min-height:34px;align-items:center;}
@@ -1969,84 +1969,105 @@ function initMermaid(){
   }
 }
 
-async function waitForMermaid(maxWaitMs){
-  const start = Date.now();
-  while(!window.mermaid && Date.now() - start < maxWaitMs){
-    await new Promise(r => setTimeout(r, 100));
-  }
-  if(window.mermaid){
+async async function waitForMermaid(maxWaitMs){
+  const waitUntilReady=async function(ms){
+    const started=Date.now();
+    while(!window.mermaid&&Date.now()-started<ms){
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    return !!window.mermaid;
+  };
+
+  let ready=await waitUntilReady(maxWaitMs||3000);
+  if(!ready){
     try{
-      const isDark = document.body.classList.contains("dark-mode");
-      mermaid.initialize({
-        startOnLoad: false,
-        theme: isDark ? "dark" : "default",
-        securityLevel: "loose",
-        fontFamily: "Inter, Segoe UI, sans-serif",
-        flowchart: { curve: "basis", htmlLabels: true },
-        sequence: { useMaxWidth: true }
-      });
-    }catch(e){}
+      let script=document.getElementById("mermaid-fallback-loader");
+      if(!script){
+        script=document.createElement("script");
+        script.id="mermaid-fallback-loader";
+        script.src="https://cdn.jsdelivr.net/npm/mermaid@11.4.0/dist/mermaid.min.js";
+        script.async=true;
+        document.head.appendChild(script);
+      }
+      ready=await waitUntilReady(5000);
+    }catch(e){
+      console.warn("Mermaid fallback loader failed:",e);
+    }
   }
-  return !!window.mermaid;
+
+  if(ready){
+    try{
+      const isDark=document.body.classList.contains("dark-mode");
+      mermaid.initialize({
+        startOnLoad:false,
+        theme:isDark?"dark":"default",
+        securityLevel:"strict",
+        fontFamily:"Inter, Segoe UI, sans-serif",
+        flowchart:{curve:"basis",htmlLabels:false,useMaxWidth:true},
+        sequence:{useMaxWidth:true}
+      });
+    }catch(e){
+      console.warn("Mermaid initialization failed:",e);
+      return false;
+    }
+  }
+  return ready;
 }
 
-async function renderAllMermaids(container) {
-  const ready = await waitForMermaid(3000);
-  if (!ready) return;
-  const codeBlocks = container.querySelectorAll("pre > code");
-  const mermaidKeywords = /^\s*(graph|flowchart|sequenceDiagram|mindmap|classDiagram|stateDiagram|stateDiagram-v2|erDiagram|gantt|pie|journey|gitGraph|quadrantChart|timeline|sankey-beta|xychart-beta|block-beta|packet-beta|architecture-beta)\b/i;
-  let idx = 0;
-  
-  for (const block of codeBlocks) {
-    try {
-      const code = block.textContent || "";
-      if (!mermaidKeywords.test(code.trim())) continue;
-      
-      const wrapper = block.closest(".code-wrapper");
-      if (!wrapper) continue;
-      if (wrapper.classList.contains("mermaid-processed")) continue;
-      wrapper.classList.add("mermaid-processed");
-      
-      wrapper.style.display = "none";
-      
-      const placeholder = document.createElement("div");
-      placeholder.className = "mermaid-container";
-      placeholder.innerHTML = '<div class="diagram-label">📊 Diagram</div><div style="padding:20px;text-align:center;color:var(--muted);font-size:12px;"><div class="spinner" style="margin:0 auto 10px;width:24px;height:24px;border-width:3px;"></div>Rendering diagram...</div>';
-      wrapper.parentNode.insertBefore(placeholder, wrapper);
-      
-      const newId = "mermaid_" + Date.now() + "_" + (idx++);
-      let cleanedCode = String(code || "").replace(/\r\n?/g, "\n").trim();
-      cleanedCode = cleanedCode.replace(/^```(?:mermaid)?\s*/i, "").replace(/\s*```$/, "").trim();
-      try {
-        const { svg } = await mermaid.render(newId, cleanedCode);
-        const div = document.createElement("div");
-        div.className = "mermaid-container";
-        div.innerHTML = '<div class="diagram-label">📊 Diagram</div>' + svg;
-        
-        const toolbar = document.createElement("div");
-        toolbar.className = "mermaid-toolbar";
-        toolbar.innerHTML = '<button onclick="downloadMermaidSvg(this)"><i class="fa-solid fa-download"></i> SVG</button><button onclick="copyMermaidCode(this)"><i class="fa-solid fa-code"></i> Code</button>';
-        toolbar.dataset.code = cleanedCode;
-        div.insertBefore(toolbar, div.firstChild.nextSibling);
-        
-        placeholder.replaceWith(div);
-      } catch (mermaidError) {
-        console.warn("Mermaid render failed:", mermaidError);
-        const errElem = document.getElementById("d" + newId);
-        if (errElem) errElem.remove();
-        const errElem2 = document.getElementById(newId);
-        if (errElem2) errElem2.remove();
-        
-        const errDiv = document.createElement("div");
-        errDiv.className = "mermaid-container";
-        errDiv.innerHTML = '<div class="diagram-label">📊 Diagram</div><div style="color:var(--danger);font-size:12px;margin-bottom:8px;">⚠️ Diagram could not be drawn. The source is preserved below.</div><pre style="text-align:left;font-size:11.5px;background:#05070b;color:#10b981;padding:10px;border-radius:8px;overflow-x:auto;white-space:pre;">' + escapeHTML(cleanedCode) + '</pre>';
-        placeholder.replaceWith(errDiv);
-      }
-    } catch (err) {
-      console.error("Outer error in renderAllMermaids:", err);
+async function renderAllMermaids(container){
+  if(!container||!container.querySelectorAll)return;
+  const ready=await waitForMermaid(2500);
+  if(!ready){
+    console.warn("Mermaid is unavailable. Keeping diagram source visible.");
+    return;
+  }
+
+  const codeBlocks=container.querySelectorAll("pre > code");
+  const mermaidKeywords=/^\s*(graph|flowchart|sequenceDiagram|mindmap|classDiagram|stateDiagram|stateDiagram-v2|erDiagram|gantt|pie|journey|gitGraph|quadrantChart|timeline|sankey-beta|xychart-beta|block-beta|packet-beta|architecture-beta)\b/i;
+
+  for(const block of codeBlocks){
+    const code=block.textContent||"";
+    if(!mermaidKeywords.test(code.trim()))continue;
+
+    const wrapper=block.closest(".code-wrapper")||block.parentElement;
+    if(!wrapper||wrapper.classList.contains("mermaid-processed"))continue;
+    wrapper.classList.add("mermaid-processed");
+
+    const cleanedCode=String(code).replace(/\r\n?/g,"\n").trim();
+    const placeholder=document.createElement("div");
+    placeholder.className="mermaid-container mermaid-loading";
+    placeholder.innerHTML='<div class="diagram-label">DIAGRAM</div><div style="padding:20px;text-align:center;color:var(--muted);font-size:12px;"><div class="spinner" style="margin:0 auto 10px;width:24px;height:24px;border-width:3px;"></div>Rendering diagram...</div>';
+    wrapper.parentNode.insertBefore(placeholder,wrapper);
+
+    const newId="qc_mermaid_"+Date.now()+"_"+Math.random().toString(36).slice(2,8);
+    try{
+      if(typeof mermaid.parse==="function")await mermaid.parse(cleanedCode);
+      const result=await mermaid.render(newId,cleanedCode);
+      if(!result||!result.svg)throw new Error("Mermaid returned an empty SVG.");
+
+      const div=document.createElement("div");
+      div.className="mermaid-container";
+      div.innerHTML='<div class="diagram-label">DIAGRAM</div>'+result.svg;
+
+      const toolbar=document.createElement("div");
+      toolbar.className="mermaid-toolbar";
+      toolbar.innerHTML='<button onclick="downloadMermaidSvg(this)"><i class="fa-solid fa-download"></i> SVG</button><button onclick="copyMermaidCode(this)"><i class="fa-solid fa-code"></i> Code</button>';
+      toolbar.dataset.code=cleanedCode;
+      div.insertBefore(toolbar,div.children[1]||null);
+
+      wrapper.hidden=true;
+      placeholder.replaceWith(div);
+    }catch(error){
+      console.error("Mermaid render failed:",error);
+      const errorBox=document.createElement("div");
+      errorBox.className="mermaid-render-error";
+      errorBox.textContent="Diagram preview could not be rendered. The Mermaid source code is available above.";
+      placeholder.replaceWith(errorBox);
+      wrapper.classList.remove("mermaid-processed");
     }
   }
 }
+
 function downloadMermaidSvg(btn){
   const container=btn.closest(".mermaid-container");
   if(!container)return;
