@@ -3298,11 +3298,21 @@ function updateSpeechFloat(){
 function toggleSpeechPause(){
   if(!speechState.isSpeaking||!("speechSynthesis" in window))return;
   if(!speechState.isPaused){
+    // Android Web Speech may accept pause() but fail to produce audio after resume().
+    // Cancel the active utterance safely; onboundary has already saved the latest word position.
     speechState.isPaused=true;
-    try{window.speechSynthesis.pause();}catch(e){}
+    const active=speechState.utterance;
+    if(active){active.onend=null;active.onerror=null;}
+    try{window.speechSynthesis.cancel();}catch(e){}
   }else{
     speechState.isPaused=false;
-    try{window.speechSynthesis.resume();}catch(e){}
+    // Recreate speech from the last reported boundary instead of relying on Android native resume().
+    try{window.speechSynthesis.cancel();}catch(e){}
+    setTimeout(function(){
+      if(speechState.isSpeaking&&!speechState.isPaused&&typeof speechState.resumeSpeech==="function"){
+        speechState.resumeSpeech();
+      }
+    },120);
   }
   updateSpeechFloat();
 }
