@@ -776,6 +776,35 @@ html[data-theme="light"] .danger{background:transparent!important;color:#d43d54!
 #chat-box{scroll-behavior:auto!important;overflow-anchor:none}.msg-wrap{animation:qcMessageIn .18s ease-out both}@keyframes qcMessageIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:700px){body::before{display:none!important}header,.drawer,.input-area{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.msg-wrap{animation:none!important}#chat-box{gap:15px!important;padding-top:16px!important}.msg.bot{box-shadow:0 3px 12px rgba(20,30,55,.05)!important}.input-area{box-shadow:0 8px 22px rgba(20,30,55,.10)!important}}
 @media(prefers-reduced-motion:reduce){.msg-wrap{animation:none!important}}
+
+/* Quantum Core | refined ChatGPT-style composer */
+.input-area{background:var(--bg)!important;border-top:1px solid var(--border);padding:12px 14px calc(12px + env(safe-area-inset-bottom));box-shadow:none;}
+.composer-shell{width:100%;max-width:900px;margin:0 auto;padding:9px 10px 7px;background:var(--card);border:1px solid var(--border);border-radius:25px;box-shadow:0 5px 24px rgba(0,0,0,.09);transition:border-color .18s ease,box-shadow .18s ease;}
+.composer-shell:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px rgba(99,102,241,.12),0 7px 26px rgba(0,0,0,.10);}
+.composer-shell .input-row{align-items:flex-end;gap:8px;}
+.composer-shell #user-input{display:block;min-width:0;min-height:42px;max-height:180px;padding:10px 11px;border:0!important;border-radius:15px;background:transparent!important;box-shadow:none!important;font-size:15px;line-height:1.55;color:var(--text);}
+.composer-shell #user-input::placeholder{color:var(--muted);opacity:.9;}
+.composer-shell #action-btn{width:40px;height:40px;min-width:40px;border-radius:14px;background:var(--primary);color:#fff;box-shadow:none;transition:transform .16s ease,background .16s ease;}
+.composer-shell #action-btn:hover{transform:translateY(-1px);box-shadow:none;}
+.composer-shell #action-btn:active{transform:scale(.94);}
+.composer-shell #action-btn.stop{background:var(--danger);}
+.composer-shell .tools{margin-top:6px;padding-top:7px;border-top:1px solid var(--border);}
+.composer-shell .tools-left{gap:6px;}
+.composer-shell .tool-btn{width:34px;height:34px;border:0;background:transparent;border-radius:11px;color:var(--muted);}
+.composer-shell .tool-btn:hover{background:var(--hover);color:var(--text);transform:none;}
+.composer-shell .live-btn{height:34px;padding:0 11px;border-radius:11px;font-size:11px;}
+.composer-shell .token-counter{font-size:10px;color:var(--muted);opacity:.75;}
+@media(max-width:700px){
+ .input-area{padding:9px 10px calc(9px + env(safe-area-inset-bottom));}
+ .composer-shell{padding:7px 8px 6px;border-radius:22px;}
+ .composer-shell #user-input{font-size:16px;min-height:42px;max-height:144px;padding:9px 8px;}
+ .composer-shell #action-btn{width:38px;height:38px;min-width:38px;border-radius:13px;}
+ .composer-shell .tool-btn{width:32px;height:32px;}
+ .composer-shell .tools{gap:4px;}
+ .composer-shell .tools-left{gap:3px;}
+ .composer-shell .token-counter{display:none;}
+ .composer-shell .live-btn{padding:0 9px;font-size:10px;}
+}
 </style>
 </head>
 
@@ -891,7 +920,8 @@ html[data-theme="light"] .danger{background:transparent!important;color:#d43d54!
 <div id="speech-transcript-box"><div style="font-size:10px;font-weight:800;color:var(--primary);margin-bottom:4px;text-transform:uppercase;"><i class="fa-solid fa-wave-square"></i> Live Speech</div><div id="transcript-text" style="font-style:italic;">Listening...</div></div>
 
 <div class="input-area">
-<div class="input-row"><textarea id="user-input" rows="1" placeholder="Message Quantum Core..." oninput="resizeInput(this)" onkeydown="handleKeyDown(event)" enterkeyhint="enter" inputmode="text"></textarea><button id="action-btn" onclick="mainAction()" title="Send"><svg id="action-icon" viewBox="0 0 24 24"><path d="m21 3-7.2 18-3.7-7.1L3 10.2 21 3Z"/><path d="M10.1 13.9 21 3"/></svg></button></div>
+<div class="composer-shell">
+<div class="input-row"><textarea id="user-input" rows="1" placeholder="Message Quantum Core..." oninput="resizeInput(this)" onkeydown="handleKeyDown(event)" enterkeyhint="send" inputmode="text"></textarea><button id="action-btn" onclick="mainAction()" title="Send" aria-label="Send message"><svg id="action-icon" viewBox="0 0 24 24"><path d="m21 3-7.2 18-3.7-7.1L3 10.2 21 3Z"/><path d="M10.1 13.9 21 3"/></svg></button></div>
 <div class="tools"><div class="tools-left">
 <button class="tool-btn" onclick="document.getElementById('file-input').click()" title="Attach image"><svg viewBox="0 0 24 24"><path d="m8 12.5 7.2-7.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2"/></svg></button>
 <input id="file-input" type="file" accept="image/*" style="display:none" onchange="handleImage(event)">
@@ -903,6 +933,7 @@ html[data-theme="light"] .danger{background:transparent!important;color:#d43d54!
 <button id="gen-img-btn" class="tool-btn" onclick="openImageGenModal()" title="Generate image"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m4 16 5-5 4 4 3-3 4 4M15 7h.01"/></svg></button>
 <button id="live-btn" class="live-btn" onclick="toggleLiveVoice()"><i class="fa-solid fa-tower-broadcast"></i> <span id="live-label">Go Live with AI</span></button>
 </div><div class="token-counter" id="token-counter">Tokens: ~0</div></div>
+</div>
 </div>
 
 <div id="monaco-modal" class="modal"><div class="modal-card"><div class="drawer-header" style="margin-bottom:0;"><span class="modal-title" style="margin:0;font-size:15px;">Monaco Sandbox</span><button class="icon-btn" onclick="closeMonacoModal()"><i class="fa-solid fa-xmark"></i></button></div><div style="display:flex;gap:10px;margin-top:10px;"><select id="monaco-lang" class="search-box" style="width:130px;margin-bottom:0;" onchange="changeMonacoLanguage(this.value)"><option value="python">Python</option><option value="javascript">JavaScript</option></select><button class="new-chat" style="margin-bottom:0;flex:1;" onclick="runMonacoCode()"><i class="fa-solid fa-play"></i> Run</button></div><div id="monaco-editor-container"></div><div id="monaco-output">Output appears here...</div></div></div>
@@ -2735,12 +2766,16 @@ async function processStream(response,botElement,userPrompt,botRef){
           scheduleRender();
           continue;
         }
-        if(parsed.type==="error"){throw new Error(parsed.error||parsed.details||"Server error");}
+        if(parsed.type==="error"){
+          const streamError=new Error(parsed.error||parsed.details||"The AI stream ended unexpectedly.");
+          streamError.isQuantumStreamError=true;
+          throw streamError;
+        }
         if(parsed.type==="done"){continue;}
         const chunk=parsed.candidates&&parsed.candidates[0]&&parsed.candidates[0].content&&parsed.candidates[0].content.parts&&parsed.candidates[0].content.parts[0]&&parsed.candidates[0].content.parts[0].text;
         if(chunk){fullText+=chunk;scheduleRender();}
       }catch(e){
-        if(e&&e.message&&(e.message.indexOf("Server error")!==-1||e.message.indexOf("All Gemini")!==-1))throw e;
+        if(e&&e.isQuantumStreamError)throw e;
       }
     }
   }
@@ -3395,9 +3430,7 @@ function formatBytes(bytes){
 /* ============ INPUT ============ */
 function resizeInput(el){el.style.height="auto";el.style.height=Math.min(el.scrollHeight,150)+"px";}
 function handleKeyDown(e){
-  const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia("(pointer: coarse)").matches;
-  if(e.key==="Enter" && !e.shiftKey){
-    if(isMobile){ return; }
+  if(e.key==="Enter" && !e.shiftKey && !e.isComposing){
     e.preventDefault();
     mainAction();
   }
