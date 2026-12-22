@@ -639,7 +639,15 @@ async function callGemini(model, contents, systemInstruction, generationConfig) 
 }
 
 function extractMermaidBlock(text) {
-  const match = String(text || '').match(/```mermaid\s*\n([\s\S]*?)```/i);
+  const source = String(text || '');
+  const blocks = source.matchAll(/```([a-z0-9_-]*)[^\\r\\n]*\\r?\\n([\\s\\S]*?)```/gi);
+  for (const block of blocks) {
+    const language = (block[1] || '').toLowerCase();
+    const candidate = String(block[2] || '').trim();
+    if ((language === 'mermaid' || !language) && /^(flowchart|graph)\\s+(TD|TB|BT|RL|LR)\\b/i.test(candidate)) {
+      return candidate;
+    }
+  }
   if (match) return match[1].trim();
   const raw = String(text || '').trim();
   if (/^(flowchart|graph)\s+(TD|TB|BT|RL|LR)\b/i.test(raw)) return raw;
