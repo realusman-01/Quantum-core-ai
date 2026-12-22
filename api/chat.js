@@ -873,7 +873,23 @@ export default {
   catch { return json({ error: 'Invalid request body' }, 400); }
 
   const contents = Array.isArray(body?.contents) ? body.contents : [];
-  const userId = typeof body?.userId === 'string' ? body.userId.slice(0, 200) : '';
+  const bearer = (req.headers.get('authorization') || '').match(/^Bearer\\s+(.+)$/i);
+  let authUser = null;
+  if (bearer) {
+    if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) return json({ error: 'Authentication service is not configured.' }, 503);
+    try {
+      const authRes = await fetchWithTimeout(`${process.env.SUPABASE_URL}/auth/v1/user`, {
+        headers: { apikey: process.env.SUPABASE_SECRET_KEY, Authorization: `Bearer ${bearer[1]}` }
+      }, 8000);
+      if (!authRes.ok) return json({ error: 'Your sign-in session expired. Please sign in again.' }, 401);
+      authUser = await authRes.json();
+      if (!authUser?.id) return json({ error: 'Invalid sign-in session.' }, 401);
+    } catch (error) {
+      console.error('[Auth] Session verification failed:', error?.message || error);
+      return json({ error: 'Could not verify your sign-in session. Please retry.' }, 503);
+    }
+  }
+  const userId = authUser?.id || '';
   const activeMode = body?.mode === 'core' ? 'core' : 'fast';
   const clientInstruction = body?.systemInstruction?.parts?.[0]?.text || '';
   const userText = getLatestUserText(contents);
@@ -952,6 +968,36 @@ export default {
     } catch (error) {
       console.error('Private PDF retrieval failed:', error);
       return json({ error: 'Could not read the private PDF. Please upload it again.' }, 502);
+    }
+  }
+
+
+  if (!authUser) {
+    const guestId = typeof body?.guestId === 'string' ? body.guestId : '';
+    if (!guestId || !process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) {
+      return json({ error: 'Guest access is temporarily unavailable. Please sign in with Google.' }, 503);
+    }
+    try {
+      const usageRes = await fetchWithTimeout(`${process.env.SUPABASE_URL}/rest/v1/rpc/consume_guest_message`, {
+        method: 'POST',
+        headers: {
+          apikey: process.env.SUPABASE_SECRET_KEY,
+          Authorization: `Bearer ${process.env.SUPABASE_SECRET_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ p_guest_id: guestId })
+      }, 7000);
+      if (!usageRes.ok) {
+        console.error('[Guest limit] Counter rejected:', usageRes.status, (await usageRes.text()).slice(0, 300));
+        return json({ error: 'Guest message limit could not be checked. Please try again.' }, 503);
+      }
+      const guestCount = Number(await usageRes.json());
+      if (!Number.isFinite(guestCount) || guestCount > 5) {
+        return json({ error: 'You have used your 5 free messages. Sign in required: continue with Google to keep chatting.' }, 401);
+      }
+    } catch (error) {
+      console.error('[Guest limit] Counter failed:', error?.message || error);
+      return json({ error: 'Guest message limit could not be checked. Please try again.' }, 503);
     }
   }
 
