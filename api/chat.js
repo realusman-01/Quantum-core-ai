@@ -683,47 +683,81 @@ function validateMermaid(code) {
 async function generateDiagramWithRepair(contents, systemInstruction, generationConfig) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error('GEMINI_API_KEY not configured');
-  const model = (GEMINI_MODEL_CHAIN.core || GEMINI_MODEL_CHAIN.fast)[0];
+
+  // Use different configured models across retries instead of hitting one failing model three times.
+  const models = [...new Set([
+    ...(GEMINI_MODEL_CHAIN.core || []),
+    ...(GEMINI_MODEL_CHAIN.fast || [])
+  ])].filter(Boolean);
+  if (!models.length) throw new Error('No Gemini diagram models are configured.');
+
   const attempts = [
-    'Create the requested diagram. Return a short explanation and exactly one valid Mermaid code block. Use simple flowchart syntax and complete connections.',
-    'Repair the previous diagram. Fix this validation error: ',
-    'Make a final attempt. Generate a simple valid flowchart TD with unique node IDs and complete connections. Return one Mermaid code block.'
+    'Create the requested diagram. Return a short explanation and exactly one valid Mermaid code block. Use simple flowchart TD syntax, quote node labels, and put each connection on its own line.',
+    'Repair the previous Mermaid diagram. Correct this validation or response error: ',
+    'Final attempt: create a very simple valid flowchart TD. Use 3 to 6 nodes, unique IDs, quoted labels, and complete arrows. Return one Mermaid code block only.'
   ];
+
   let lastError = 'No valid Mermaid diagram found.';
   let previousText = '';
 
-  for (let attempt = 0; attempt < attempts.length; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const model = models[attempt % models.length];
     const nextContents = attempt === 0 ? contents : [
       ...contents,
-      { role: 'model', parts: [{ text: previousText.slice(0, 10000) }] },
+      ...(previousText ? [{ role: 'model', parts: [{ text: previousText.slice(0, 6000) }] }] : []),
       { role: 'user', parts: [{ text: attempts[attempt] + (attempt === 1 ? lastError + '\nReturn the complete corrected Mermaid code block only.' : '') }] }
     ];
-     const url = `${GEMINI_API}${model}:generateContent?key=${encodeURIComponent(key)}`;
-    const response = await fetchWithTimeout(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: nextContents,
-        systemInstruction: { parts: [{ text: systemInstruction + '\n\n' + DIAGRAM_INSTRUCTION }] },
-        generationConfig: { ...(generationConfig || {}), temperature: 0.2, maxOutputTokens: 4096 }
-      })
-    }, 60000);
-    if (!response.ok) {
-      lastError = `Gemini HTTP ${response.status}: ${(await response.text()).slice(0, 180)}`;
+
+    const url = `${GEMINI_API}${model}:generateContent?key=${encodeURIComponent(key)}`;
+    try {
+      const response = await fetchWithTimeout(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: nextContents,
+          systemInstruction: { parts: [{ text: systemInstruction + '\n\n' + DIAGRAM_INSTRUCTION }] },
+          generationConfig: {
+            ...(generationConfig || {}),
+            temperature: 0.15,
+            maxOutputTokens: 2048
+          }
+        })
+      }, 16000);
+
+      if (!response.ok) {
+        const details = (await response.text()).slice(0, 240);
+        lastError = `Gemini ${model} HTTP ${response.status}: ${details}`;
+        console.error('[Diagram] Model request failed', { model, status: response.status, details });
+        previousText = '';
+        continue;
+      }
+
+      const data = await response.json();
+      previousText = extractModelText(data);
+      const code = extractMermaidBlock(previousText);
+      if (!code) {
+        lastError = `Gemini ${model} did not return a Mermaid code block.`;
+        console.warn('[Diagram] Missing Mermaid code block', { model, responseLength: previousText.length });
+        continue;
+      }
+
+      const validation = validateMermaid(code);
+      if (validation.valid) {
+        console.log('[Diagram] Generated valid Mermaid diagram', { model, attempt: attempt + 1 });
+        return previousText;
+      }
+
+      lastError = validation.error;
+      console.warn('[Diagram] Mermaid validation failed', { model, attempt: attempt + 1, error: lastError });
+    } catch (error) {
+      lastError = error?.name === 'AbortError'
+        ? `Gemini ${model} timed out during diagram generation.`
+        : `Gemini ${model} request failed: ${error?.message || 'Unknown error'}`;
+      console.error('[Diagram] Attempt failed', { model, attempt: attempt + 1, error: lastError });
       previousText = '';
-      continue;
     }
-    const data = await response.json();
-    previousText = extractModelText(data);
-    const code = extractMermaidBlock(previousText);
-    if (!code) {
-      lastError = 'The model did not return a Mermaid code block.';
-      continue;
-    }
-    const validation = validateMermaid(code);
-    if (validation.valid) return previousText;
-    lastError = validation.error;
   }
+
   throw new Error('Diagram generation failed after 3 attempts: ' + lastError);
 }
 
