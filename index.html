@@ -938,7 +938,7 @@ html[data-theme="light"] .danger{background:transparent!important;color:#d43d54!
 <button class="save-prompt" onclick="saveCustomPrompt()"><i class="fa-solid fa-check"></i> <span data-i18n="save_prompt">Save Prompt</span></button>
 </div>
 <div class="settings-section-title">Voice & Accessibility</div>
-<div class="setting-group"><label class="setting-label" data-i18n="voice">Voice & Engine</label><div class="segment" style="margin-bottom:8px;"><button id="voice-male" class="active" onclick="setVoiceGender('male')" data-i18n="male">Male</button><button id="voice-female" onclick="setVoiceGender('female')" data-i18n="female">Female</button></div></div>
+<div class="setting-group"><label class="setting-label" data-i18n="voice">Voice & Engine</label><div class="segment" style="margin-bottom:8px;"><button id="voice-male" class="active" onclick="setVoiceGender('male')" data-i18n="male">Male</button><button id="voice-female" onclick="setVoiceGender('female')" data-i18n="female">Female</button></div><label class="setting-label" for="tts-language-select" style="margin:10px 0 6px;">Speech language</label><select id="tts-language-select" onchange="setTtsLanguage(this.value)" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;"><option value="auto">Auto detect</option><option value="ur">Urdu</option><option value="en">English</option><option value="hi">Hindi</option><option value="ar">Arabic</option><option value="ja">Japanese</option></select><div style="font-size:11px;color:var(--muted);margin-top:7px;">Azure Neural voice when configured. Browser voice is used as automatic fallback.</div></div>
 <div class="settings-section-title">Data & Privacy</div>
 <div class="setting-row"><span data-i18n="auto_scroll">Auto-Scroll</span><label class="switch"><input type="checkbox" id="auto-scroll-toggle" checked onchange="setAutoScroll(this.checked)"><span class="slider"></span></label></div>
 <div class="setting-group"><label class="setting-label" data-i18n="stats">Chat Statistics</label><div class="info-box"><span data-i18n="messages">Messages:</span> <strong id="message-count">0</strong><br><span data-i18n="characters">Characters:</span> <strong id="character-count">0</strong></div></div>
@@ -1238,6 +1238,9 @@ let liveVoiceActive = false;
 let currentlySpeakingButton = null;
 let currentSpeechUtterance = null;
 let voiceGender = "male";
+let ttsLanguageMode = "auto";
+let currentTtsAudio = null;
+let ttsRequestController = null;
 let searchTerm = "";
 let renameTargetId = null;
 let customSystemPrompt = "";
@@ -1470,6 +1473,9 @@ function loadSettings(){
   autoScrollEnabled=auto!=="false";
   document.getElementById("auto-scroll-toggle").checked=autoScrollEnabled;
   voiceGender=safeGet("qc_voice_gender","male");
+  ttsLanguageMode=safeGet("qc_tts_language","auto");
+  const ttsLanguageSelect=document.getElementById("tts-language-select");
+  if(ttsLanguageSelect)ttsLanguageSelect.value=ttsLanguageMode;
   document.getElementById("voice-male").classList.toggle("active",voiceGender==="male");
   document.getElementById("voice-female").classList.toggle("active",voiceGender==="female");
   aiTemperature=parseFloat(safeGet("qc_temperature","0.7"));
@@ -1556,6 +1562,7 @@ document.addEventListener("click",function(e){
 });
 
 function setVoiceGender(g){voiceGender=g;safeSet("qc_voice_gender",g);document.getElementById("voice-male").classList.toggle("active",g==="male");document.getElementById("voice-female").classList.toggle("active",g==="female");showToast(g==="male"?"Male voice":"Female voice");stopAllSpeech();}
+function setTtsLanguage(lang){const allowed=["auto","ur","en","hi","ar","ja"];ttsLanguageMode=allowed.includes(lang)?lang:"auto";safeSet("qc_tts_language",ttsLanguageMode);stopAllSpeech();showToast("Speech language: "+({auto:"Auto detect",ur:"Urdu",en:"English",hi:"Hindi",ar:"Arabic",ja:"Japanese"}[ttsLanguageMode]));}
 function setAutoScroll(v){autoScrollEnabled=v;safeSet("qc_auto_scroll",String(v));if(v)scrollToBottom(false);}
 function loadVoices(){
   if("speechSynthesis" in window){
@@ -1567,7 +1574,7 @@ function loadVoices(){
 function detectLanguage(text){
   if(!text)return "en";
   const t=String(text);
-  if(/[\u0600-\u06FF]/.test(t))return "ur";
+  if(/[\u0600-\u06FF]/.test(t)){if(/[پچژگٹڈڑںھہے]/.test(t))return "ur";return "ar";}
   if(/[\u0900-\u097F]/.test(t))return "hi";
   if(/[\u4E00-\u9FFF]/.test(t))return "zh";
   if(/[\u3040-\u30FF]/.test(t))return "ja";
@@ -1582,8 +1589,8 @@ function detectLanguage(text){
 
 function pickBestVoice(gender,langCode){
   if(!availableVoices||availableVoices.length===0)return null;
-  const FEMALE=["female","woman","zira","samantha","aria","jenny","swara","uzma","heera"];
-  const MALE=["male","man","david","mark","guy","asad","madhur","ravi"];
+  const FEMALE=["female","woman","zira","samantha","aria","jenny","swara","uzma","heera","nanami","zariyah"];
+  const MALE=["male","man","david","mark","guy","asad","madhur","ravi","keita","hamed"];
   const keywords=gender==="female"?FEMALE:MALE;
   const opposite=gender==="female"?MALE:FEMALE;
   function score(name){
@@ -1596,7 +1603,7 @@ function pickBestVoice(gender,langCode){
     if(n.indexOf("natural")!==-1)s+=4;
     return s;
   }
-  const langMap={"en":["en-","en_"],"ur":["ur-","ur_","hi-","en-"],"hi":["hi-","hi_","en-"]};
+  const langMap={"en":["en-","en_"],"ur":["ur-pk","ur-","hi-in","hi-"],"hi":["hi-in","hi-"],"ar":["ar-sa","ar-"],"ja":["ja-jp","ja-"]};
   const prefixes=langMap[langCode]||["en-"];
   let candidates=availableVoices.filter(function(v){const vl=(v.lang||"").toLowerCase();let langMatch=false;for(let i=0;i<prefixes.length;i++){if(vl.indexOf(prefixes[i])===0){langMatch=true;break;}}if(!langMatch)return false;return score(v.name)>0;});
   if(candidates.length>0){candidates.sort(function(a,b){return score(b.name)-score(a.name);});return candidates[0];}
@@ -3220,6 +3227,31 @@ function updateLiveVoiceStatus(text){
 }
 
 /* ============ TEXT-TO-SPEECH ============ */
+async function playAzureTTSChunk(text,lang){
+  let controller=null;
+  try{
+    controller=new AbortController();
+    ttsRequestController=controller;
+    const response=await fetch("/api/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:text,language:lang,gender:voiceGender}),signal:controller.signal});
+    if(!response.ok)return false;
+    const blob=await response.blob();
+    if(!blob.size)return false;
+    const objectUrl=URL.createObjectURL(blob);
+    const audio=new Audio(objectUrl);
+    currentTtsAudio=audio;
+    const played=await new Promise(function(resolve){
+      let settled=false;
+      function finish(ok){if(settled)return;settled=true;audio.onended=null;audio.onerror=null;try{URL.revokeObjectURL(objectUrl);}catch(e){}if(currentTtsAudio===audio)currentTtsAudio=null;resolve(ok);}
+      audio.onended=function(){finish(true);};
+      audio.onerror=function(){finish(false);};
+      const playPromise=audio.play();
+      if(playPromise&&typeof playPromise.catch==="function")playPromise.catch(function(){finish(false);});
+    });
+    return played;
+  }catch(e){return false;}
+  finally{if(ttsRequestController===controller)ttsRequestController=null;}
+}
+
 function toggleSpeech(text, button, onEnd){
   if(speechState.isSpeaking && speechState.currentButton === button){
     stopAllSpeech();
@@ -3243,8 +3275,7 @@ function toggleSpeech(text, button, onEnd){
 
   if(!cleanText){if(onEnd)onEnd();return;}
 
-  const lang = detectLanguage(cleanText);
-  if(!("speechSynthesis" in window)){showToast("TTS not supported");if(onEnd)onEnd();return;}
+  const lang = ttsLanguageMode==="auto" ? detectLanguage(cleanText) : ttsLanguageMode;
 
   speechState.isSpeaking = true;
   speechState.currentButton = button;
@@ -3257,7 +3288,7 @@ function toggleSpeech(text, button, onEnd){
     currentlySpeakingButton = button;
   }
 
-  window.speechSynthesis.cancel();
+  if(window.speechSynthesis)window.speechSynthesis.cancel();
 
   if(callActive){
     const avatar=document.getElementById("call-avatar");
@@ -3270,26 +3301,39 @@ function toggleSpeech(text, button, onEnd){
   speechState.chunksQueue = chunks;
   speechState.chunkIndex = 0;
 
-  function speakNext(){
-    if(!speechState.isSpeaking) return;
-    if(speechState.chunkIndex >= speechState.chunksQueue.length){
-      const endCb = speechState.onEndCallback;
-      const btn = speechState.currentButton;
-      speechState.isSpeaking = false;
-      speechState.currentButton = null;
-      speechState.onEndCallback = null;
-      speechState.utterance = null;
-      if(btn) resetSpeechButton(btn);
-      if(callActive){
-        const avatar=document.getElementById("call-avatar");
-        const wf=document.getElementById("call-waveform");
-        if(avatar)avatar.classList.remove("speaking");
-        if(wf)wf.classList.remove("active");
-      }
-      if(endCb) endCb();
+  let azureAvailable=true;
+  function finishSpeech(){
+    const endCb=speechState.onEndCallback;
+    const btn=speechState.currentButton;
+    speechState.isSpeaking=false;
+    speechState.currentButton=null;
+    speechState.onEndCallback=null;
+    speechState.utterance=null;
+    if(btn)resetSpeechButton(btn);
+    if(callActive){
+      const avatar=document.getElementById("call-avatar");
+      const wf=document.getElementById("call-waveform");
+      if(avatar)avatar.classList.remove("speaking");
+      if(wf)wf.classList.remove("active");
+    }
+    if(endCb)endCb();
+  }
+  async function speakNext(){
+    if(!speechState.isSpeaking)return;
+    if(speechState.chunkIndex>=speechState.chunksQueue.length){finishSpeech();return;}
+    const chunk=speechState.chunksQueue[speechState.chunkIndex];
+    if(azureAvailable){
+      const played=await playAzureTTSChunk(chunk,lang);
+      if(!speechState.isSpeaking)return;
+      if(played){speechState.chunkIndex++;speakNext();return;}
+      azureAvailable=false;
+    }
+    if(!("speechSynthesis" in window)){
+      showToast("Voice playback is unavailable on this browser.");
+      finishSpeech();
       return;
     }
-    const utterance = new SpeechSynthesisUtterance(speechState.chunksQueue[speechState.chunkIndex]);
+    const utterance=new SpeechSynthesisUtterance(chunk);
     if(availableVoices.length>0){
       const bestVoice=pickBestVoice(voiceGender,lang);
       if(bestVoice){utterance.voice=bestVoice;utterance.lang=bestVoice.lang;}
@@ -3297,10 +3341,13 @@ function toggleSpeech(text, button, onEnd){
     utterance.rate=0.94;
     utterance.pitch=1.0;
     utterance.volume=1;
-    if(!utterance.voice)utterance.lang=lang==="ur"?"hi-IN":lang==="hi"?"hi-IN":lang==="en"?"en-US":lang;
+    if(!utterance.voice){
+      const fallbackLocales={ur:"ur-PK",hi:"hi-IN",en:"en-US",ar:"ar-SA",ja:"ja-JP"};
+      utterance.lang=fallbackLocales[lang]||"en-US";
+    }
     utterance.onend=function(){if(!speechState.isSpeaking)return;speechState.chunkIndex++;setTimeout(speakNext,90);};
     utterance.onerror=function(e){console.warn("Speech chunk error:",e);if(!speechState.isSpeaking)return;speechState.chunkIndex++;speakNext();};
-    speechState.utterance = utterance;
+    speechState.utterance=utterance;
     window.speechSynthesis.speak(utterance);
   }
   speakNext();
@@ -3321,6 +3368,8 @@ function resetSpeechButton(b){
   if(currentlySpeakingButton===b) currentlySpeakingButton=null;
 }
 function stopAllSpeech(){
+  if(ttsRequestController){try{ttsRequestController.abort();}catch(e){}ttsRequestController=null;}
+  if(currentTtsAudio){try{currentTtsAudio.pause();currentTtsAudio.src="";}catch(e){}currentTtsAudio=null;}
   if("speechSynthesis" in window) window.speechSynthesis.cancel();
   const btn = speechState.currentButton;
   speechState.isSpeaking = false;
