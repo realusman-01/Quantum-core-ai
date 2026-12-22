@@ -3441,7 +3441,8 @@ function toggleSpeech(text,button,onEnd){
     utterance.onend=function(){
       if(!speechState.isSpeaking||speechState.isPaused)return;
       speechState.chunkIndex++;speechState.currentCharIndex=0;
-      setTimeout(speakCurrentChunk,90);
+      // Start the next short segment immediately to avoid audible gaps.
+      speakCurrentChunk();
     };
     utterance.onerror=function(error){
       if(!speechState.isSpeaking||speechState.isPaused)return;
