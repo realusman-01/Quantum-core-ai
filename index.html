@@ -1969,7 +1969,7 @@ function initMermaid(){
   }
 }
 
-async async function waitForMermaid(maxWaitMs){
+async function waitForMermaid(maxWaitMs){
   const waitUntilReady=async function(ms){
     const started=Date.now();
     while(!window.mermaid&&Date.now()-started<ms){
