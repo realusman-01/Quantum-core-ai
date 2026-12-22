@@ -3298,23 +3298,18 @@ function updateSpeechFloat(){
 function toggleSpeechPause(){
   if(!speechState.isSpeaking||!("speechSynthesis" in window))return;
   if(!speechState.isPaused){
-    // Use the browser's native pause so its speech engine retains the exact
-    // internal audio position, including the middle of a word.
+    // Android WebView speech engines can become silent after native resume.
+    // Cancel only the active utterance, keeping the last word boundary.
     speechState.isPaused=true;
-    try{
-      window.speechSynthesis.pause();
-    }catch(e){
-      speechState.isPaused=false;
-      showToast("This browser could not pause speech.");
-    }
+    try{window.speechSynthesis.cancel();}catch(e){}
   }else{
-    // Native resume continues the same utterance at its exact paused position.
-    try{
-      window.speechSynthesis.resume();
-      speechState.isPaused=false;
-    }catch(e){
-      showToast("Could not resume speech. Please try again.");
-    }
+    speechState.isPaused=false;
+    // Let Android finish clearing the cancelled utterance before queuing
+    // the remainder. currentCharIndex is the last reported word boundary.
+    setTimeout(function(){
+      if(!speechState.isSpeaking||speechState.isPaused)return;
+      if(typeof speechState.resumeSpeech==="function")speechState.resumeSpeech();
+    },120);
   }
   updateSpeechFloat();
 }
@@ -3436,7 +3431,15 @@ function toggleSpeech(text,button,onEnd){
     if(voice)utterance.voice=voice;
     utterance.rate=0.93;utterance.pitch=voiceGender==="female"?1.12:0.88;utterance.volume=1;
     utterance.onboundary=function(event){
-      if(typeof event.charIndex==="number")speechState.currentCharIndex=Math.min(fullChunk.length,skipped+event.charIndex);
+      if(typeof event.charIndex==="number"){
+        const absolute=Math.min(fullChunk.length,skipped+event.charIndex);
+        // Keep the beginning of the latest spoken word. If Android omits
+        // boundary events, playback still resumes safely from the last known
+        // position rather than leaving speechSynthesis stuck in paused state.
+        if(event.name==="word"||speechState.currentCharIndex===0){
+          speechState.currentCharIndex=absolute;
+        }
+      }
     };
     utterance.onend=function(){
       if(!speechState.isSpeaking||speechState.isPaused)return;
