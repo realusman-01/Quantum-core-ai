@@ -3423,23 +3423,20 @@ function toggleSpeech(text,button,onEnd){
     if(speechState.chunkIndex>=speechState.chunksQueue.length){finishSpeech();return;}
     const fullChunk=speechState.chunksQueue[speechState.chunkIndex];
     const offset=Math.max(0,Math.min(fullChunk.length,speechState.currentCharIndex||0));
-    const remaining=fullChunk.slice(offset).trimStart();
-    const skipped=fullChunk.slice(0,offset).length;
+    const rawRemainder=fullChunk.slice(offset);
+    const remaining=rawRemainder.trimStart();
+    const skipped=offset+(rawRemainder.length-remaining.length);
     if(!remaining){speechState.chunkIndex++;speechState.currentCharIndex=0;speakCurrentChunk();return;}
     const utterance=new SpeechSynthesisUtterance(remaining);
     utterance.lang=voice?voice.lang:(locales[lang]||"en-US");
     if(voice)utterance.voice=voice;
     utterance.rate=0.93;utterance.pitch=voiceGender==="female"?1.12:0.88;utterance.volume=1;
     utterance.onboundary=function(event){
-      if(typeof event.charIndex==="number"){
-        const absolute=Math.min(fullChunk.length,skipped+event.charIndex);
-        // Keep the beginning of the latest spoken word. If Android omits
-        // boundary events, playback still resumes safely from the last known
-        // position rather than leaving speechSynthesis stuck in paused state.
-        if(event.name==="word"||speechState.currentCharIndex===0){
-          speechState.currentCharIndex=absolute;
-        }
-      }
+      // Android browsers don't always label boundary events as "word".
+      // Save every valid boundary, never move the saved position backwards.
+      if(speechState.isPaused||typeof event.charIndex!=="number")return;
+      const absolute=Math.min(fullChunk.length,skipped+event.charIndex);
+      speechState.currentCharIndex=Math.max(speechState.currentCharIndex||0,absolute);
     };
     utterance.onend=function(){
       if(!speechState.isSpeaking||speechState.isPaused)return;
