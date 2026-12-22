@@ -3298,12 +3298,23 @@ function updateSpeechFloat(){
 function toggleSpeechPause(){
   if(!speechState.isSpeaking||!("speechSynthesis" in window))return;
   if(!speechState.isPaused){
+    // Use the browser's native pause so its speech engine retains the exact
+    // internal audio position, including the middle of a word.
     speechState.isPaused=true;
-    // Cancel the current utterance and resume from its last reported word boundary.
-    try{window.speechSynthesis.cancel();}catch(e){}
+    try{
+      window.speechSynthesis.pause();
+    }catch(e){
+      speechState.isPaused=false;
+      showToast("This browser could not pause speech.");
+    }
   }else{
-    speechState.isPaused=false;
-    if(typeof speechState.resumeSpeech==="function")speechState.resumeSpeech();
+    // Native resume continues the same utterance at its exact paused position.
+    try{
+      window.speechSynthesis.resume();
+      speechState.isPaused=false;
+    }catch(e){
+      showToast("Could not resume speech. Please try again.");
+    }
   }
   updateSpeechFloat();
 }
