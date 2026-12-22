@@ -805,6 +805,15 @@ html[data-theme="light"] .danger{background:transparent!important;color:#d43d54!
  .composer-shell .token-counter{display:none;}
  .composer-shell .live-btn{padding:0 9px;font-size:10px;}
 }
+
+/* Refined typography and grouped settings navigation */
+.settings-menu-trigger svg{width:21px;height:21px;display:block;fill:currentColor;}
+.settings-section-title{display:flex;align-items:center;gap:10px;margin:20px 0 13px;padding:0 2px 9px;border-bottom:1px solid var(--border);font-size:11px;font-weight:850;letter-spacing:1.15px;text-transform:uppercase;color:var(--primary);}
+.settings-section-title:first-child{margin-top:3px;}
+#user-input{font-size:16.5px!important;font-weight:500!important;letter-spacing:.05px;line-height:1.55;}
+#user-input::placeholder{font-weight:400;}
+.msg{font-size:15px;font-weight:450;}
+@media(max-width:700px){#user-input{font-size:16.5px!important;}}
 </style>
 </head>
 
@@ -852,10 +861,13 @@ html[data-theme="light"] .danger{background:transparent!important;color:#d43d54!
 <aside id="settings" class="drawer">
 <div class="drawer-header"><span class="drawer-title" data-i18n="settings">Settings</span><button class="icon-btn" onclick="toggleSettings()"><i class="fa-solid fa-xmark"></i></button></div>
 <div class="settings-body">
+<div class="settings-section-title">Account & Security</div>
 <div class="setting-group"><label class="setting-label" data-i18n="api_key_status">API Key Status</label><div class="info-box"><i class="fa-solid fa-shield-halved"></i> <span data-i18n="api_secure">Your API key is fully secured on the server side.</span></div></div>
+<div class="settings-section-title">AI Preferences</div>
 <div class="setting-group"><label class="setting-label" data-i18n="ai_mode">AI Performance Mode</label><div class="segment"><button id="fast-mode" class="active" onclick="setMode('fast')" data-i18n="fast">Fast</button><button id="core-mode" onclick="setMode('core')" data-i18n="core">Core</button></div></div>
 <div class="setting-group"><label class="setting-label" data-i18n="math_level">Math Depth (<span id="math-level-val">5</span>/10)</label><input type="range" id="math-level-slider" class="range-slider" min="1" max="10" step="1" value="5" oninput="updateMathLevel(this.value)"></div>
 <div class="setting-group"><label class="setting-label" data-i18n="temperature">Creativity (<span id="temp-val">0.7</span>)</label><input type="range" id="temp-slider" class="range-slider" min="0" max="1" step="0.1" value="0.7" oninput="updateTemperature(this.value)"></div>
+<div class="settings-section-title">Appearance</div>
 <div class="setting-group"><label class="setting-label" data-i18n="theme">Theme</label><div class="segment"><button id="light-theme" onclick="setTheme('light')" data-i18n="light">Light</button><button id="dark-theme" class="active" onclick="setTheme('dark')" data-i18n="dark">Dark</button><button id="auto-theme" onclick="setTheme('auto')" data-i18n="auto">Auto</button></div></div>
 <div class="setting-group"><label class="setting-label" data-i18n="reply_style">Reply Style</label>
 <div class="reply-style-grid" id="reply-style-grid">
@@ -867,6 +879,7 @@ html[data-theme="light"] .danger{background:transparent!important;color:#d43d54!
 <button class="reply-style-btn" data-style="friendly" onclick="setReplyStyle('friendly')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.3 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg> Friendly</button>
 </div>
 </div>
+<div class="settings-section-title">Language</div>
 <div class="setting-group"><label class="setting-label" data-i18n="language">App Language</label>
 <div class="custom-dropdown" id="ui-lang-dropdown">
 <button type="button" class="custom-dropdown-btn" onclick="toggleUiLangDropdown(event)"><span id="ui-lang-label">English</span><i class="fa-solid fa-chevron-down"></i></button>
@@ -880,6 +893,7 @@ html[data-theme="light"] .danger{background:transparent!important;color:#d43d54!
 </div>
 </div>
 <div class="setting-group"><label class="setting-label" data-i18n="accent">Accent Color</label><div class="color-row"><div class="color" style="background:#2563eb" onclick="setAccent('#2563eb')"></div><div class="color" style="background:#10b981" onclick="setAccent('#10b981')"></div><div class="color" style="background:#8b5cf6" onclick="setAccent('#8b5cf6')"></div><div class="color" style="background:#f59e0b" onclick="setAccent('#f59e0b')"></div><div class="color" style="background:#ec4899" onclick="setAccent('#ec4899')"></div><div class="color" style="background:#06b6d4" onclick="setAccent('#06b6d4')"></div></div></div>
+<div class="settings-section-title">Personalization</div>
 <div class="setting-group"><label class="setting-label" data-i18n="personas">Custom AI Personas</label><div class="persona-grid" id="persona-grid"></div><button class="export-btn" style="margin-top:8px;" onclick="openPersonaModal()"><i class="fa-solid fa-plus"></i> <span data-i18n="new_persona">New Persona</span></button></div>
 <div class="setting-group"><label class="setting-label" data-i18n="prompt_lib">Prompt Library</label>
 <div class="custom-dropdown" id="prompt-dropdown">
@@ -889,7 +903,9 @@ html[data-theme="light"] .danger{background:transparent!important;color:#d43d54!
 <textarea id="custom-prompt" class="prompt-area" placeholder="Write your own system prompt..."></textarea>
 <button class="save-prompt" onclick="saveCustomPrompt()"><i class="fa-solid fa-check"></i> <span data-i18n="save_prompt">Save Prompt</span></button>
 </div>
+<div class="settings-section-title">Voice & Accessibility</div>
 <div class="setting-group"><label class="setting-label" data-i18n="voice">Voice & Engine</label><div class="segment" style="margin-bottom:8px;"><button id="voice-male" class="active" onclick="setVoiceGender('male')" data-i18n="male">Male</button><button id="voice-female" onclick="setVoiceGender('female')" data-i18n="female">Female</button></div></div>
+<div class="settings-section-title">Data & Privacy</div>
 <div class="setting-row"><span data-i18n="auto_scroll">Auto-Scroll</span><label class="switch"><input type="checkbox" id="auto-scroll-toggle" checked onchange="setAutoScroll(this.checked)"><span class="slider"></span></label></div>
 <div class="setting-group"><label class="setting-label" data-i18n="stats">Chat Statistics</label><div class="info-box"><span data-i18n="messages">Messages:</span> <strong id="message-count">0</strong><br><span data-i18n="characters">Characters:</span> <strong id="character-count">0</strong></div></div>
 <div class="setting-group"><label class="setting-label" data-i18n="backup">Backup & Export</label>
@@ -907,7 +923,7 @@ html[data-theme="light"] .danger{background:transparent!important;color:#d43d54!
 
 <header>
 <div class="header-left"><button class="icon-btn" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button><span class="header-title">QUANTUM CORE</span><span id="mode-label" class="mode-badge">FAST</span></div>
-<div class="header-right"><button class="icon-btn" onclick="openMonacoModal()" title="Code Sandbox"><i class="fa-solid fa-code"></i></button><button class="icon-btn" onclick="toggleSettings()" title="Settings"><i class="fa-solid fa-gear"></i></button></div>
+<div class="header-right"><button class="icon-btn" onclick="openMonacoModal()" title="Code Sandbox"><i class="fa-solid fa-code"></i></button><button class="icon-btn settings-menu-trigger" onclick="toggleSettings()" title="Settings" aria-label="Open settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></button></div>
 </header>
 
 <div class="chat-wrapper"><div id="chat-box"></div><button id="scroll-btn" onclick="smoothScrollToBottom(600)" title="Scroll down"><i class="fa-solid fa-arrow-down"></i></button></div>
@@ -921,7 +937,7 @@ html[data-theme="light"] .danger{background:transparent!important;color:#d43d54!
 
 <div class="input-area">
 <div class="composer-shell">
-<div class="input-row"><textarea id="user-input" rows="1" placeholder="Message Quantum Core..." oninput="resizeInput(this)" onkeydown="handleKeyDown(event)" enterkeyhint="send" inputmode="text"></textarea><button id="action-btn" onclick="mainAction()" title="Send" aria-label="Send message"><svg id="action-icon" viewBox="0 0 24 24"><path d="m21 3-7.2 18-3.7-7.1L3 10.2 21 3Z"/><path d="M10.1 13.9 21 3"/></svg></button></div>
+<div class="input-row"><textarea id="user-input" rows="1" placeholder="Message Quantum Core..." oninput="resizeInput(this)" enterkeyhint="enter" inputmode="text"></textarea><button id="action-btn" onclick="mainAction()" title="Send" aria-label="Send message"><svg id="action-icon" viewBox="0 0 24 24"><path d="m21 3-7.2 18-3.7-7.1L3 10.2 21 3Z"/><path d="M10.1 13.9 21 3"/></svg></button></div>
 <div class="tools"><div class="tools-left">
 <button class="tool-btn" onclick="document.getElementById('file-input').click()" title="Attach image"><svg viewBox="0 0 24 24"><path d="m8 12.5 7.2-7.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2"/></svg></button>
 <input id="file-input" type="file" accept="image/*" style="display:none" onchange="handleImage(event)">
