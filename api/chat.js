@@ -1068,7 +1068,9 @@ export default {
           '- Cite sources as [1], [2].\n' +
           '=== GENERAL RULES ===\n' +
           '- Be accurate and helpful.\n' +
-          '- Follow the user\'s requested language.\n' +
+          '- For coding, debugging, research, and multi-step tasks, provide complete detailed answers. Do not stop at a short summary when implementation or explanation is requested.\n' +
+          '- For code, include required files, preserve existing functionality, avoid placeholders, and explain setup and testing.\n' +
+          '- Follow the user\\'s requested language.\n' +
           '- End with ONE short follow-up question.\n';
 
         send({ type: 'status', status: 'Writing answer...', stage: 'writing' });
@@ -1188,7 +1190,7 @@ export default {
 
           if (accumulatedResponse.trim()) {
             await saveConversationEvent(userId, conversationId, 'assistant', stripThoughts(accumulatedResponse));
-            const continuationNote = '\\n\\n_Note: The response was interrupted by provider limits. Ask me to continue from this point._';
+            const continuationNote = String.fromCharCode(10, 10) + '_Note: The response was interrupted by provider limits. Ask me to continue from this point._';
             send({ type: 'chunk', text: continuationNote });
             await saveConversationEvent(userId, conversationId, 'assistant', stripThoughts(accumulatedResponse + continuationNote));
             send({ type: 'done' });
