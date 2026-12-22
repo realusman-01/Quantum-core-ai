@@ -640,20 +640,18 @@ async function callGemini(model, contents, systemInstruction, generationConfig) 
 
 function extractMermaidBlock(text) {
   const source = String(text || '');
-  const blocks = source.matchAll(/```([a-z0-9_-]*)[^\\r\\n]*\\r?\\n([\\s\\S]*?)```/gi);
+  const blocks = source.matchAll(/```([a-z0-9_-]*)[^\r\n]*\r?\n([\s\S]*?)```/gi);
   for (const block of blocks) {
     const language = (block[1] || '').toLowerCase();
     const candidate = String(block[2] || '').trim();
-    if ((language === 'mermaid' || !language) && /^(flowchart|graph)\\s+(TD|TB|BT|RL|LR)\\b/i.test(candidate)) {
+    if ((language === 'mermaid' || !language) && /^(flowchart|graph)\s+(TD|TB|BT|RL|LR)\b/i.test(candidate)) {
       return candidate;
     }
   }
-  if (match) return match[1].trim();
-  const raw = String(text || '').trim();
+  const raw = source.trim();
   if (/^(flowchart|graph)\s+(TD|TB|BT|RL|LR)\b/i.test(raw)) return raw;
   return '';
 }
-
 function validateMermaid(code) {
   if (!code || code.length > 20000) {
     return { valid: false, error: 'Diagram is empty or too large.' };
