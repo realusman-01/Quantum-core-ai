@@ -385,9 +385,6 @@ body.select-locked .msg-wrap.select-active *{-webkit-user-select:text !important
 #call-reconnect.show{display:flex;}
 #call-reconnect .spinner{width:36px;height:36px;border-width:4px;border-color:rgba(255,255,255,0.3);border-top-color:#fff;}
 @media(max-width:500px){
-  .code-wrapper[data-mermaid="1"] {
-  display: none !important;
-}
 .drawer{width:305px;}
 .msg{font-size:13.5px;}
 .msg.user{max-width:88%;}
@@ -2158,7 +2155,9 @@ function formatAIText(text) {
 // 🧠 DEEPSEEK STYLE THINKING PARSER
 function renderMarkdown(text) {
   if (!window.marked) return escapeHTML(text);
-  
+
+  // Normalize escaped Markdown fence characters returned by some model streams.
+  text = String(text || "").replace(/\\\\`/g, "`");
   text = formatAIText(text);
   
   // Extract <thought> block if present
