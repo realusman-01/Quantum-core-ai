@@ -1,6 +1,6 @@
 export const config = {
   runtime: 'nodejs',
-  maxDuration: 60
+  maxDuration: 300
 };
 
 import { get } from '@vercel/blob';
@@ -730,7 +730,7 @@ async function generateDiagramWithRepair(contents, systemInstruction, generation
             maxOutputTokens: 2048
           }
         })
-      }, 16000);
+      }, 40000);
 
       if (!response.ok) {
         const details = (await response.text()).slice(0, 240);
