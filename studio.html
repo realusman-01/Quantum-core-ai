@@ -82,8 +82,62 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
  .agent textarea{min-height:78px;height:88px;font-size:12px}.agent{padding:9px}.intro{padding:12px}.log{padding:10px}
 }
 @media(hover:none) and (pointer:coarse){.btn:hover{transform:none;box-shadow:none}.mobile-tabs button,.btn{touch-action:manipulation}}
+
+/* Header brand alignment and final responsive polish */
+.top{min-width:0;display:flex;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:0 1 auto;white-space:nowrap;line-height:1.15}
+.brand .mark{flex:0 0 auto;margin:0}
+.brand-copy{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0}
+.brand-title{display:block;line-height:1.1}
+.brand small{display:block;line-height:1.1;margin:0;letter-spacing:1.6px;white-space:nowrap}
+.actions{min-width:0}
+.side,.center,.right{overflow:hidden}
+.tree,.log,.console-log{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.file,.btn,.mobile-tabs button{user-select:none;-webkit-user-select:none}
+@media(max-width:900px){
+ .top{gap:8px;padding-left:12px;padding-right:10px}
+ .brand{flex:0 1 auto}
+ .actions{flex:1 1 auto;justify-content:flex-end;overflow-x:auto;scrollbar-width:none}
+ .actions::-webkit-scrollbar{display:none}
+ .project-select{flex:0 0 auto}
+ .main{grid-template-columns:minmax(0,1fr)!important}
+ .side{display:none}
+ .side.open{display:flex;position:absolute;inset:0 auto 0 0;width:min(84vw,320px);z-index:14}
+ .center{width:100%;height:100%;min-width:0}
+}
+@media(max-width:620px){
+ .app{grid-template-rows:58px minmax(0,1fr) 26px}
+ .top{height:58px;padding:0 7px;gap:6px}
+ .brand{gap:6px;max-width:43vw;overflow:visible}
+ .brand .mark{width:30px;height:30px;border-radius:10px}
+ .brand-copy{gap:3px}
+ .brand-title{font-size:10px;letter-spacing:.45px}
+ .brand small{font-size:7px;letter-spacing:1px;line-height:1.2}
+ .actions{gap:4px;overflow-x:auto}
+ .project-select{width:76px;min-width:76px;max-width:22vw;height:34px;font-size:10px;padding:0 5px}
+ .actions .btn{min-width:32px;min-height:34px;padding:6px 7px;border-radius:9px;font-size:10px}
+ .actions .btn.primary{padding-left:9px;padding-right:9px}
+ .mobile-tabs{gap:4px;padding:5px}
+ .mobile-tabs button{min-height:36px;font-size:11px}
+ .toolbar{min-width:0;gap:4px;padding:0 6px}
+ .toolbar .btn{padding:7px 8px;font-size:10px;min-height:34px}
+ .tabs{min-width:0;flex:1}
+ #monacoEditor{width:100%!important;min-width:0!important}
+ .monaco-editor,.monaco-editor .overflow-guard{max-width:100%!important}
+ .agent{padding:9px}
+ .agent-foot{flex-wrap:wrap}
+ .agent-foot .btn{min-height:36px}
+ .bottom{font-size:9px;padding:0 8px}
+}
+@media(max-width:380px){
+ .brand{max-width:39vw}
+ .brand-title{font-size:9px}
+ .brand small{font-size:6px;letter-spacing:.75px}
+ .project-select{width:66px;min-width:66px}
+ .actions .btn{padding-left:6px;padding-right:6px}
+}
 </style></head><body><div class="app">
-<header class="top"><div class="brand"><span class="mark"><i class="fa-solid fa-code"></i></span>QUANTUM STUDIO<small>BUILD · CODE · CREATE</small></div><div class="actions"><select id="projectSelect" class="project-select" aria-label="Switch project"></select><button class="btn" id="back">← <span class="hide-mobile">Quantum Core</span></button><button class="btn" id="import" aria-label="Import project"><i class="fa-solid fa-file-import"></i><span class="hide-mobile"> Import</span></button><button class="btn" id="undoChanges" aria-label="Undo agent changes"><i class="fa-solid fa-rotate-left"></i><span class="hide-mobile"> Undo</span></button><button class="btn" id="export" aria-label="Export project"><i class="fa-solid fa-file-export"></i><span class="hide-mobile"> Export</span></button><button class="btn primary" id="newProject">+ <span class="hide-mobile">New project</span></button></div></header>
+<header class="top"><div class="brand"><span class="mark"><i class="fa-solid fa-code"></i></span><span class="brand-copy"><span class="brand-title">QUANTUM STUDIO</span><small>BUILD · CODE · CREATE</small></span></div><div class="actions"><select id="projectSelect" class="project-select" aria-label="Switch project"></select><button class="btn" id="back">← <span class="hide-mobile">Quantum Core</span></button><button class="btn" id="import" aria-label="Import project"><i class="fa-solid fa-file-import"></i><span class="hide-mobile"> Import</span></button><button class="btn" id="undoChanges" aria-label="Undo agent changes"><i class="fa-solid fa-rotate-left"></i><span class="hide-mobile"> Undo</span></button><button class="btn" id="export" aria-label="Export project"><i class="fa-solid fa-file-export"></i><span class="hide-mobile"> Export</span></button><button class="btn primary" id="newProject">+ <span class="hide-mobile">New project</span></button></div></header>
 <main class="main"><aside class="side" id="side"><div class="head">PROJECT EXPLORER <span><button class="btn" id="newFile">+ File</button> <button class="btn mobile-only" id="closeFiles" aria-label="Close files">×</button></span></div><div class="project-name" id="projectName">My Project</div><div class="tree" id="tree"></div><div class="side-foot"><button class="btn" id="rename">Rename</button><button class="btn" id="deleteFile">Delete file</button><button class="btn" id="delete">Delete project</button></div></aside>
 <section class="center"><div class="mobile-tabs"><button class="active" data-tab="files">Files</button><button data-tab="code">Code</button><button data-tab="preview">Preview</button><button data-tab="ai">AI</button></div><div class="toolbar"><div class="tabs" id="activeFile">index.html</div><button class="btn" id="codeTab">Code</button><button class="btn" id="previewTab">Preview</button><button class="btn" id="consoleToggle">Console</button><button class="btn primary" id="run">▶ Run</button></div><div class="work"><div class="editor" id="editor"><div id="monacoEditor" style="width:100%;height:100%"></div><textarea id="code" spellcheck="false" style="display:none"></textarea></div><div class="preview" id="preview"><iframe id="frame" title="Project preview" sandbox="allow-scripts"></iframe></div><div class="console" id="console"><div class="console-log" id="consoleLog">Quantum Studio Project Console\nType help to see available project commands. This is a restricted project console, not a system shell.</div><div class="console-entry"><span>qc $</span><input id="consoleInput" autocomplete="off" spellcheck="false" placeholder="help, ls, cat index.html, preview, status, clear"></div></div></div></section>
 <aside class="right" id="right"><div class="head">✦ AI DEVELOPER <span><button class="btn" id="clearAI">Clear</button> <button class="btn mobile-only" id="closeAI" aria-label="Close AI">×</button></span></div><div class="intro"><div class="agent-connected"><span class="live-dot"></span> PROJECT CONNECTED</div><strong>Autonomous Coding Agent</strong><p>Tell the agent what to build, fix or improve. It scans your project and applies file changes automatically.</p><div class="agent-capabilities"><span><i class="fa-solid fa-folder-tree"></i> Multi-file</span><span><i class="fa-solid fa-wand-magic-sparkles"></i> Auto-implement</span><span><i class="fa-solid fa-clock-rotate-left"></i> Undo</span></div></div><div class="log" id="log"><div class="bubble">Welcome to Quantum Studio. Select a file and tell me what you want to build.</div></div><div class="agent"><textarea id="prompt" placeholder="Ask Quantum AI to build or debug something..."></textarea><div class="agent-foot"><span><i class="fa-solid fa-shield-halved"></i> Changes are reversible</span><button class="btn primary" id="ask"><i class="fa-solid fa-wand-magic-sparkles"></i> Implement</button></div></div></aside></main>
@@ -177,9 +231,15 @@ function consoleCommand(raw){const cmd=String(raw||"").trim();if(!cmd)return;con
 function bubble(role,text){let d=document.createElement("div");d.className="bubble "+role;d.textContent=text;$("log").append(d);$("log").scrollTop=$("log").scrollHeight;return d}
 function extract(text){const fence=String.fromCharCode(96).repeat(3);const first=String(text).indexOf(fence);if(first<0)return null;const lineEnd=String(text).indexOf("\n",first+3);if(lineEnd<0)return null;const end=String(text).indexOf(fence,lineEnd+1);return end<0?null:String(text).slice(lineEnd+1,end)}
 function safeProjectPath(value){
-  const path=String(value||"").trim().replace(/\\\\/g,"/");
+  const path=String(value||"").trim().replace(/\\/g,"/");
   if(!path||path.length>180||path.startsWith("/")||/^[a-zA-Z]:/.test(path)||path.split("/").some(part=>!part||part==="."||part==="..")||/[\\x00-\\x1f]/.test(path))return null;
   return path;
+}
+function normalizeAgentPath(value){
+  let path=String(value||"").trim().replace(/^[`"']+|[`"']+$/g,"").replace(/\\/g,"/");
+  while(path.startsWith("./"))path=path.slice(2);
+  if(path.startsWith("workspace/"))path=path.slice(10);
+  return safeProjectPath(path);
 }
 function extractAgentPayload(raw){
   let value=String(raw||"").trim();const fence=String.fromCharCode(96).repeat(3);
@@ -251,7 +311,7 @@ async function ask(){
     const result=extractAgentPayload(answer);if(!result||!Array.isArray(result.operations))throw new Error("Agent did not return valid structured file changes. Retry with a smaller task.");
     if(result.operations.length>80)throw new Error("Agent proposed too many file operations. Split this task into smaller steps.");
     const nextFiles={...project.files},changed=[];let totalBytes=Object.values(nextFiles).reduce((n,v)=>n+String(v).length,0);
-    for(const op of result.operations){const path=safeProjectPath(op.path);if(!path)throw new Error("Agent proposed an invalid file path.");
+    for(const op of result.operations){const path=normalizeAgentPath(op.path);if(!path)throw new Error("Agent proposed an invalid file path: "+String(op.path||"(empty)")+". Use a relative path such as src/app.js.");
       if(op.type==="write"){if(typeof op.content!=="string"||op.content.length>1000000)throw new Error("Invalid or oversized file content: "+path);totalBytes-=String(nextFiles[path]||"").length;totalBytes+=op.content.length;if(totalBytes>10000000)throw new Error("Updated project exceeds the 10 MB workspace limit.");const type=Object.prototype.hasOwnProperty.call(nextFiles,path)?"update":"create";nextFiles[path]=op.content;changed.push({type,path})}
       else if(op.type==="delete"){if(Object.prototype.hasOwnProperty.call(nextFiles,path)){totalBytes-=String(nextFiles[path]||"").length;delete nextFiles[path];changed.push({type:"delete",path})}}
       else throw new Error("Agent proposed an unsupported operation.");
