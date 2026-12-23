@@ -15,6 +15,17 @@ try{window.quantumStudioSupabase=window.supabase.createClient("https://lxykguzcb
 const $=id=>document.getElementById(id),STORE="qc_studio_projects_v1",ACTIVE="qc_studio_active_v1";
 let projects=[],project=null,file=null,history=[],timer=null,monacoEditor=null;
 const starter={"index.html":"<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>My Website</title>\n<style>body{font-family:system-ui;padding:40px;background:#f5f3ff;color:#211b35}h1{color:#6d45bd}</style>\n</head>\n<body>\n<h1>Hello, Quantum Studio!</h1>\n<p>Edit this page and press Run.</p>\n<button onclick=\"document.querySelector('p').textContent='It works!'\">Test button</button>\n</body>\n</html>","style.css":"body { font-family: system-ui; }\n","script.js":"console.log('Hello from Quantum Studio');\n"};
+function studioGuestId(){
+  const key="quantum_memory_user_id";
+  try{
+    let id=localStorage.getItem(key);
+    if(id)return id;
+    const randomPart=(window.crypto&&crypto.randomUUID)?crypto.randomUUID().replace(/-/g,""):Math.random().toString(36).slice(2)+Date.now().toString(36);
+    id="qc_"+Date.now().toString(36)+"_"+randomPart;
+    localStorage.setItem(key,id);
+    return id;
+  }catch(e){return "qc_studio_session_"+Date.now().toString(36)}
+}
 function toast(t){$("toast").textContent=t;$("toast").classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").classList.remove("show"),2500)}
 function name(v){return String(v||"").trim().replace(/[\\\\/:*?"<>|]/g,"-").slice(0,60)||"Untitled"}
 function editorGet(){return monacoEditor?monacoEditor.getValue():$("code").value}
@@ -84,14 +95,14 @@ async function ask(){
         if(token)auth.Authorization="Bearer "+token;
       }catch(authError){console.warn("Studio auth session unavailable",authError)}
     }
-    const projectContext="Project: "+project.name+"\nFiles: "+Object.keys(project.files).join(", ")+"\nCurrent file: "+(file||"none")+"\nCurrent file contents:\n"+(editorGet()||"")+"\n\nUser request:\n"+q;
+    const currentContents=editorGet()||"";\n    const boundedContents=currentContents.length>8000?currentContents.slice(0,8000)+"\\n[File content truncated to fit the AI context limit.]":currentContents;\n    const projectContext="Project: "+project.name+"\\nFiles: "+Object.keys(project.files).join(", ")+"\\nCurrent file: "+(file||"none")+"\\nCurrent file contents:\\n"+boundedContents+"\\n\\nUser request:\\n"+q;
     const contents=[...history.slice(-8),{role:"user",parts:[{text:projectContext}]}];
     const payload={
       contents,
       systemInstruction:{parts:[{text:"You are Quantum Studio, an expert software development assistant inside Quantum Core AI. Help with coding, debugging, architecture and learning. When asked to create or modify a file, identify its filename and provide the complete contents in a fenced code block. Never claim that you have changed, saved, run or deployed files. Explain any assumptions and keep advice safe and accurate."}]},
       generationConfig:{temperature:0.35},
       mode:"fast",
-      guestId:"studio_"+project.id,
+      guestId:studioGuestId(),
       conversationId:"studio_"+project.id
     };
     out.textContent="Waiting for Quantum AI…";
