@@ -620,10 +620,11 @@ async function callRadoxAI(model, messages, systemPrompt, temperature, stream = 
   return res;
 }
 
-async function callGemini(model, contents, systemInstruction, generationConfig) {
+async function callGemini(model, contents, systemInstruction, generationConfig, stream = true) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error('GEMINI_API_KEY not configured');
-  const url = `${GEMINI_API}${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(key)}`;
+  const endpoint = stream ? 'streamGenerateContent?alt=sse' : 'generateContent';
+  const url = `${GEMINI_API}${model}:${endpoint}${stream ? '&' : '?'}key=${encodeURIComponent(key)}`;
   const res = await fetchWithTimeout(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -1151,13 +1152,16 @@ export default {
 
         if (!isDiagram && !hasPdfAttachment) {
           if (isStudioAgentRequest) {
-            const agentChain = RADOX_MODELS[activeMode] || RADOX_MODELS.fast;
+            const agentChain = GEMINI_MODEL_CHAIN[activeMode] || GEMINI_MODEL_CHAIN.fast;
             for (const model of agentChain) {
               try {
-                const agentResponse = await callRadoxAI(model, contentsToMessages(contents), finalInstruction, generationConfig.temperature, false);
+                const agentResponse = await callGemini(model, contents, finalInstruction, generationConfig, false);
                 const agentData = await agentResponse.json();
-                const agentText = agentData?.choices?.[0]?.message?.content;
-                if (typeof agentText !== 'string' || !agentText.trim()) throw new Error(`Radox ${model} returned an empty structured response`);
+                const agentText = extractModelText(agentData);
+                if (typeof agentText !== 'string' || !agentText.trim()) {
+                  const detail = agentData?.promptFeedback?.blockReason || agentData?.candidates?.[0]?.finishReason || 'No text returned';
+                  throw new Error(`Gemini ${model}: ${detail}`);
+                }
                 send({ type: 'chunk', text: agentText.trim() });
                 await saveConversationEvent(userId, conversationId, 'assistant', agentText.trim());
                 send({ type: 'done' });
@@ -1165,10 +1169,10 @@ export default {
                 return;
               } catch (agentError) {
                 lastError = agentError;
-                console.warn('[Studio Agent] Structured completion failed; trying fallback.', { model, error: agentError?.message || agentError });
+                console.warn('[Studio Agent] Gemini structured completion failed; trying next Gemini model.', { model, error: agentError?.message || agentError });
               }
             }
-            send({ type: 'error', message: lastError?.message || 'All coding agent models returned an empty response.' });
+            send({ type: 'error', message: lastError?.message || 'Gemini models returned no coding-agent response.' });
             controller.close();
             return;
           }
