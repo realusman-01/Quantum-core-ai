@@ -136,8 +136,68 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
  .project-select{width:66px;min-width:66px}
  .actions .btn{padding-left:6px;padding-right:6px}
 }
+
+/* Project picker: a labeled, dedicated control with an always-visible chevron. */
+.app{grid-template-rows:76px minmax(0,1fr)!important}
+.bottom{display:none!important}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,300px) max-content;grid-template-rows:1fr;height:auto;min-height:0;gap:12px;padding:8px 16px;overflow:visible;align-items:center}
+.top>.brand{min-width:0;max-width:none;overflow:visible;gap:8px}
+.top>.brand .brand-copy{min-width:0}
+.top>.brand .brand-title{white-space:nowrap}
+.top>.actions{display:flex;align-items:center;justify-content:flex-end;flex:0 0 auto;min-width:0;width:auto;margin:0;gap:7px;overflow:visible}
+.top>.actions .btn{flex:0 0 auto;white-space:nowrap}
+.project-switcher{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:9px;min-width:0;width:100%;color:#b5bdd2}
+.project-label{font-size:10px;font-weight:800;letter-spacing:1.05px;white-space:nowrap}
+.project-control{position:relative;display:block;min-width:0;width:100%}
+.project-control::after{content:"";position:absolute;right:14px;top:50%;width:7px;height:7px;border-right:2px solid #beaaff;border-bottom:2px solid #beaaff;transform:translateY(-65%) rotate(45deg);pointer-events:none}
+.project-switcher .project-select{display:block;width:100%;min-width:0;max-width:none;height:42px;min-height:42px;appearance:none;-webkit-appearance:none;border:1px solid #4c4568;border-radius:11px;background:#1c2030;color:#f0edff;padding:0 32px 0 12px;font-size:13px;font-weight:650;line-height:normal;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;cursor:pointer}
+.project-switcher .project-select:hover{border-color:#8b76ca}
+.project-switcher .project-select:focus-visible{outline:2px solid #a78bfa;outline-offset:2px;border-color:#a78bfa}
+.project-switcher .project-select option{color:#ececf3;background:#171d2c}
+@media(max-width:1100px) and (min-width:901px){.top{grid-template-columns:minmax(0,1fr) minmax(165px,240px) max-content;gap:8px;padding-left:12px;padding-right:12px}.top>.actions{gap:5px}.top>.actions .btn{padding-left:8px;padding-right:8px}}
+@media(max-width:900px){
+ .app{grid-template-rows:112px minmax(0,1fr)!important}
+ .top{grid-template-columns:minmax(0,1fr) max-content;grid-template-rows:42px 44px;gap:8px 6px;padding:8px 12px;align-content:center}
+ .top>.brand{grid-column:1;grid-row:1;max-width:none;min-width:0;overflow:visible}
+ .top>.actions{grid-column:2;grid-row:1;gap:5px;overflow:visible}
+ .top>.actions .btn{width:40px;min-width:40px;height:40px;min-height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+ .top>.actions .hide-mobile{display:none}
+ .project-switcher{grid-column:1/-1;grid-row:2;gap:10px}
+ .project-switcher .project-select{height:44px;min-height:44px;font-size:14px}
+}
+@media(max-width:620px){
+ .app{grid-template-rows:108px minmax(0,1fr)!important}
+ .top{grid-template-rows:38px 44px;gap:7px 6px;padding:8px 9px}
+ .top>.brand{gap:6px}
+ .top>.brand .mark{width:30px;height:30px;margin:0;flex:0 0 30px}
+ .top>.brand .brand-title{font-size:11px;letter-spacing:.45px}
+ .top>.brand small{font-size:8px;letter-spacing:.8px}
+ .top>.actions{gap:4px}
+ .top>.actions .btn{width:36px;min-width:36px;height:36px;min-height:36px;padding:0;border-radius:10px}
+ .project-label{font-size:10px;letter-spacing:.8px}
+}
+@media(max-width:380px){
+ .app{grid-template-rows:104px minmax(0,1fr)!important}
+ .top{grid-template-rows:36px 44px;padding:6px 7px;gap:7px 5px}
+ .top>.brand{gap:5px}
+ .top>.brand .mark{width:26px;height:26px;flex:0 0 26px;border-radius:8px}
+ .top>.brand .brand-title{font-size:10px;letter-spacing:.2px}
+ .top>.brand small{font-size:7px;letter-spacing:.45px}
+ .top>.actions{gap:3px}
+ .top>.actions .btn{width:32px;min-width:32px;height:36px;min-height:36px}
+}
+
+
+@media(max-width:760px){
+ .monaco-editor .margin{width:56px!important}
+ .monaco-editor .line-numbers{width:42px!important;text-align:right!important;padding-right:8px!important}
+ .monaco-editor .margin-view-overlays{width:56px!important}
+ .monaco-editor .glyph-margin{width:0!important}
+ .monaco-editor .suggest-widget,.monaco-editor .parameter-hints-widget{z-index:1000!important;max-width:calc(100vw - 24px)!important}
+ .monaco-editor .overflowingContentWidgets{overflow:visible!important}
+}
 </style></head><body><div class="app">
-<header class="top"><div class="brand"><span class="mark"><i class="fa-solid fa-code"></i></span><span class="brand-copy"><span class="brand-title">QUANTUM STUDIO</span><small>BUILD · CODE · CREATE</small></span></div><div class="actions"><select id="projectSelect" class="project-select" aria-label="Switch project"></select><button class="btn" id="back">← <span class="hide-mobile">Quantum Core</span></button><button class="btn" id="import" aria-label="Import project"><i class="fa-solid fa-file-import"></i><span class="hide-mobile"> Import</span></button><button class="btn" id="undoChanges" aria-label="Undo agent changes"><i class="fa-solid fa-rotate-left"></i><span class="hide-mobile"> Undo</span></button><button class="btn" id="export" aria-label="Export project"><i class="fa-solid fa-file-export"></i><span class="hide-mobile"> Export</span></button><button class="btn primary" id="newProject">+ <span class="hide-mobile">New project</span></button></div></header>
+<header class="top"><div class="brand"><span class="mark"><i class="fa-solid fa-code"></i></span><span class="brand-copy"><span class="brand-title">QUANTUM STUDIO</span><small>BUILD · CODE · CREATE</small></span></div><label class="project-switcher" for="projectSelect"><span class="project-label">PROJECT</span><span class="project-control"><select id="projectSelect" class="project-select" aria-label="Switch project"></select></span></label><div class="actions"><button class="btn" id="back">← <span class="hide-mobile">Quantum Core</span></button><button class="btn" id="import" aria-label="Import project"><i class="fa-solid fa-file-import"></i><span class="hide-mobile"> Import</span></button><button class="btn" id="undoChanges" aria-label="Undo agent changes"><i class="fa-solid fa-rotate-left"></i><span class="hide-mobile"> Undo</span></button><button class="btn" id="export" aria-label="Export project"><i class="fa-solid fa-file-export"></i><span class="hide-mobile"> Export</span></button><button class="btn primary" id="newProject">+ <span class="hide-mobile">New project</span></button></div></header>
 <main class="main"><aside class="side" id="side"><div class="head">PROJECT EXPLORER <span><button class="btn" id="newFile">+ File</button> <button class="btn mobile-only" id="closeFiles" aria-label="Close files">×</button></span></div><div class="project-name" id="projectName">My Project</div><div class="tree" id="tree"></div><div class="side-foot"><button class="btn" id="rename">Rename</button><button class="btn" id="deleteFile">Delete file</button><button class="btn" id="delete">Delete project</button></div></aside>
 <section class="center"><div class="mobile-tabs"><button class="active" data-tab="files">Files</button><button data-tab="code">Code</button><button data-tab="preview">Preview</button><button data-tab="ai">AI</button></div><div class="toolbar"><div class="tabs" id="activeFile">index.html</div><button class="btn" id="codeTab">Code</button><button class="btn" id="previewTab">Preview</button><button class="btn" id="consoleToggle">Console</button><button class="btn primary" id="run">▶ Run</button></div><div class="work"><div class="editor" id="editor"><div id="monacoEditor" style="width:100%;height:100%"></div><textarea id="code" spellcheck="false" style="display:none"></textarea></div><div class="preview" id="preview"><iframe id="frame" title="Project preview" sandbox="allow-scripts"></iframe></div><div class="console" id="console"><div class="console-log" id="consoleLog">Quantum Studio Project Console\nType help to see available project commands. This is a restricted project console, not a system shell.</div><div class="console-entry"><span>qc $</span><input id="consoleInput" autocomplete="off" spellcheck="false" placeholder="help, ls, cat index.html, preview, status, clear"></div></div></div></section>
 <aside class="right" id="right"><div class="head">✦ AI DEVELOPER <span><button class="btn" id="clearAI">Clear</button> <button class="btn mobile-only" id="closeAI" aria-label="Close AI">×</button></span></div><div class="intro"><div class="agent-connected"><span class="live-dot"></span> PROJECT CONNECTED</div><strong>Autonomous Coding Agent</strong><p>Tell the agent what to build, fix or improve. It scans your project and applies file changes automatically.</p><div class="agent-capabilities"><span><i class="fa-solid fa-folder-tree"></i> Multi-file</span><span><i class="fa-solid fa-wand-magic-sparkles"></i> Auto-implement</span><span><i class="fa-solid fa-clock-rotate-left"></i> Undo</span></div></div><div class="log" id="log"><div class="bubble">Welcome to Quantum Studio. Select a file and tell me what you want to build.</div></div><div class="agent"><textarea id="prompt" placeholder="Ask Quantum AI to build or debug something..."></textarea><div class="agent-foot"><span><i class="fa-solid fa-shield-halved"></i> Changes are reversible</span><button class="btn primary" id="ask"><i class="fa-solid fa-wand-magic-sparkles"></i> Implement</button></div></div></aside></main>
@@ -335,76 +395,3 @@ function load(){try{projects=JSON.parse(localStorage.getItem(STORE)||"[]")}catch
 $("back").onclick=()=>location.href="/";$("projectSelect").onchange=e=>switchProject(e.target.value);$("closeFiles").onclick=()=> $("side").classList.remove("open");$("closeAI").onclick=()=> $("right").classList.remove("mobile-show");$("newProject").onclick=newProject;$("newFile").onclick=newFile;$("deleteFile").onclick=()=>{if(!file)return toast("No file selected");if(Object.keys(project.files).length<2)return toast("Keep at least one project file");if(!confirm("Delete "+file+"?"))return;delete project.files[file];file=Object.keys(project.files)[0];editorSet(project.files[file]||"");if(monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(file));render();save();toast("File deleted")};$("run").onclick=run;$("consoleToggle").onclick=()=>{$("console").classList.toggle("show");if($("console").classList.contains("show"))$("consoleInput").focus()};$("consoleInput").onkeydown=e=>{if(e.key==="Enter"){const v=e.target.value;e.target.value="";consoleCommand(v)}};$("codeTab").onclick=()=>activateSection("code");$("previewTab").onclick=()=>activateSection("preview");$("export").onclick=exportProject;$("import").onclick=()=>$("fileImport").click();$("undoChanges").onclick=undoChanges;$("fileImport").onchange=e=>{if(e.target.files[0])importProject(e.target.files[0]);e.target.value=""};$("code").oninput=schedule;$("ask").onclick=ask;$("prompt").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();ask()}};$("rename").onclick=()=>{let n=prompt("Rename project",project.name);if(n){project.name=name(n);save();render()}};$("delete").onclick=()=>{if(projects.length<2)return toast("Keep at least one project");if(!confirm("Delete this project from this browser?"))return;projects=projects.filter(p=>p.id!==project.id);project=projects[0];file=Object.keys(project.files)[0];render();openFile(file);save()};$("clearAI").onclick=()=>{history=[];$("log").innerHTML="";bubble("ai","Conversation cleared.")};document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>activateSection(b.dataset.tab));load();activateSection((()=>{try{return localStorage.getItem(ACTIVE_SECTION_KEY)||"files"}catch(e){return "files"}})(),false);initMonaco();window.addEventListener("beforeunload",save);
 })();
 </script></body></html>
- 
-/* Final mobile header, Monaco gutter and suggestion-widget fixes */
-@media(max-width:760px){
- .app{grid-template-rows:98px minmax(0,1fr) 26px!important}
- .top{height:98px!important;min-height:98px;display:flex;flex-wrap:wrap;align-content:center;align-items:center;gap:5px!important;padding:5px 9px!important;overflow:visible!important}
- .brand{flex:1 1 100%!important;width:100%;max-width:none!important;min-height:34px;gap:8px!important}
- .brand-copy{overflow:visible;white-space:nowrap}
- .brand-title{font-size:11px!important;letter-spacing:.6px!important}
- .brand small{font-size:8px!important;letter-spacing:1.15px!important}
- .actions{width:100%;flex:1 1 100%!important;display:flex!important;justify-content:space-between;align-items:center;gap:5px!important;overflow:visible!important}
- .project-select{flex:1 1 118px!important;width:auto!important;min-width:100px!important;max-width:none!important;height:36px!important;font-size:11px!important}
- .actions .btn{flex:0 0 auto;min-width:34px!important;min-height:36px!important;padding:7px 9px!important}
- .actions .btn .hide-mobile{display:none!important}
- .monaco-editor .margin{width:56px!important}
- .monaco-editor .line-numbers{width:42px!important;text-align:right!important;padding-right:8px!important}
- .monaco-editor .margin-view-overlays{width:56px!important}
- .monaco-editor .glyph-margin{width:0!important}
- .monaco-editor .suggest-widget,.monaco-editor .parameter-hints-widget{z-index:1000!important;max-width:calc(100vw - 24px)!important}
- .monaco-editor .overflowingContentWidgets{overflow:visible!important}
-}
-@media(max-width:420px){
- .app{grid-template-rows:94px minmax(0,1fr) 26px!important}
- .top{height:94px!important;min-height:94px}
- .project-select{min-width:88px!important}
- .actions .btn{padding:6px 7px!important}
-}
-
-
-/* Compact workspace chrome: hide the local-save footer and give project switching its own row */
-.app{grid-template-rows:58px minmax(0,1fr)!important}
-.bottom{display:none!important}
-@media(max-width:760px){
- .app{grid-template-rows:100px minmax(0,1fr)!important}
- .top{
-   height:100px!important;min-height:100px!important;
-   display:grid!important;grid-template-columns:minmax(0,1fr);
-   grid-template-rows:38px 42px;align-content:center;align-items:center;
-   gap:5px!important;padding:5px 9px!important;overflow:hidden!important
- }
- .top>.brand{
-   display:flex!important;grid-row:1;grid-column:1;
-   align-items:center;justify-self:start;width:100%!important;max-width:none!important;
-   min-width:0;min-height:34px;gap:8px!important;overflow:hidden
- }
- .top>.brand .mark{flex:0 0 32px;margin:0!important}
- .top>.brand .brand-copy{display:flex;flex-direction:column;min-width:0;overflow:hidden;white-space:nowrap}
- .top>.brand .brand-title{font-size:11px!important;letter-spacing:.6px!important;line-height:15px}
- .top>.brand small{font-size:8px!important;letter-spacing:1.1px!important;line-height:11px}
- .top>.actions{
-   grid-row:2;grid-column:1;display:grid!important;
-   grid-template-columns:minmax(112px,1fr) repeat(5,36px);
-   width:100%!important;min-width:0;margin:0!important;gap:5px!important;
-   align-items:center;justify-content:stretch;overflow:hidden
- }
- .top>.actions .project-select{
-   display:block!important;width:100%!important;min-width:0!important;max-width:none!important;
-   height:36px!important;padding:0 7px!important;font-size:11px!important;
-   text-overflow:ellipsis;white-space:nowrap;overflow:hidden
- }
- .top>.actions .btn{
-   display:inline-flex!important;align-items:center;justify-content:center;
-   width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;
-   padding:0!important;margin:0!important;white-space:nowrap
- }
- .top>.actions .btn .hide-mobile{display:none!important}
-}
-@media(max-width:380px){
- .app{grid-template-rows:96px minmax(0,1fr)!important}
- .top{height:96px!important;min-height:96px!important;grid-template-rows:35px 40px;padding:5px 7px!important}
- .top>.actions{grid-template-columns:minmax(96px,1fr) repeat(5,33px);gap:4px!important}
- .top>.actions .btn{width:33px!important;min-width:33px!important;height:34px!important;min-height:34px!important}
- .top>.actions .project-select{height:34px!important}
-}
