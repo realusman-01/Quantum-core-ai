@@ -4,6 +4,7 @@ export const config = {
 };
 
 import { get } from '@vercel/blob';
+import { verifyPdfReference, consumeRateLimit, safeError, validGuestId } from '../lib/endpoint-security.js';
 
 const RADOX_API = 'https://radoxai.com/v1/chat/completions';
 
@@ -241,37 +242,16 @@ async function saveConversationEvent(userId, conversationId, role, content) {
     const responseText = await response.text();
 
     if (!response.ok) {
-      console.error(`[Supabase Error] Status ${response.status}:`, responseText);
+      console.error('[Supabase Error] Status', response.status);
       return;
     }
 
-    if (role === 'user') {
-      const pendingRes = await fetchWithTimeout(
-        `${process.env.SUPABASE_URL}/rest/v1/dream_jobs?user_id=eq.${encodeURIComponent(safeUserId)}&status=eq.pending&select=id&limit=1`,
-        {
-          method: 'GET',
-          headers: {
-            apikey: process.env.SUPABASE_SECRET_KEY,
-            Authorization: `Bearer ${process.env.SUPABASE_SECRET_KEY}`
-          }
-        }, 6000
-      );
-
-      const pending = await pendingRes.json();
-
-      if (!Array.isArray(pending) || pending.length === 0) {
-        await fetchWithTimeout(`${process.env.SUPABASE_URL}/rest/v1/dream_jobs`, {
-          method: 'POST',
-          headers: {
-            apikey: process.env.SUPABASE_SECRET_KEY,
-            Authorization: `Bearer ${process.env.SUPABASE_SECRET_KEY}`,
-            'Content-Type': 'application/json',
-            'Prefer': 'return=minimal'
-          },
-          body: JSON.stringify({ user_id: safeUserId, status: 'pending' })
-        }, 6000);
-      }
-    }
+    const pendingRes = await fetchWithTimeout(`${process.env.SUPABASE_URL}/rest/v1/rpc/enqueue_dream_job`, {
+      method:'POST',
+      headers:{apikey:process.env.SUPABASE_SECRET_KEY,Authorization:`Bearer ${process.env.SUPABASE_SECRET_KEY}`,'Content-Type':'application/json'},
+      body:JSON.stringify({p_user_id:safeUserId})
+    },6000);
+    if (!pendingRes.ok) console.warn('Memory enqueue failed; scheduled sweep will recover events.');
   } catch (error) {
     console.error(`[Supabase Network Error]`, error?.message || error);
   }
@@ -385,14 +365,39 @@ function extractModelText(data) {
   if (!data) return '';
   if (typeof data === 'string') return data;
   if (Array.isArray(data)) return data.map(extractModelText).filter(Boolean).join('');
-  if (data.text) return data.text;
   if (Array.isArray(data.candidates)) {
-    return data.candidates.map(c => {
-      const parts = c?.content?.parts || [];
-      return parts.map(p => p?.text || '').join('');
-    }).join('');
+    return (data.candidates[0]?.content?.parts || []).filter(p => p && !p.thought && typeof p.text === 'string').map(p => p.text).join('');
   }
-  return '';
+  return typeof data.text === 'string' ? data.text : '';
+}
+
+function studioPayload(data) {
+  const candidate = data?.candidates?.[0];
+  if (!candidate || candidate.finishReason !== 'STOP') throw new Error('Incomplete Gemini Studio response');
+  const parsed = JSON.parse(extractModelText(data));
+  if (!parsed || typeof parsed.summary !== 'string' || parsed.summary.length > 12000 || !Array.isArray(parsed.operations) || parsed.operations.length > 80) throw new Error('Invalid Studio response');
+  const paths = new Set();
+  let size = 0;
+  for (const op of parsed.operations) {
+    const path = op?.path;
+    if (typeof path !== 'string' || !path || path.length > 180 || /[\x00-\x1f\\%:]/.test(path) || path.startsWith('/') || path.split('/').some(x => !x || x === '.' || x === '..' || ['__proto__','constructor','prototype'].includes(x)) || paths.has(path)) throw new Error('Invalid Studio operation path');
+    paths.add(path);
+    if (op.type !== 'write' && op.type !== 'delete') throw new Error('Invalid Studio operation');
+    if (op.type === 'write') {
+      if (typeof op.content !== 'string' || op.content.length > 1000000) throw new Error('Invalid Studio file contents');
+      size += op.content.length;
+    }
+    if (size > 10000000) throw new Error('Studio patch too large');
+  }
+  return JSON.stringify({ summary: parsed.summary, operations: parsed.operations.map(op => op.type === 'write' ? {type:op.type,path:op.path,content:op.content} : {type:op.type,path:op.path}) });
+}
+
+// Never send attachments, credentials, source code, or long private passages to web search.
+function safeSearchQuery(text, contents, hasAttachment) {
+  if (hasAttachment || contents.some(m => m?.parts?.some(p => p?.inlineData))) return '';
+  const q = String(text || '').trim();
+  if (!q || q.length > 500 || /[\r\n]|```|(?:https?:\/\/\S+@)|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|(?:api.?key|password|secret|access.?token|private.?key|bearer|my address|my phone|my account|my email)/i.test(q)) return '';
+  return q;
 }
 
 async function askSearchDecision(userText) {
@@ -477,10 +482,16 @@ async function quantumSearch(query) {
   const seen = new Set();
   const merged = [];
   for (const r of allResults) {
-    const key = (r.url || r.title || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 80);
-    if (key && !seen.has(key)) { seen.add(key); merged.push(r); }
+    let key;
+    try {
+      const url = new URL(r.url);
+      if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) continue;
+      url.hash = '';
+      key = url.href;
+    } catch { continue; }
+    if (!seen.has(key)) { seen.add(key); merged.push({title:String(r.title || '').slice(0,300), url:key, content:String(r.content || '').slice(0,2500), source:r.source}); }
   }
-  return merged.slice(0, 12);
+  return merged.slice(0, 10);
 }
 
 async function duckDuckGoSearch(query) {
@@ -620,7 +631,7 @@ async function callRadoxAI(model, messages, systemPrompt, temperature, stream = 
   return res;
 }
 
-async function callGemini(model, contents, systemInstruction, generationConfig, stream = true) {
+async function callGemini(model, contents, systemInstruction, generationConfig, stream = true, timeout = 60000) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error('GEMINI_API_KEY not configured');
   const endpoint = stream ? 'streamGenerateContent?alt=sse' : 'generateContent';
@@ -633,10 +644,10 @@ async function callGemini(model, contents, systemInstruction, generationConfig, 
       systemInstruction: { parts: [{ text: systemInstruction }] },
       generationConfig
     })
-  }, 60000);
+  }, timeout);
   if (!res.ok) {
-    const err = await res.text();
-    throw new Error(`Gemini ${model} HTTP ${res.status}: ${err.substring(0, 200)}`);
+    const error = new Error(`Gemini HTTP ${res.status}`); error.status = res.status;
+    throw error;
   }
   return res;
 }
@@ -892,7 +903,7 @@ export default {
   }
   const userId = authUser?.id || '';
   const activeMode = body?.mode === 'core' ? 'core' : 'fast';
-  const clientInstruction = body?.systemInstruction?.parts?.[0]?.text || '';
+  const clientInstruction = typeof body?.systemInstruction?.parts?.[0]?.text === 'string' ? body.systemInstruction.parts[0].text.slice(0,24000) : '';
   const isStudioAgentRequest = body?.studioAgent === true;
   const userText = isStudioAgentRequest && typeof body?.studioTask === 'string'
     ? body.studioTask.slice(0, 6000)
@@ -901,6 +912,7 @@ export default {
     ? body.pdfAttachment
     : null;
   const hasPdfAttachment = !!pdfAttachmentRef;
+  if (isStudioAgentRequest && (hasPdfAttachment || contents.some(m=>Array.isArray(m?.parts)&&m.parts.some(p=>p?.inlineData)))) return json({error:'Studio only accepts project text.'},400);
   const pdfPathPattern = /^quantum-pdfs\/[A-Za-z0-9._-]{1,180}\.pdf$/i;
   const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
@@ -916,20 +928,124 @@ export default {
     )
   );
 
-  if (!contents.length || !userText) {
+  if (!contents.length || !userText || contents.some(m=>!m || !['user','model'].includes(m.role) || !Array.isArray(m.parts) || m.parts.some(p=>!p || typeof p !== 'object'))) {
     return json({ error: 'Invalid request' }, 400);
   }
   if (contents.length > 80 || userText.length > 16000 || totalTextLength > 100000 || imagePayloadTooLarge) {
     return json({ error: 'Request is too large. Shorten the conversation or use a smaller image.' }, 413);
   }
 
+
+
+  if (hasPdfAttachment) {
+    const pathname = typeof pdfAttachmentRef.pathname === 'string' ? pdfAttachmentRef.pathname : '';
+    const identity = {kind:authUser?'user':'guest',id:authUser?.id || body.guestId};
+    if (!pdfPathPattern.test(pathname) || !verifyPdfReference(pdfAttachmentRef.reference, pathname, identity)) {
+      return json({ error: 'Please reattach this PDF; its private reference is missing or expired.' }, 400);
+    }
+  }
+
+  if (!authUser) {
+    const guestId = typeof body?.guestId === 'string' ? body.guestId : '';
+    if (!validGuestId(guestId) || !process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) {
+      return json({ error: 'Guest access is temporarily unavailable. Please sign in with Google.' }, 503);
+    }
+    // Prevent arbitrary guest IDs from bypassing the cost ceiling. A verified
+    // Vercel IP hash bucket is shared across all guest IDs for the UTC day.
+    // Apply after request/PDF-reference validation, before the per-ID counter.
+    try {
+      await consumeRateLimit(req, { kind: 'guest', id: guestId }, 'chat', 25);
+    } catch (error) {
+      const failure = safeError(error);
+      return json({ error: failure.status === 429
+        ? 'Guest daily request limit reached. Please sign in with Google or try again tomorrow.'
+        : 'Guest message limit could not be checked. Please try again.' }, failure.status);
+    }
+    try {
+      const usageRes = await fetchWithTimeout(`${process.env.SUPABASE_URL}/rest/v1/rpc/consume_guest_message`, {
+        method: 'POST',
+        headers: {
+          apikey: process.env.SUPABASE_SECRET_KEY,
+          Authorization: `Bearer ${process.env.SUPABASE_SECRET_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ p_guest_id: guestId })
+      }, 7000);
+      if (!usageRes.ok) {
+        console.error('[Guest limit] Counter rejected:', usageRes.status);
+        return json({ error: 'Guest message limit could not be checked. Please try again.' }, 503);
+      }
+      const guestCount = Number(await usageRes.json());
+      if (!Number.isInteger(guestCount) || guestCount < 1) return json({error:'Guest message limit could not be checked. Please try again.'},503);
+      if (guestCount > 5) {
+        return json({ error: 'You have used your 5 free messages. Sign in required: continue with Google to keep chatting.' }, 401);
+      }
+    } catch (error) {
+      console.error('[Guest limit] Counter failed:', error?.message || error);
+      return json({ error: 'Guest message limit could not be checked. Please try again.' }, 503);
+    }
+  }
+
+  // 🚨 BOUNCER: CHECK IF USER IS BLOCKED OR OVER LIMIT 🚨
+  if (userId && process.env.SUPABASE_URL && process.env.SUPABASE_SECRET_KEY) {
+    const sbHeaders = { apikey: process.env.SUPABASE_SECRET_KEY, Authorization: `Bearer ${process.env.SUPABASE_SECRET_KEY}` };
+
+    try {
+      // 1. Check Ban Status
+      const banRes = await fetchWithTimeout(`${process.env.SUPABASE_URL}/rest/v1/blocked_users?user_id=eq.${encodeURIComponent(userId)}`, { headers: sbHeaders }, 5000);
+      if (!banRes.ok) throw new Error("Ban status unavailable");
+      const bans = await banRes.json();
+      if (!Array.isArray(bans)) throw new Error("Invalid ban status");
+
+      if (Array.isArray(bans) && bans.length > 0) {
+        const ban = bans[0];
+        if (ban.ban_type === 'permanent') {
+          return json({ error: `Your account is permanently banned for violating the rules/spam.` }, 403);
+        } else if (ban.ban_type === 'temporary') {
+          const expireTime = new Date(ban.expires_at).getTime();
+          if (Date.now() < expireTime) {
+            const remainingHours = Math.ceil((expireTime - Date.now()) / (1000 * 60 * 60));
+            return json({ error: `Your account is banned for ${remainingHours} hours.\nReason: ${ban.reason || 'violating rules/spam'}` }, 403);
+          }
+        }
+      }
+
+      // 2. Check Daily Limit
+      const today = new Date().toISOString().split('T')[0];
+      let quotaAccepted = false;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const userPath = `${process.env.SUPABASE_URL}/rest/v1/user_limits?user_id=eq.${encodeURIComponent(userId)}`;
+        const limitRes = await fetchWithTimeout(userPath, { headers: sbHeaders }, 5000);
+        if (!limitRes.ok) throw new Error('Quota unavailable');
+        const limits = await limitRes.json();
+        if (!Array.isArray(limits) || limits.length > 1) throw new Error('Invalid quota response');
+        if (!limits.length) { quotaAccepted = true; break; } // preserve configured unlimited accounts
+        const row = limits[0];
+        const old = Number(row.current_usage), max = Number(row.daily_limit);
+        if (!Number.isInteger(old) || old < 0 || !Number.isInteger(max) || max < 0) throw new Error('Invalid quota configuration');
+        const current = row.last_reset_date === today ? old : 0;
+        if (current >= max) return json({ error: 'You have reached your message limit. Please wait for your limit to reset.' }, 429);
+        const dateFilter = row.last_reset_date == null ? 'is.null' : 'eq.' + encodeURIComponent(row.last_reset_date);
+        const changed = await fetchWithTimeout(userPath + '&current_usage=eq.' + old + '&last_reset_date=' + dateFilter, {
+          method: 'PATCH', headers: { ...sbHeaders, 'Content-Type': 'application/json', Prefer: 'return=representation' },
+          body: JSON.stringify({ current_usage: current + 1, last_reset_date: today })
+        }, 5000);
+        if (!changed.ok) throw new Error('Quota update failed');
+        const rows = await changed.json();
+        if (!Array.isArray(rows) || rows.length > 1) throw new Error('Invalid quota update');
+        if (rows.length === 1) { quotaAccepted = true; break; }
+      }
+      if (!quotaAccepted) throw new Error('Concurrent quota updates');
+    } catch (e) {
+      console.warn('Quota verification failed');
+      return json({error:'Could not verify account limits. Please retry.'},503);
+    }
+  }
+
   // Fetch the original PDF from private Blob storage on the server.
   // The browser sends only the opaque pathname, never the file bytes.
   if (hasPdfAttachment) {
-    const pathname = typeof pdfAttachmentRef.pathname === 'string' ? pdfAttachmentRef.pathname : '';
-    if (!pdfPathPattern.test(pathname)) {
-      return json({ error: 'Invalid private PDF reference.' }, 400);
-    }
+    const pathname = pdfAttachmentRef.pathname;
 
     try {
       const privatePdf = await get(pathname, { access: 'private' });
@@ -976,97 +1092,19 @@ export default {
   }
 
 
-  if (!authUser) {
-    const guestId = typeof body?.guestId === 'string' ? body.guestId : '';
-    if (!guestId || !process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) {
-      return json({ error: 'Guest access is temporarily unavailable. Please sign in with Google.' }, 503);
-    }
-    try {
-      const usageRes = await fetchWithTimeout(`${process.env.SUPABASE_URL}/rest/v1/rpc/consume_guest_message`, {
-        method: 'POST',
-        headers: {
-          apikey: process.env.SUPABASE_SECRET_KEY,
-          Authorization: `Bearer ${process.env.SUPABASE_SECRET_KEY}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ p_guest_id: guestId })
-      }, 7000);
-      if (!usageRes.ok) {
-        console.error('[Guest limit] Counter rejected:', usageRes.status, (await usageRes.text()).slice(0, 300));
-        return json({ error: 'Guest message limit could not be checked. Please try again.' }, 503);
-      }
-      const guestCount = Number(await usageRes.json());
-      if (!Number.isFinite(guestCount) || guestCount > 5) {
-        return json({ error: 'You have used your 5 free messages. Sign in required: continue with Google to keep chatting.' }, 401);
-      }
-    } catch (error) {
-      console.error('[Guest limit] Counter failed:', error?.message || error);
-      return json({ error: 'Guest message limit could not be checked. Please try again.' }, 503);
-    }
-  }
-
-  // 🚨 BOUNCER: CHECK IF USER IS BLOCKED OR OVER LIMIT 🚨
-  if (userId && process.env.SUPABASE_URL && process.env.SUPABASE_SECRET_KEY) {
-    const sbHeaders = { apikey: process.env.SUPABASE_SECRET_KEY, Authorization: `Bearer ${process.env.SUPABASE_SECRET_KEY}` };
-
-    try {
-      // 1. Check Ban Status
-      const banRes = await fetchWithTimeout(`${process.env.SUPABASE_URL}/rest/v1/blocked_users?user_id=eq.${encodeURIComponent(userId)}`, { headers: sbHeaders }, 5000);
-      const bans = await banRes.json();
-
-      if (Array.isArray(bans) && bans.length > 0) {
-        const ban = bans[0];
-        if (ban.ban_type === 'permanent') {
-          return json({ error: `Your account is permanently banned for violating the rules/spam.` }, 403);
-        } else if (ban.ban_type === 'temporary') {
-          const expireTime = new Date(ban.expires_at).getTime();
-          if (Date.now() < expireTime) {
-            const remainingHours = Math.ceil((expireTime - Date.now()) / (1000 * 60 * 60));
-            return json({ error: `Your account is banned for ${remainingHours} hours.\nReason: ${ban.reason || 'violating rules/spam'}` }, 403);
-          }
-        }
-      }
-
-      // 2. Check Daily Limit
-      const today = new Date().toISOString().split('T')[0];
-      const limitRes = await fetchWithTimeout(`${process.env.SUPABASE_URL}/rest/v1/user_limits?user_id=eq.${encodeURIComponent(userId)}`, { headers: sbHeaders }, 5000);
-      const limits = await limitRes.json();
-
-      if (Array.isArray(limits) && limits.length > 0) {
-        let userLimit = limits[0];
-
-        if (userLimit.last_reset_date !== today) {
-          await fetchWithTimeout(`${process.env.SUPABASE_URL}/rest/v1/user_limits?user_id=eq.${encodeURIComponent(userId)}`, {
-            method: 'PATCH', headers: { ...sbHeaders, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ current_usage: 0, last_reset_date: today })
-          }, 5000);
-          userLimit.current_usage = 0;
-        }
-
-        if (userLimit.current_usage >= userLimit.daily_limit) {
-          return json({ error: `You have reached your message limit that is set by the admins for you, please be patient and wait for your limits to reset.` }, 429);
-        }
-
-        // Increment Usage
-        await fetchWithTimeout(`${process.env.SUPABASE_URL}/rest/v1/user_limits?user_id=eq.${encodeURIComponent(userId)}`, {
-          method: 'PATCH', headers: { ...sbHeaders, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ current_usage: userLimit.current_usage + 1 })
-        }, 5000);
-      }
-    } catch (e) {
-      console.log("Bouncer Check Error:", e.message);
-    }
-  }
-
-  // Save User Message
-  await saveConversationEvent(userId, conversationId, 'user', userText);
+  // Studio project tasks and code must not enter conversational memory.
+  if (!isStudioAgentRequest) await saveConversationEvent(userId, conversationId, 'user', userText);
 
   // Identity facts are provided in the app's system instruction. Let the selected model
   // answer naturally so identity replies can reflect the user's exact question and context.
   const identityReply = null;
 
   const suppliedGenerationConfig = (body?.generationConfig && typeof body.generationConfig === 'object') ? body.generationConfig : {};
-  const generationConfig = { ...suppliedGenerationConfig, temperature: typeof suppliedGenerationConfig.temperature === 'number' ? suppliedGenerationConfig.temperature : 0.7, maxOutputTokens: Math.max(Number(suppliedGenerationConfig.maxOutputTokens) || 0, 12288) };
+  const requestedTemperature = Number(suppliedGenerationConfig.temperature);
+  const requestedTokens = Number(suppliedGenerationConfig.maxOutputTokens);
+  const generationConfig = isStudioAgentRequest
+    ? {temperature:0.15, maxOutputTokens:24576, responseMimeType:'application/json', candidateCount:1}
+    : {temperature:Number.isFinite(requestedTemperature)?Math.max(0,Math.min(2,requestedTemperature)):0.7,maxOutputTokens:Math.min(24576,Math.max(Number.isFinite(requestedTokens)?Math.floor(requestedTokens):0,12288))};
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream({
@@ -1077,16 +1115,17 @@ export default {
       try {
         send({ type: 'status', status: 'Thinking...', stage: 'thinking' });
 
+        const query = isStudioAgentRequest ? '' : safeSearchQuery(userText, contents, hasPdfAttachment);
         const [memories, shouldSearchDecision] = await Promise.all([
           isStudioAgentRequest ? Promise.resolve([]) : fetchMemories(userId, userText),
-          isStudioAgentRequest ? Promise.resolve(false) : Promise.resolve(isCurrentTimeQuestion(userText) ? false : askSearchDecision(userText))
+          !query || isCurrentTimeQuestion(query) ? Promise.resolve(false) : askSearchDecision(query)
         ]);
-        const shouldSearch = !isStudioAgentRequest && !isCurrentTimeQuestion(userText) && (shouldSearchDecision || looksLikeFreshInfoQuestion(userText));
+        const shouldSearch = !!query && !isCurrentTimeQuestion(query) && !definitelyDoesNotNeedSearch(query) && (shouldSearchDecision || looksLikeFreshInfoQuestion(query));
 
         let searchResults = [];
         if (shouldSearch) {
           send({ type: 'status', status: 'Searching the web...', stage: 'searching' });
-          searchResults = await quantumSearch(userText);
+          searchResults = await quantumSearch(query);
           const srcEvt = sourcesEventForClient(searchResults);
           if (srcEvt) send({ type: 'sources', sources: srcEvt });
           send({ type: 'status', status: 'Analyzing results...', stage: 'analyzing' });
@@ -1139,27 +1178,47 @@ export default {
 
         if (!isDiagram && !hasPdfAttachment) {
           if (isStudioAgentRequest) {
-            const agentChain = GEMINI_MODEL_CHAIN[activeMode] || GEMINI_MODEL_CHAIN.fast;
+            const agentChain = GEMINI_MODEL_CHAIN.core;
+            const deadline = Date.now() + 145000;
+            let transientModel = null;
+            const runStudio = async model => {
+              const remaining = deadline - Date.now();
+              if (remaining < 1000) throw new Error('Studio timed out');
+              const key = process.env.GEMINI_API_KEY;
+              if (!key) throw new Error('Gemini unavailable');
+              const abort = new AbortController();
+              const timer = setTimeout(()=>abort.abort(),Math.min(60000,remaining));
+              try {
+                const response = await fetch(`${GEMINI_API}${model}:generateContent?key=${encodeURIComponent(key)}`, {
+                  method:'POST', headers:{'Content-Type':'application/json'},signal:abort.signal,
+                  body:JSON.stringify({contents,systemInstruction:{parts:[{text:finalInstruction}]},generationConfig})
+                });
+                if (!response.ok) { const err = new Error('Gemini unavailable');err.status=response.status;throw err; }
+                return studioPayload(await response.json());
+              } finally { clearTimeout(timer); }
+            };
             for (const model of agentChain) {
               try {
-                const agentResponse = await callGemini(model, contents, finalInstruction, generationConfig, false);
-                const agentData = await agentResponse.json();
-                const agentText = extractModelText(agentData);
-                if (typeof agentText !== 'string' || !agentText.trim()) {
-                  const detail = agentData?.promptFeedback?.blockReason || agentData?.candidates?.[0]?.finishReason || 'No text returned';
-                  throw new Error(`Gemini ${model}: ${detail}`);
-                }
-                send({ type: 'chunk', text: agentText.trim() });
-                await saveConversationEvent(userId, conversationId, 'assistant', agentText.trim());
-                send({ type: 'done' });
+                const result = await runStudio(model);
+                console.info('[Studio Agent] Gemini completion validated',{model});
+                send({type:'chunk',text:result});
+                send({type:'done'});
                 controller.close();
                 return;
-              } catch (agentError) {
-                lastError = agentError;
-                console.warn('[Studio Agent] Gemini structured completion failed; trying next Gemini model.', { model, error: agentError?.message || agentError });
+              } catch (error) {
+                if ([429,500,502,503,504].includes(error.status) || error.name === 'AbortError') transientModel = model;
+                console.warn('[Studio Agent] Gemini completion rejected',{model,status:error.status || 'invalid'});
               }
             }
-            send({ type: 'error', message: lastError?.message || 'Gemini models returned no coding-agent response.' });
+            if (transientModel && deadline-Date.now()>4000) {
+              try {
+                await new Promise(resolve=>setTimeout(resolve,1200));
+                const result = await runStudio(transientModel);
+                send({type:'chunk',text:result}); send({type:'done'}); controller.close(); return;
+              } catch {}
+            }
+            const message = 'Gemini Studio could not complete a valid implementation. Please retry shortly or split the task; no files were applied.';
+            send({type:'error',message,error:message});
             controller.close();
             return;
           }
@@ -1255,7 +1314,6 @@ export default {
           }
 
           if (accumulatedResponse.trim()) {
-            await saveConversationEvent(userId, conversationId, 'assistant', stripThoughts(accumulatedResponse));
             const continuationNote = String.fromCharCode(10, 10) + '_Note: The response was interrupted by provider limits. Ask me to continue from this point._';
             send({ type: 'chunk', text: continuationNote });
             await saveConversationEvent(userId, conversationId, 'assistant', stripThoughts(accumulatedResponse + continuationNote));
@@ -1285,6 +1343,7 @@ export default {
               const decoder = new TextDecoder();
               let buffer = '';
               let fullAiResponse = '';
+              let finishReason = '';
 
               while (true) {
                 const { done, value } = await reader.read();
@@ -1299,6 +1358,7 @@ export default {
                   if (!raw || raw === '[DONE]') continue;
                   try {
                     const parsed = JSON.parse(raw);
+                    if (parsed?.candidates?.[0]?.finishReason) finishReason = parsed.candidates[0].finishReason;
                     const text = extractModelText(parsed);
                     if (text) { attemptScrubber.push(text); fullAiResponse += text; }
                   } catch {}
@@ -1309,6 +1369,7 @@ export default {
                 if (raw && raw !== '[DONE]') {
                   try {
                     const parsed = JSON.parse(raw);
+                    if (parsed?.candidates?.[0]?.finishReason) finishReason = parsed.candidates[0].finishReason;
                     const finalText = extractModelText(parsed);
                     if (finalText) { attemptScrubber.push(finalText); fullAiResponse += finalText; }
                   } catch {}
@@ -1318,7 +1379,13 @@ export default {
               if (!fullAiResponse.trim()) {
                 throw new Error(`Gemini ${model} returned empty response`);
               }
-              attemptScrubber.flush();
+              if (finishReason !== 'STOP') {
+                if (!attemptSent) throw new Error('Incomplete Gemini response');
+                attemptScrubber.flush();
+                const note = '\n\n_Note: This response was interrupted. Ask me to continue._';
+                send({type:'chunk',text:note});
+                fullAiResponse += note;
+              } else attemptScrubber.flush();
               // 🧠 Strip <thought> blocks before saving to Supabase
               await saveConversationEvent(userId, conversationId, 'assistant', stripThoughts(fullAiResponse));
               send({ type: 'done' });
@@ -1332,11 +1399,11 @@ export default {
           }
         }
 
-        send({ type: 'error', error: lastError?.message || 'All models failed' });
+        send({ type:'error', error:'AI providers are temporarily unable to complete the request.', message:'AI providers are temporarily unable to complete the request.' });
         controller.close();
 
       } catch (error) {
-        send({ type: 'error', error: error?.message || 'Server error' });
+        send({ type:'error', error:'AI response was interrupted. Please retry.', message:'AI response was interrupted. Please retry.' });
         controller.close();
       }
     }

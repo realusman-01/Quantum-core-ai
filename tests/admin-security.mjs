@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import login from '../api/admin-login.js';
+import action from '../api/admin-action.js';
+import {hasAdminSession} from '../lib/admin-auth.js';
+process.env.ADMIN_PASSWORD='synthetic-only';
+process.env.SUPABASE_URL='https://db.qa.invalid';
+process.env.SUPABASE_SECRET_KEY='synthetic-service-secret-not-real';
+let requests=[],rpcCount=1,dbFail=false;
+global.fetch=async(url,opts)=>{
+ requests.push({url,method:opts.method,body:opts.body});
+ if(url.includes('/rpc/consume_guest_message'))return new Response(JSON.stringify(rpcCount),{status:200});
+ if(dbFail)return new Response('failure',{status:500});
+ if(opts.method==='GET')return new Response('[]',{status:200});
+ return new Response('[{"id":"synthetic"}]',{status:200});
+};
+function response(){return {statusCode:200,headers:{},setHeader(k,v){this.headers[k]=v},status(n){this.statusCode=n;return this},json(b){this.body=b;return this}}}
+const req=(body,cookie='',origin='https://qa.invalid')=>({method:'POST',headers:{host:'qa.invalid',origin,cookie,'x-vercel-forwarded-for':'192.0.2.1'},body});
+let res=response();
+await action(req({action:'get_data'}),res);assert.equal(res.statusCode,401);assert.equal(requests.length,0);
+res=response();await login(req({password:'incorrect'}),res);assert.equal(res.statusCode,401);assert(!res.headers['Set-Cookie']);
+rpcCount=11;res=response();await login(req({password:'synthetic-only'}),res);assert.equal(res.statusCode,429);
+rpcCount=1;res=response();await login(req({password:'synthetic-only'}),res);assert.equal(res.statusCode,200);const cookie=res.headers['Set-Cookie'].split(';')[0];assert(res.headers['Set-Cookie'].includes('HttpOnly'));assert(res.headers['Set-Cookie'].includes('SameSite=Strict'));assert(hasAdminSession(req({},cookie)));assert(!hasAdminSession(req({},cookie+'x')));assert(!hasAdminSession(req({},cookie),Date.now()+31*60000));
+res=response();await action(req({action:'get_data'},cookie),res);assert.equal(res.statusCode,200);assert(Array.isArray(res.body.events));assert(res.headers['Cache-Control'].includes('no-store'));
+res=response();await action(req({action:'get_data'},cookie,'https://evil.invalid'),res);assert.equal(res.statusCode,403);
+res=response();await action(req({action:'set_limit',limit:-1,userId:'synthetic'},cookie),res);assert.equal(res.statusCode,400);
+res=response();await action(req({action:'ban_permanent',userId:'x&something=1'},cookie),res);assert.equal(res.statusCode,400);
+dbFail=true;res=response();await action(req({action:'unban',userId:'synthetic'},cookie),res);assert.equal(res.statusCode,502);assert(!res.body.success);
+dbFail=false;res=response();await action(req({action:'set_limit',limit:10,userId:'synthetic'},cookie),res);assert.equal(res.statusCode,200);
+res=response();await login(req({action:'logout'},cookie),res);assert.equal(res.statusCode,200);assert(res.headers['Set-Cookie'].includes('Max-Age=0'));
+console.log('PASS: admin login limits, secure cookie, session expiry/tamper, no unauthorized DB reads, origin protection, validated actions, failed DB write is not success, logout');

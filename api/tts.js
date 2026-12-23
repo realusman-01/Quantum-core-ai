@@ -1,3 +1,4 @@
+import { endpointIdentity, consumeRateLimit, safeError } from '../lib/endpoint-security.js';
 export const config = { runtime: 'nodejs', maxDuration: 20 };
 
 const VOICES = {
@@ -22,7 +23,7 @@ function send(res, status, body, headers = {}) {
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
   if (req.method === 'OPTIONS') return send(res, 204, '');
   if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
@@ -44,6 +45,8 @@ export default async function handler(req, res) {
 
   if (!voice) return send(res, 400, { error: 'Unsupported language or voice.' });
   if (!text || text.length > 1800) return send(res, 400, { error: 'Text must contain between 1 and 1800 characters.' });
+
+  try { const identity=await endpointIdentity(req, body?.guestId); await consumeRateLimit(req,identity,'tts',identity.kind==='user'?100:15); } catch(error) {const e=safeError(error); return send(res,e.status,{error:e.message});}
 
   const escapeXml = value => value.replace(/[<>&"']/g, ch => ({
     '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;'
@@ -67,20 +70,19 @@ export default async function handler(req, res) {
     });
 
     if (!response.ok) {
-      const detail = (await response.text()).slice(0, 300);
-      console.error('Azure TTS error:', response.status, detail);
+      console.error('Azure TTS error:', response.status);
       return send(res, response.status === 429 ? 429 : 502, { error: 'Azure Speech request failed.' });
     }
 
     const audio = Buffer.from(await response.arrayBuffer());
-    if (!audio.length) return send(res, 502, { error: 'Azure Speech returned empty audio.' });
+    if (!audio.length || audio.length>6*1024*1024) return send(res, 502, { error: 'Azure Speech returned empty audio.' });
     res.statusCode = 200;
     res.setHeader('Content-Type', 'audio/mpeg');
     res.setHeader('Content-Length', String(audio.length));
     res.setHeader('Cache-Control', 'no-store');
     res.end(audio);
   } catch (error) {
-    console.error('Azure TTS request failed:', error?.message || error);
+    console.error('Azure TTS request failed:', error?.name || 'Error');
     return send(res, 502, { error: 'Azure Speech is temporarily unavailable.' });
   } finally {
     clearTimeout(timer);

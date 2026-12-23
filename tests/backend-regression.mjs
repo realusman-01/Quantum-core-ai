@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createHmac,timingSafeEqual} from 'node:crypto';
+const secSrc=(await readFile(new URL('../lib/endpoint-security.js',import.meta.url),'utf8')).replace(/^import[^\n]*\n/gm,'').replace(/export /g,'');
+const chatSrc = (await readFile(new URL('../api/chat.js',import.meta.url),'utf8'))
+ .replace(/^import[^\n]*\n/gm,'').replace(/export const config/,'const config').replace('export default {','const handler = {');
+const dreamSrc = (await readFile(new URL('../api/dream.js',import.meta.url),'utf8'))
+ .replace(/export const runtime/,'const runtime').replace(/export async function /g,'async function ');
+const env={SUPABASE_URL:'https://mock.invalid',SUPABASE_SECRET_KEY:'mock',GEMINI_API_KEY:'mock',DREAM_SECRET:'mock',TAVILY_API_KEY:'mock'};
+const j=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json'}});
+const valid={summary:'ok',operations:[{type:'write',path:'src/a.js',content:'let x=1;'}]};
+const candidate=(payload=valid,reason='STOP')=>({candidates:[{finishReason:reason,content:{parts:[{thought:true,text:'not output'},{text:JSON.stringify(payload)}]}}]});
+const body={studioAgent:true,studioTask:'make it',mode:'fast',guestId:'guest_TEST_1234567890',conversationId:'studio_qa',contents:[{role:'user',parts:[{text:'project context'}]}]};
+const req=(payload=body,auth=false,ip='192.0.2.1')=>new Request('https://mock.invalid/api/chat',{method:'POST',headers:{...(auth?{authorization:'Bearer mock'}:{}),'x-vercel-forwarded-for':ip},body:JSON.stringify(payload)});
+function mockChat(mock,verify=()=>false) {
+ const sec=Function('fetch','process','createHmac','timingSafeEqual',secSrc+'\nreturn {consumeRateLimit,safeError,validGuestId};')(mock,{env},createHmac,timingSafeEqual);
+ return Function('fetch','process','get','verifyPdfReference','consumeRateLimit','safeError','validGuestId',chatSrc+'\nreturn {handler,studioPayload,safeSearchQuery};')(mock,{env},()=>{throw Error('Blob may not be called');},verify,sec.consumeRateLimit,sec.safeError,sec.validGuestId);
+}
+let calls=[];
+let api=mockChat(async (url,opt)=>{
+ calls.push([url,opt?.method]);
+ if(url.includes('consume_guest_message'))return j(1);
+ if(url.includes('gemini-3.6'))return j({error:'provider'},503);
+ if(url.includes('gemini-3.5'))return j(candidate());
+ throw Error('Unexpected URL');
+});
+let out=await (await api.handler.fetch(req())).text();
+assert.match(out,/"type":"done"/); assert.match(out,/src\/a.js/);
+assert(!out.includes('not output')); assert(calls.every(([url])=>!url.includes('radox')&&!url.includes('conversation_events')));
+assert.equal(calls.filter(([url])=>url.includes('generativelanguage')).length,2);
+for(const payload of [{summary:'ok',operations:[{type:'write',path:'../bad',content:'x'}]},{summary:'ok',operations:[...valid.operations,...valid.operations]}, {summary:'ok',operations:[{type:'write',path:'x',content:3}]}])assert.throws(()=>api.studioPayload(candidate(payload)));
+assert.throws(()=>api.studioPayload(candidate(valid,'MAX_TOKENS')));
+assert.equal(api.safeSearchQuery('my email is x@example.com',[],false),'');
+assert.equal(api.safeSearchQuery('latest weather',[],true),'');
+assert.equal(api.safeSearchQuery('latest weather',[],false),'latest weather');
+calls=[]; api=mockChat(async url=>{calls.push(url);if(url.includes('consume_guest_message'))return j(1);return j(candidate(valid,'MAX_TOKENS'));});
+out=await (await api.handler.fetch(req())).text();assert.match(out,/"type":"error"/);assert(!out.includes('"type":"done"'));assert(!out.includes('"type":"chunk"'));
+calls=[]; api=mockChat(async url=>{calls.push(url);if(url.includes('/auth/v1/user'))return j({id:'user_test'});if(url.includes('blocked_users'))return j({error:'db fail'},500);throw Error('Unexpected');});
+let resp=await api.handler.fetch(req(body,true));assert.equal(resp.status,503);assert.equal(calls.length,2);
+calls=[];api=mockChat(async url=>{calls.push(url);return j(1);});
+resp=await api.handler.fetch(req({...body,studioAgent:false,pdfAttachment:{pathname:'quantum-pdfs/test.pdf'}}));assert.equal(resp.status,400);assert.equal(calls.length,0);
+// Shared daily IP ceiling (the RPC is stateful, fed different guest IDs).
+const counters=new Map();calls=[];
+api=mockChat(async(url,opt)=>{
+ if(url.includes('consume_guest_message')){const bucket=JSON.parse(opt.body).p_guest_id;calls.push(bucket);const n=(counters.get(bucket)||0)+1;counters.set(bucket,n);return j(n);}
+ if(url.includes('generativelanguage'))return j(candidate());
+ throw Error('Unexpected URL');
+});
+for(let n=0;n<25;n++){resp=await api.handler.fetch(req({...body,guestId:'guest_TEST_1234567890_'+n}));assert.equal(resp.status,200);await resp.text();}
+resp=await api.handler.fetch(req({...body,guestId:'guest_TEST_1234567890_25'}));assert.equal(resp.status,429);assert(!counters.has('guest_TEST_1234567890_25'));
+assert.equal([...counters.keys()].filter(k=>k.startsWith('aux_chat_')).length,1);
+assert(!calls.some(k=>k.includes('192.0.2.1')));
+resp=await api.handler.fetch(req({...body,guestId:'guest_TEST_1234567890_25'},false,'192.0.2.2'));assert.equal(resp.status,200);await resp.text();
+assert.equal([...counters.keys()].filter(k=>k.startsWith('aux_chat_')).length,2);
+for(let n=0;n<4;n++){resp=await api.handler.fetch(req({...body,guestId:'guest_TEST_1234567890_25'},false,'192.0.2.2'));assert.equal(resp.status,200);await resp.text();}
+resp=await api.handler.fetch(req({...body,guestId:'guest_TEST_1234567890_25'},false,'192.0.2.2'));assert.equal(resp.status,401);
+api=mockChat(async()=>j({error:'db fail'},503));resp=await api.handler.fetch(req());assert.equal(resp.status,503);
+console.log('Guest quota tests PASS (IP ceiling shared across guest IDs, isolated IP, per-ID limit and fail closed)');
+console.log('Chat tests PASS (Gemini-only core fallback, strict validation, no Studio memory, private search filtering, fail-closed quota, PDF ref precheck)');
+let dreamCalls=[];
+const dream=Function('fetch','process',dreamSrc+'\nreturn {GET};')(async(url,opt)=>{
+ dreamCalls.push([url,opt?.method]);
+ if(url.includes('rpc/seed_dream_jobs'))return j(1);
+ if(url.includes('status=eq.pending')&&opt?.method==='PATCH')return j([{id:'job'}]);
+ if(url.includes('status=eq.pending'))return j([{id:'job',user_id:'u'}]);
+ if(url.includes('conversation_events')&&url.includes('limit=30'))return j([{id:'event',role:'user',content:'test',created_at:'2026-12-23'}]);
+ if(url.includes('conversation_events')&&url.includes('limit=1'))return j([{id:'remaining'}]);
+ if(url.includes('memories'))return j([]);
+ if(url.includes('generativelanguage'))return j(candidate({operations:[]}));
+ if(url.includes('rpc/enqueue_dream_job')||opt?.method==='PATCH')return j({});
+ throw Error('Unexpected mock URL');
+},{env});
+resp=await dream.GET(new Request('https://mock.invalid/api/dream',{headers:{authorization:'Bearer mock'}}));
+assert.equal(resp.status,200);assert.equal((await resp.json()).status,'completed');
+assert(dreamCalls.some(([u])=>u.includes('rpc/seed_dream_jobs')));assert(dreamCalls.some(([u])=>u.includes('rpc/enqueue_dream_job')));
+assert(dreamCalls.some(([u])=>u.includes('conversation_events?id=in.')));
+console.log('Dream tests PASS (recovery sweep, atomic claim, mark processed, requeue remaining)');

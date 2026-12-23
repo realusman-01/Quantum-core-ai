@@ -103,10 +103,11 @@ async function gemini(prompt) {
 
       const text =
         data?.candidates?.[0]?.content?.parts
+          ?.filter(p=>p && !p.thought)
           ?.map((p) => p.text || "")
           .join("") || "";
 
-      if (!text) {
+      if (!text || data?.candidates?.[0]?.finishReason !== "STOP") {
         lastError = new Error("Gemini returned an empty response.");
         continue;
       }
@@ -138,26 +139,9 @@ function cleanText(value, maxLength = 1000) {
 }
 
 function parseGeminiJSON(text) {
-  let cleaned = text.trim();
-
-  cleaned = cleaned
-    .replace(/^```json\s*/i, "")
-    .replace(/^```\s*/i, "")
-    .replace(/\s*```$/i, "")
-    .trim();
-
-  try {
-    return JSON.parse(cleaned);
-  } catch {
-    const start = cleaned.indexOf("{");
-    const end = cleaned.lastIndexOf("}");
-
-    if (start !== -1 && end !== -1 && end > start) {
-      return JSON.parse(cleaned.slice(start, end + 1));
-    }
-
-    throw new Error("Gemini returned invalid JSON.");
-  }
+  const parsed = JSON.parse(String(text).trim());
+  if (!parsed || !Array.isArray(parsed.operations) || parsed.operations.length > 8) throw new Error("Invalid memory operations");
+  return parsed;
 }
 
 function verifyEnvironment() {
@@ -174,7 +158,7 @@ function verifyEnvironment() {
   return missing;
 }
 
-async function dreamHandler(req) {
+async function processOneDreamJob(req) {
   try {
     const missing = verifyEnvironment();
 
@@ -221,6 +205,11 @@ async function dreamHandler(req) {
     // Find one pending Dream Job
     // -----------------------------------------
 
+    const staleBefore = new Date(Date.now()-15*60*1000).toISOString();
+    await supabase(`dream_jobs?status=eq.processing&started_at=lt.${encodeURIComponent(staleBefore)}`,{
+      method:"PATCH",body:JSON.stringify({status:"failed",completed_at:new Date().toISOString(),error:"Worker lease expired."})
+    });
+    await supabase("rpc/seed_dream_jobs",{method:"POST",body:JSON.stringify({p_limit:25})});
     const jobs = await supabase(
       "dream_jobs?status=eq.pending&order=created_at.asc&limit=1&select=*"
     );
@@ -257,7 +246,7 @@ async function dreamHandler(req) {
       const events = await supabase(
         `conversation_events?user_id=eq.${encodeURIComponent(
           job.user_id
-        )}&processed_at=is.null&order=created_at.asc&limit=30&select=id,user_id,conversation_id,role,content,created_at`
+        )}&processed_at=is.null&or=(conversation_id.is.null,conversation_id.not.like.studio%5C_%25)&order=created_at.asc&limit=30&select=id,user_id,conversation_id,role,content,created_at`
       );
 
       if (!events || events.length === 0) {
@@ -477,8 +466,9 @@ Maximum 8 operations.
       // Apply Dreaming decisions
       // -----------------------------------------
 
+      const appliedKeys = new Set();
       for (const operation of operations) {
-        const action = String(operation.action || "")
+        const action = String(operation?.action || "")
           .trim()
           .toUpperCase();
 
@@ -492,10 +482,11 @@ Maximum 8 operations.
 
         const memoryKey = cleanText(operation.memory_key, 120);
 
-        if (!memoryKey) {
+        if (!memoryKey || appliedKeys.has(memoryKey)) {
           continue;
         }
 
+        appliedKeys.add(memoryKey);
         // INVALIDATE
         if (action === "INVALIDATE") {
           const existing = existingMemories?.find(
@@ -551,10 +542,10 @@ Maximum 8 operations.
           updated++;
         } else {
           // ADD
-          await supabase("memories", {
+          await supabase("memories?on_conflict=user_id,memory_key", {
             method: "POST",
             headers: {
-              Prefer: "return=minimal",
+              Prefer: "resolution=merge-duplicates,return=minimal",
             },
             body: JSON.stringify({
               user_id: job.user_id,
@@ -602,6 +593,11 @@ Maximum 8 operations.
         }),
       });
 
+      const remaining = await supabase(`conversation_events?user_id=eq.${encodeURIComponent(job.user_id)}&processed_at=is.null&or=(conversation_id.is.null,conversation_id.not.like.studio%5C_%25)&select=id&limit=1`);
+      if (Array.isArray(remaining) && remaining.length) {
+        await supabase("rpc/enqueue_dream_job",{method:"POST",body:JSON.stringify({p_user_id:job.user_id})});
+      }
+
       return json({
         ok: true,
         status: "completed",
@@ -619,11 +615,12 @@ Maximum 8 operations.
         1000
       );
 
-      await supabase(`dream_jobs?id=eq.${job.id}`, {
+      await supabase(`dream_jobs?id=eq.${job.id}&status=eq.processing`, {
         method: "PATCH",
         body: JSON.stringify({
           status: "failed",
-          error: errorMessage,
+          completed_at: new Date().toISOString(),
+          error: "Memory processing failed; queued events will be retried.",
         }),
       });
 
@@ -633,11 +630,35 @@ Maximum 8 operations.
     return json(
       {
         ok: false,
-        error: error?.message || "Dreaming engine failed.",
+        error: "Dreaming engine failed. Please retry later.",
       },
       500
     );
   }
+}
+
+// Process several bounded batches when a cron invocation has time left.
+// Each batch claims a job atomically. A failed/busy attempt stops the loop.
+async function dreamHandler(req) {
+  const started = Date.now();
+  const totals = {events_processed:0,operations:0,memories_added:0,memories_updated:0,memories_invalidated:0};
+  let processedJobs = 0;
+  for (let i=0; i<3; i++) {
+    const response = await processOneDreamJob(req);
+    if (!response.ok) {
+      if (!processedJobs) return response;
+      return json({ok:false,status:"partial",jobs_processed:processedJobs,dream:totals,error:"Some queued batches remain for retry."},response.status);
+    }
+    const result = await response.json();
+    if (result.status !== "completed") {
+      if (!processedJobs) return json(result);
+      break;
+    }
+    processedJobs++;
+    if (result.dream) for (const key of Object.keys(totals)) totals[key] += Number(result.dream[key]) || 0;
+    if (Date.now()-started >= 45000) break;
+  }
+  return json({ok:true,status:"completed",jobs_processed:processedJobs,dream:totals});
 }
 
 // -----------------------------------------

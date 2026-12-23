@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#2563eb">
 <title>Quantum Core AI</title>
 <script src="/error-handler.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@18.4.4/lib/marked.umd.js"></script>
 <!-- PDF.js loads only when a PDF is selected. -->
 <script>function configurePdfWorker(){if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";}</script>
 <!-- Mermaid loads only when a diagram is present. -->
@@ -854,6 +854,10 @@ html[data-theme="light"] .danger{background:transparent!important;color:#d43d54!
 #qc-speech-float .qc-speech-label{font-size:11px;font-weight:650;letter-spacing:.2px;white-space:nowrap;pointer-events:none}
 @keyframes qcSpeechIn{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){#qc-speech-float.show{animation:none}}
+
+/* Accessibility and mobile touch targets; preserve the existing dark-first theme. */
+button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+@media(max-width:640px){.tools-left{flex-wrap:wrap!important;gap:6px!important;}.tool-btn,.live-btn{min-height:40px!important;height:40px!important}.tool-btn{min-width:40px!important;width:40px!important}#action-btn{min-width:44px!important;min-height:44px!important}.msg-wrap .action-btn{min-width:36px;min-height:36px}.code-btn{min-height:36px}}
 </style>
 </head>
 
@@ -950,7 +954,7 @@ html[data-theme="light"] .danger{background:transparent!important;color:#d43d54!
 <button class="save-prompt" onclick="saveCustomPrompt()"><i class="fa-solid fa-check"></i> <span data-i18n="save_prompt">Save Prompt</span></button>
 </div>
 <div class="settings-section-title">Voice & Accessibility</div>
-<div class="setting-group"><label class="setting-label" data-i18n="voice">Voice & Engine</label><div class="segment" style="margin-bottom:8px;"><button id="voice-male" class="active" onclick="setVoiceGender('male')" data-i18n="male">Male</button><button id="voice-female" onclick="setVoiceGender('female')" data-i18n="female">Female</button></div><label class="setting-label" for="tts-language-select" style="margin:10px 0 6px;">Speech language</label><select id="tts-language-select" onchange="setTtsLanguage(this.value)" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;"><option value="auto">Auto detect</option><option value="ur">Urdu</option><option value="en">English</option><option value="hi">Hindi</option><option value="ar">Arabic</option><option value="ja">Japanese</option></select><div style="font-size:11px;color:var(--muted);margin-top:7px;">Azure Neural voice when configured. Browser voice is used as automatic fallback.</div></div>
+<div class="setting-group"><label class="setting-label" data-i18n="voice">Voice & Engine</label><div class="segment" style="margin-bottom:8px;"><button id="voice-male" class="active" onclick="setVoiceGender('male')" data-i18n="male">Male</button><button id="voice-female" onclick="setVoiceGender('female')" data-i18n="female">Female</button></div><label class="setting-label" for="tts-language-select" style="margin:10px 0 6px;">Speech language</label><select id="tts-language-select" onchange="setTtsLanguage(this.value)" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;"><option value="auto">Auto detect</option><option value="ur">Urdu</option><option value="en">English</option><option value="hi">Hindi</option><option value="ar">Arabic</option><option value="ja">Japanese</option></select><div style="font-size:11px;color:var(--muted);margin-top:7px;">Uses voices installed on your device.</div></div>
 <div class="settings-section-title">Data & Privacy</div>
 <div class="setting-row"><span data-i18n="auto_scroll">Auto-Scroll</span><label class="switch"><input type="checkbox" id="auto-scroll-toggle" checked onchange="setAutoScroll(this.checked)"><span class="slider"></span></label></div>
 <div class="setting-group"><label class="setting-label" data-i18n="stats">Chat Statistics</label><div class="info-box"><span data-i18n="messages">Messages:</span> <strong id="message-count">0</strong><br><span data-i18n="characters">Characters:</span> <strong id="character-count">0</strong></div></div>
@@ -1372,7 +1376,10 @@ async function migrateFromLocalStorage(){
   localStorage.setItem("qc_migrated_to_idb","1");
 }
 
-async function flushDB(){
+let backupRestoreInProgress=false, dbFlushQueue=Promise.resolve();
+function flushDB(){const run=dbFlushQueue.then(flushDBNow);dbFlushQueue=run.catch(()=>{});return run;}
+async function flushDBNow(){
+  if(backupRestoreInProgress)return;
   if(!db)return;
   try{
     const currentIds=new Set(Object.keys(chatHistories));
@@ -1560,7 +1567,7 @@ function applyTheme(theme,save){
   document.getElementById("light-theme").classList.toggle("active",theme==="light");
   document.getElementById("auto-theme").classList.toggle("active",theme==="auto");
   if(save)safeSet("qc_theme",theme);
-  if(window.mermaid) try{ mermaid.initialize({startOnLoad:false,theme:actual==="dark"?"dark":"default",securityLevel:"loose"}); }catch(e){}
+  if(window.mermaid) try{ mermaid.initialize({startOnLoad:false,theme:actual==="dark"?"dark":"default",securityLevel:"strict"}); }catch(e){}
 }
 function setTheme(theme){applyTheme(theme,true);showToast("Theme: "+theme);}
 function setupSystemThemeWatcher(){window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",function(){if(currentTheme==="auto")applyTheme("auto",false);});}
@@ -1876,7 +1883,7 @@ function closeRenameModal(){document.getElementById("rename-modal").classList.re
 function confirmRename(){if(!renameTargetId)return;const v=document.getElementById("rename-input").value.trim();if(!v){showToast("Enter name");return;}if(chatHistories[renameTargetId])chatHistories[renameTargetId].title=v.slice(0,80);scheduleSave();renderChatList();closeRenameModal();showToast("Renamed");}
 function pinChat(e,id){e.stopPropagation();if(!chatHistories[id])return;chatHistories[id].pinned=!chatHistories[id].pinned;scheduleSave();renderChatList();showToast(chatHistories[id].pinned?"Pinned":"Unpinned");}
 function deleteSingleChat(e,id){
-  e.stopPropagation();
+  e.stopPropagation();if(backupRestoreInProgress)return;
   if(!chatHistories[id])return;
   const title = chatHistories[id].title || "this conversation";
   customConfirm("Delete Chat", 'Are you sure you want to delete "' + title + '"? This cannot be undone.', "Delete", function(){
@@ -1899,7 +1906,7 @@ function renderCurrentChat(){
     return;
   }
   const frag = document.createDocumentFragment();
-  chat.messages.forEach(function(message,index){const el=createMessageElement(message.role,message.content,message.image,index);frag.appendChild(el.wrapper);});
+  chat.messages.forEach(function(message,index){const el=createMessageElement(message.role,message.content,message.image,index);if(message.role==="bot"&&Array.isArray(message.sources)&&message.sources.length)appendSourcesButton(el.message,message.sources);if(message.feedback==="like")el.actions.querySelector('[title="Good response"]')?.classList.add("liked");if(message.feedback==="dislike")el.actions.querySelector('[title="Bad response"]')?.classList.add("disliked");frag.appendChild(el.wrapper);});
   chatBox.appendChild(frag);
   if(window.renderMathInElement){try{renderMathInElement(chatBox,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});}catch(e){}}
   if(!window.renderMathInElement&&/\$\$?|\\\\\(|\\\\\[/.test(chatBox.textContent||""))ensureMathRenderer().then(function(){try{renderMathInElement(chatBox,{delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}],throwOnError:false});}catch(e){}}).catch(function(e){console.warn(e);});
@@ -1959,17 +1966,15 @@ function handleFeedback(msgIndex,type,btn){
     if(b.title==="Good response"||b.title==="Bad response"){b.classList.remove("liked","disliked");}
   });
   if(m.feedback==="like"){btn.classList.add("liked");showToast("👍 Thanks for the feedback!");}
-  else if(m.feedback==="dislike"){btn.classList.add("disliked");showToast("👎 Noted. AI will try to improve.");}
+  else if(m.feedback==="dislike"){btn.classList.add("disliked");showToast("👎 Noted. Feedback saved on this device.");}
 }
 
 function createImageHtml(url,messageIndex){
+  url=safeImageURL(url);if(!url)return "<span>Invalid image URL</span>";
   const safeUrl=escapeHTML(url);
   const isDataUri=url.startsWith("data:");
-  const srcAttr=isDataUri?url:safeUrl;
-  const urlEsc=isDataUri?"":url.replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/"/g,"&quot;");
-  let buttons="";
-  if(isDataUri){buttons='<button class="action-btn" onclick="openImagePreviewFromEl(this.closest(\'.gen-image-wrapper\').querySelector(\'img\'))" title="Preview"><i class="fa-solid fa-expand"></i></button>'+'<button class="action-btn" onclick="downloadImageFromEl(this)" title="Download"><i class="fa-solid fa-download"></i></button>'+'<button class="action-btn" onclick="retryImageAt('+messageIndex+')" title="Retry"><i class="fa-solid fa-rotate"></i></button>';}
-  else{buttons='<button class="action-btn" onclick="openImagePreview(\''+urlEsc+'\')" title="Preview"><i class="fa-solid fa-expand"></i></button>'+'<button class="action-btn" onclick="downloadImage(\''+urlEsc+'\')" title="Download"><i class="fa-solid fa-download"></i></button>'+'<button class="action-btn" onclick="retryImageAt('+messageIndex+')" title="Retry"><i class="fa-solid fa-rotate"></i></button>';}
+  const srcAttr=safeUrl;
+  const buttons='<button class="action-btn" onclick="openImagePreviewFromEl(this.closest(\'.gen-image-wrapper\').querySelector(\'img\'))" title="Preview"><i class="fa-solid fa-expand"></i></button><button class="action-btn" onclick="downloadImageFromEl(this)" title="Download"><i class="fa-solid fa-download"></i></button><button class="action-btn" onclick="retryImageAt('+Number(messageIndex)+')" title="Retry"><i class="fa-solid fa-rotate"></i></button>';
   return '<div class="gen-image-wrapper">'+'<img src="'+srcAttr+'" alt="Image" loading="lazy" onclick="openImagePreviewFromEl(this)" onerror="this.style.opacity=0.3;this.alt=\'Image failed to load\';this.onclick=null;">'+'<div class="gen-image-actions">'+buttons+'</div>'+'</div>';
 }
 function openImagePreviewFromEl(imgEl){if(!imgEl)return;const src=imgEl.getAttribute("src");if(!src)return;openImagePreview(src);}
@@ -1993,27 +1998,11 @@ function compressImage(dataUri,maxSize,quality){
 }
 
 function isMeaningfulImagePrompt(prompt){
-  if(!prompt)return false;
-  const p=String(prompt).trim();
-  if(p.length<3)return false;
-  const words=p.split(/\s+/).filter(function(w){return w.length>0;});
-  if(words.length<2)return false;
-  const hasVowels=/[aeiouAEIOU]/.test(p);
-  const letterRatio=(p.match(/[a-zA-Z\u0600-\u06FF\u0900-\u097F\u4E00-\u9FFF]/g)||[]).length/p.length;
-  if(!hasVowels && letterRatio>0.7)return false;
-  const wordLike=words.filter(function(w){
-    const letters=(w.match(/[a-zA-Z]/g)||[]).length;
-    const hasVowel=/[aeiouAEIOU]/.test(w);
-    const isCommonWord=/^(a|an|the|of|in|on|at|with|and|or|for|to|from|by|image|photo|picture|show|generate|create|draw|make|render|sunset|sunrise|mountain|ocean|cat|dog|city|forest|night|day|girl|boy|man|woman)$/i.test(w);
-    return isCommonWord || (letters>=3 && hasVowel);
-  });
-  if(wordLike.length < 1 && words.length >= 2) return false;
-  const randomLike=/^[a-z0-9]{8,}$/i.test(p.replace(/\s+/g,""));
-  if(randomLike) return false;
-  return true;
+  const value=String(prompt||"").trim();
+  return value.length>=2&&value.length<=4000&&/[\p{L}\p{N}]/u.test(value);
 }
 
-async function generateImageFromChat(prompt,botElement){
+async function generateImageFromChat(prompt,botElement,originId=currentChatId,originChat=chatHistories[originId],signal){
   if(!quantumAuthSession){openQuantumAuth("Sign in with Google to generate images.");botElement.textContent="Please sign in with Google before generating images.";return;}
   if(!isMeaningfulImagePrompt(prompt)){
     botElement.innerHTML='<div style="padding:14px 16px;background:var(--hover);border-left:4px solid var(--danger);border-radius:0 12px 12px 0;"><strong style="color:var(--danger);display:block;margin-bottom:6px;">⚠️ I couldn\'t understand your request</strong><span style="color:var(--muted);font-size:13px;">Please provide a proper or meaningful prompt.</span></div>';
@@ -2021,13 +2010,14 @@ async function generateImageFromChat(prompt,botElement){
   }
   botElement.innerHTML='<div class="image-generating-placeholder"><div class="spinner"></div><div class="image-generating-text">🎨 Generating image...</div></div>';
   try{
-    const res=await fetch("/api/image",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},await getQuantumAuthHeaders()),body:JSON.stringify({prompt:prompt})});
+    const res=await fetch("/api/image",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},await getQuantumAuthHeaders()),body:JSON.stringify({prompt:prompt}),signal:signal});
     if(!res.ok){let errText="Image API failed ("+res.status+")";try{const errData=await res.json();errText=errData.error||errData.details||errText;}catch(e){}throw new Error(errText);}
     const data=await res.json();
     if(!data.imageUrl)throw new Error(data.error||"No image in response");
     botElement.innerHTML='<div class="image-generating-placeholder"><div class="spinner"></div><div class="image-generating-text">🗜️ Optimizing image...</div></div>';
     const compressedUri=await compressImage(data.imageUrl,512,0.75);
-    const chat=getCurrentChat();
+    if(signal?.aborted||chatHistories[originId]!==originChat)return;
+    const chat=originChat;
     let botIndex=-1;
     if(chat){
       botIndex=chat.messages.length-1;
@@ -2040,6 +2030,7 @@ async function generateImageFromChat(prompt,botElement){
 }
 
 function retryImageAt(messageIndex){
+  if(isGenerating||backupRestoreInProgress){showToast("Please wait for the current request.");return;}
   const chat=getCurrentChat();if(!chat)return;
   let userIdx=messageIndex-1;
   while(userIdx>=0&&chat.messages[userIdx].role!=="user")userIdx--;
@@ -2054,23 +2045,25 @@ function retryImageAt(messageIndex){
 }
 
 async function regenerateImage(prompt){
+  if(isGenerating||backupRestoreInProgress){showToast("Please wait for the current request.");return;}
   if(!quantumAuthSession){openQuantumAuth("Sign in with Google to generate images.");showToast("Sign in to generate images");return;}
-  const chat=getCurrentChat();if(!chat)return;
+  const originId=currentChatId;const chat=getCurrentChat();if(!chat)return;
   const bot=createMessageElement("bot","Thinking...",null,-1);
-  streamFollowEnabled=true;chatBox.appendChild(bot.wrapper);chatBox.scrollTop=chatBox.scrollHeight;setGenerating(true);
+  streamFollowEnabled=true;chatBox.appendChild(bot.wrapper);chatBox.scrollTop=chatBox.scrollHeight;setGenerating(true);abortController=new AbortController();const signal=abortController.signal;
   try{
     if(!isMeaningfulImagePrompt(prompt)){bot.message.innerHTML='<div style="padding:14px 16px;background:var(--hover);border-left:4px solid var(--danger);border-radius:0 12px 12px 0;"><strong style="color:var(--danger);">⚠️ Please provide a meaningful prompt.</strong></div>';return;}
-    const res=await fetch("/api/image",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},await getQuantumAuthHeaders()),body:JSON.stringify({prompt:prompt})});
+    const res=await fetch("/api/image",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},await getQuantumAuthHeaders()),body:JSON.stringify({prompt:prompt}),signal});
     if(!res.ok)throw new Error("Image API failed ("+res.status+")");
     const data=await res.json();
     if(!data.imageUrl)throw new Error(data.error||"No image");
     const compressedUri=await compressImage(data.imageUrl,512,0.75);
+    if(signal.aborted||chatHistories[originId]!==chat)return;
     const botIndex=chat.messages.length;
     bot.message.innerHTML=createImageHtml(compressedUri,botIndex);
     chat.messages.push({role:"bot",content:"[IMAGE_DATA]"+compressedUri,image:null});
     scheduleSave();renderChatList();
   }catch(err){bot.message.innerHTML='<span style="color:var(--danger)">Image generation failed. '+escapeHTML(err.message)+'</span>';}
-  finally{setGenerating(false);}
+  finally{setGenerating(false);abortController=null;if(currentChatId===originId&&!bot.wrapper.isConnected)renderCurrentChat();}
 }
 
 async function downloadImage(url){
@@ -2198,7 +2191,7 @@ function initMermaid(){
       mermaid.initialize({
         startOnLoad:false,
         theme:isDark?"dark":"default",
-        securityLevel:"loose",
+        securityLevel:"strict",
         fontFamily:"Inter, Segoe UI, sans-serif",
         flowchart:{curve:"basis",htmlLabels:true},
         sequence:{useMaxWidth:true},
@@ -2329,53 +2322,20 @@ function copyMermaidCode(btn){
 
 /* ============ MARKDOWN & THINKING ============ */
 function formatAIText(text) {
-  // Normalize a raw Mermaid response so it is rendered as a diagram, not plain text.
-  const rawMermaid = /^(flowchart|graph)\s+(TD|TB|BT|RL|LR)\b/i;
-  if (rawMermaid.test(String(text || "").trim()) && !/```/.test(text)) {
-    text = "```mermaid" + String.fromCharCode(10) + String(text).trim() + String.fromCharCode(10) + "```";
-  }
-  text = text.replace(/```([a-z]+)\s+([\s\S]*?)\s*```/gi, function(match, lang, code) {
-    let formattedCode = code.trim();
-    if (lang.toLowerCase() === 'python' && !formattedCode.includes('\n')) {
-      formattedCode = formattedCode
-        .replace(/\bdef\s/g, '\ndef ').replace(/\bimport\s/g, '\nimport ').replace(/\bfrom\s/g, '\nfrom ')
-        .replace(/\bprint\s*\(/g, '\nprint(').replace(/\btry:/g, '\ntry:').replace(/\bexcept\s/g, '\nexcept ')
-        .replace(/\bif\s/g, '\nif ').replace(/\belif\s/g, '\nelif ').replace(/\belse:/g, '\nelse:')
-        .replace(/\bwhile\s/g, '\nwhile ').replace(/\bfor\s/g, '\nfor ').replace(/\breturn\s/g, '\nreturn ')
-        .replace(/#\s/g, '\n# ').replace(/\binput\s*\(/g, '\ninput(').replace(/\bfloat\s*\(/g, '\nfloat(')
-        .trim();
-    } else if (lang.toLowerCase() === 'mermaid') {
-      formattedCode = formattedCode.trim();
-    }
-    return '\n```' + lang + '\n' + formattedCode + '\n```\n';
-  });
-
-  text = text.replace(/(?:^|\s)(python|mermaid)\s+((?:def|import|from|class|print|#|flowchart|graph|sequenceDiagram|mindmap|classDiagram|stateDiagram|erDiagram)[\s\S]*?)(?=(?:\n\n|###|This program|What kind|Let me know|Would you|Feel free|Do you|I hope|Here is|How it works|You can|You need|To run|Just copy|$))/gis, function(match, lang, code) {
-    let formattedCode = code.trim();
-    if (lang.toLowerCase() === 'python') {
-      formattedCode = formattedCode
-        .replace(/\bdef\s/g, '\ndef ').replace(/\bimport\s/g, '\nimport ').replace(/\bfrom\s/g, '\nfrom ')
-        .replace(/\bprint\s*\(/g, '\nprint(').replace(/\btry:/g, '\ntry:').replace(/\bexcept\s/g, '\nexcept ')
-        .replace(/\bif\s/g, '\nif ').replace(/\belif\s/g, '\nelif ').replace(/\belse:/g, '\nelse:')
-        .replace(/\bwhile\s/g, '\nwhile ').replace(/\bfor\s/g, '\nfor ').replace(/\breturn\s/g, '\nreturn ')
-        .replace(/#\s/g, '\n# ').replace(/\binput\s*\(/g, '\ninput(').replace(/\bfloat\s*\(/g, '\nfloat(')
-        .replace(/\n\s+/g, '\n')
-        .trim();
-    } else if (lang.toLowerCase() === 'mermaid') {
-      formattedCode = formattedCode.trim();
-    }
-    return '\n```' + lang + '\n' + formattedCode + '\n```\n';
-  });
-
-  return text;
+  // Only identify a raw standalone Mermaid response; never rewrite fenced program text.
+  const value=String(text||"");
+  if(/^(flowchart|graph)\s+(TD|TB|BT|RL|LR)\b/i.test(value.trim())&&!value.includes("```"))return "```mermaid\n"+value.trim()+"\n```";
+  return value;
 }
 
+function safeWebURL(value){if(typeof value!=="string"||!value.trim())return null;try{const u=new URL(String(value),location.origin);return /^(https?:)$/.test(u.protocol)?u.href:null;}catch(e){return null;}}
+function safeImageURL(value){const v=String(value||"");if(/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(v))return v;return safeWebURL(v);}
 // 🧠 DEEPSEEK STYLE THINKING PARSER
 function renderMarkdown(text) {
   if (!window.marked) return escapeHTML(text);
 
   // Normalize escaped Markdown fence characters returned by some model streams.
-  text = String(text || "").replace(/\\`/g, "`");
+  text = String(text || "");
   text = formatAIText(text);
   
   // Extract <thought> block if present
@@ -2403,41 +2363,14 @@ function renderMarkdown(text) {
   }
 
   const renderer=new marked.Renderer();
-  renderer.link=function(obj){const href=obj.href,text=obj.text,title=obj.title;const safeText=text||href;const tAttr=title?' title="'+escapeHTML(title)+'"':'';return '<a href="'+escapeHTML(href)+'"'+tAttr+' rel="noopener noreferrer">'+safeText+'</a>';};
+  renderer.html=function(obj){return escapeHTML(typeof obj==="string"?obj:obj.text||obj.raw||"");};
+  renderer.link=function(obj){const href=safeWebURL(obj.href),safeText=escapeHTML(obj.text||obj.href||"");return href?'<a href="'+escapeHTML(href)+'" rel="noopener noreferrer" target="_blank">'+safeText+'</a>':safeText;};
+  renderer.image=function(obj){const src=safeImageURL(obj.href);return src?'<img src="'+escapeHTML(src)+'" alt="'+escapeHTML(obj.text||"")+'" loading="lazy">':escapeHTML(obj.text||"");};
   renderer.code = function(obj) {
     let rawText = obj.text;
     const language = (obj.lang || "code").toLowerCase().replace(/[^a-z0-9+#-]/g, "");
     
-    if (language !== "mermaid" && !rawText.includes("flowchart") && !rawText.includes("sequenceDiagram")) {
-      
-      rawText = rawText.replace(/(["'`])([^"'`]*?)\1/g, function(match) {
-        return match.replace(/\n\s*/g, ' ');
-      });
-      
-      if (["javascript", "js", "c", "cpp", "c++", "java", "php", "csharp", "cs", "css"].includes(language)) {
-        rawText = rawText.replace(/([{};])/g, '$1\n');
-        rawText = rawText.replace(/([^ \n])\s+(function|class|const|let|var|if|for|while|switch|import|export|return|public|private)\s+/g, '$1\n$2 ');
-      }
-      
-      if (language === "sql") {
-        rawText = rawText.replace(/\s+(SELECT|FROM|WHERE|INSERT INTO|UPDATE|DELETE FROM|CREATE TABLE|ALTER TABLE|GROUP BY|ORDER BY|JOIN|LEFT JOIN|RIGHT JOIN)\s+/gi, '\n$1 ');
-      }
-      
-      if (language === "python" || rawText.includes("def ") || rawText.includes("import ")) {
-        rawText = rawText.replace(/=\s*\n\s*/g, '= ');
-        rawText = rawText.replace(/\(\s*\n\s*/g, '(');
-        rawText = rawText.replace(/,\s*\n\s*/g, ', ');
-        rawText = rawText.replace(/(?:^|\s)(def\s+|class\s+|import\s+|from\s+|if\s+|elif\s+|else\s*:|for\s+|while\s+|try\s*:|except\s*:|finally\s*:)/g, '\n$1');
-        rawText = rawText.replace(/:\s*(?!\n)/g, ':\n    ');
-      }
-      
-      if (language === "html" || language === "xml") {
-        rawText = rawText.replace(/(<[^>]+>)/g, '\n$1\n');
-      }
-      
-      rawText = rawText.replace(/\n{3,}/g, '\n\n').trim();
-    }
-    
+    // Keep the exact text provided by marked; Copy and Run use this same source.
     const mermaidKeywords = /^\s*(graph|flowchart|sequenceDiagram|mindmap|classDiagram|stateDiagram|stateDiagram-v2|erDiagram|gantt|pie|journey|gitGraph|quadrantChart|timeline|sankey-beta|xychart-beta|block-beta|packet-beta|architecture-beta)\b/i;
     const looksLikeMermaid = mermaidKeywords.test(rawText.trim());
     
@@ -2453,9 +2386,9 @@ function renderMarkdown(text) {
       else highlighted = escapeHTML(rawText);
     } catch (e) { highlighted = escapeHTML(rawText); }
     
-    const encoded = encodeURIComponent(rawText);
+    const encoded = escapeHTML(encodeURIComponent(rawText));
     let runBtn = "";
-    if (language === "python" || rawText.includes("def ")) {
+    if (language === "python" || language === "py") {
       runBtn = '<button class="code-btn" data-code="' + encoded + '" onclick="runPythonCode(this)"><i class="fa-solid fa-play"></i> Run</button>';
     }
     
@@ -2546,28 +2479,31 @@ async function runMonacoCode(){
 function openImageGenModal(){document.getElementById("image-gen-modal").classList.add("active");document.getElementById("image-prompt-input").value="";}
 function closeImageGenModal(){document.getElementById("image-gen-modal").classList.remove("active");}
 async function generateImage(){
+  if(!quantumAuthSession){closeImageGenModal();openQuantumAuth("Sign in with Google to generate images.");return;}
+  if(isGenerating||backupRestoreInProgress){showToast("Please wait for the current request.");return;}
   const prompt=document.getElementById("image-prompt-input").value.trim();
   if(!prompt){showToast("Enter a description");return;}
   if(!isMeaningfulImagePrompt(prompt)){showToast("⚠️ Please enter a meaningful prompt");return;}
   closeImageGenModal();
-  const chat=ensureCurrentChat();
+  const originId=currentChatId;const chat=ensureCurrentChat();
   chat.messages.push({role:"user",content:"🎨 Generate image: "+prompt,image:null});
   renderCurrentChat();
   const bot=createMessageElement("bot","Thinking...",null,-1);
-  streamFollowEnabled=true;chatBox.appendChild(bot.wrapper);chatBox.scrollTop=chatBox.scrollHeight;setGenerating(true);
+  streamFollowEnabled=true;chatBox.appendChild(bot.wrapper);chatBox.scrollTop=chatBox.scrollHeight;setGenerating(true);abortController=new AbortController();const signal=abortController.signal;
   try{
-    const res=await fetch("/api/image",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},await getQuantumAuthHeaders()),body:JSON.stringify({prompt:prompt})});
+    const res=await fetch("/api/image",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},await getQuantumAuthHeaders()),body:JSON.stringify({prompt:prompt}),signal});
     if(!res.ok)throw new Error("Image API failed ("+res.status+")");
     const data=await res.json();
     if(!data.imageUrl)throw new Error(data.error||"No image in response");
     bot.message.innerHTML='<div class="image-generating-placeholder"><div class="spinner"></div><div class="image-generating-text">🗜️ Optimizing...</div></div>';
     const compressedUri=await compressImage(data.imageUrl,512,0.75);
+    if(signal.aborted||chatHistories[originId]!==chat)return;
     const botIndex=chat.messages.length;
     bot.message.innerHTML=createImageHtml(compressedUri,botIndex);
     chat.messages.push({role:"bot",content:"[IMAGE_DATA]"+compressedUri,image:null});
     scheduleSave();renderChatList();
   }catch(err){bot.message.innerHTML='<span style="color:var(--danger)">Image generation failed. '+escapeHTML(err.message)+'</span>';}
-  finally{setGenerating(false);}
+  finally{setGenerating(false);abortController=null;if(currentChatId===originId&&!bot.wrapper.isConnected)renderCurrentChat();}
 }
 
 function escapeHTML(v){return String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");}
@@ -2578,6 +2514,7 @@ function mainAction(){if(isGenerating)stopGeneration();else sendMessage();}
 function setGenerating(v){isGenerating=v;if(v)streamFollowEnabled=true;if(v){actionBtn.classList.add("stop");actionIcon.innerHTML='<rect x="6" y="6" width="12" height="12" rx="2"/>';}else{actionBtn.classList.remove("stop");actionIcon.innerHTML='<path d="m21 3-7.2 18-3.7-7.1L3 10.2 21 3Z"/><path d="M10.1 13.9 21 3"/>';}}
 
 async function sendMessage(overrideText){
+  if(isGenerating||backupRestoreInProgress){showToast("Please wait for the current request.");return;}
   overrideText=(overrideText===undefined)?null:overrideText;
   let text=overrideText!==null?String(overrideText).trim():userInput.value.trim();
   if(!text&&!base64Image&&!pdfAttachment)return;
@@ -2589,7 +2526,7 @@ async function sendMessage(overrideText){
   let finalContent=text;
   if(pdfToSend){finalContent="[PDF_DATA]|"+pdfToSend.name+"|"+(text||"Please read the attached PDF and provide a clear summary of its contents.");}
   if(chat.messages.length===0)chat.title=text?text.replace(/\s+/g," ").slice(0,45):(pdfToSend?"PDF Chat":"Image");
-  chat.messages.push({role:"user",content:finalContent,image:imageToSend,pdfPages:pdfToSend?.pages||[],pdfPathname:pdfToSend?.pathname||null,pdfName:pdfToSend?.name||null});
+  chat.messages.push({role:"user",content:finalContent,image:imageToSend,pdfPages:pdfToSend?.pages||[],pdfPathname:pdfToSend?.pathname||null,pdfReference:pdfToSend?.reference||null,pdfName:pdfToSend?.name||null});
   renderCurrentChat();renderChatList();scheduleSave();
   const bot=createMessageElement("bot","Thinking...",null,-1);
   streamFollowEnabled=true;chatBox.appendChild(bot.wrapper);chatBox.scrollTop=chatBox.scrollHeight;setGenerating(true);
@@ -2612,7 +2549,7 @@ function showErrorInMessage(msgEl,error){
   // 🚨 CUSTOM BACKEND ERRORS (BAN / LIMIT)
   if (errStr.includes("banned") || errStr.includes("limit") || errStr.includes("violating the rules")) {
     const cleanMsg = errStr.replace(/^API \d+: /, ''); // Remove "API 403:" if present
-    msgEl.innerHTML = `<div style="color:#f87171; font-weight:600; padding:16px; background:rgba(239,68,68,0.1); border-radius:12px; border:1.5px solid #ef4444; line-height: 1.6; font-size: 13.5px; box-shadow: 0 4px 15px rgba(239,68,68,0.1);">${cleanMsg.replace(/\n/g, '<br>')}</div>`;
+    msgEl.innerHTML = `<div style="color:#f87171; font-weight:600; padding:16px; background:rgba(239,68,68,0.1); border-radius:12px; border:1.5px solid #ef4444; line-height: 1.6; font-size: 13.5px; box-shadow: 0 4px 15px rgba(239,68,68,0.1);">${escapeHTML(cleanMsg).replace(/\n/g, '<br>')}</div>`;
     return;
   }
 
@@ -2621,6 +2558,7 @@ function showErrorInMessage(msgEl,error){
   else if(errStr.indexOf("429")!==-1||errStr.indexOf("quota")!==-1)errMsg="⚠️ Daily quota reached. Please try again tomorrow.";
   else if(errStr.indexOf("413")!==-1||errStr.indexOf("too large")!==-1||errStr.indexOf("PAYLOAD")!==-1||errStr.indexOf("TOO_LARGE")!==-1)errMsg="⚠️ Chat bohot lambi ho gayi hai. Nayi chat shuru karein.";
   else if(errStr.indexOf("Failed to fetch")!==-1||errStr.indexOf("NetworkError")!==-1)errMsg="⚠️ Network error. Check your internet connection.";
+  else if(/reattach this PDF|PDF must be attached again|PDF.*private reference|PDF.*missing or expired/i.test(errStr))errMsg="This PDF needs to be attached again for secure access. Attach it to a new message.";
   else if(errStr.indexOf("400")!==-1)errMsg="⚠️ Invalid request. Try clearing and resending.";
   else errMsg="⚠️ Server error. Please try again.";
   
@@ -2628,6 +2566,7 @@ function showErrorInMessage(msgEl,error){
 }
 
 function retryLastMessage(){
+  if(isGenerating||backupRestoreInProgress){showToast("Please wait for the current request.");return;}
   const chat=getCurrentChat();if(!chat)return;
   let lastUser=-1;
   for(let i=chat.messages.length-1;i>=0;i--){if(chat.messages[i].role==="user"){lastUser=i;break;}}
@@ -2638,18 +2577,20 @@ function retryLastMessage(){
   const bot=createMessageElement("bot","Thinking...",null,-1);
   streamFollowEnabled=true;chatBox.appendChild(bot.wrapper);chatBox.scrollTop=chatBox.scrollHeight;setGenerating(true);
   abortController=new AbortController();
-  const savedPdf=lastUserMsg.pdfPathname?{pathname:lastUserMsg.pdfPathname,name:lastUserMsg.pdfName||"document.pdf"}:null;
+  const savedPdf=lastUserMsg.pdfPathname?{pathname:lastUserMsg.pdfPathname,reference:lastUserMsg.pdfReference,name:lastUserMsg.pdfName||"document.pdf"}:null;
   streamAIResponse(bot.message,lastUserMsg.content,abortController.signal,lastUserMsg.image,bot,savedPdf)
     .catch(function(error){if(error.name==="AbortError")bot.message.innerHTML="<span style='color:var(--muted)'>Stopped.</span>";else showErrorInMessage(bot.message,error);})
     .finally(function(){setGenerating(false);abortController=null;});
 }
-function stopGeneration(){if(abortController){try{abortController.abort();}catch(e){}abortController=null;}setGenerating(false);}
+function stopGeneration(){if(abortController){try{abortController.abort();}catch(e){}showToast("Stopping…");}else showToast("Please wait for the current request.");}
 
 /* ============ EDIT MESSAGE (Custom Modal) ============ */
+let _editOriginId=null;
 function editUserMessage(userMsgIndex){
   const chat = getCurrentChat();
   if(!chat || !chat.messages[userMsgIndex]) return;
   _editMsgIndex = userMsgIndex;
+  _editOriginId=currentChatId;
   const currentText = chat.messages[userMsgIndex].content || "";
   const input = document.getElementById("edit-message-input");
   input.value = currentText;
@@ -2661,17 +2602,18 @@ function closeEditMessageModal(){
   _editMsgIndex = -1;
 }
 function saveEditMessage(){
+  if(isGenerating||backupRestoreInProgress){showToast("Please wait for the current request.");return;}
   const chat = getCurrentChat();
-  if(!chat || _editMsgIndex < 0) return;
+  if(!chat || _editMsgIndex < 0 || currentChatId!==_editOriginId){closeEditMessageModal();return;}
   const input = document.getElementById("edit-message-input");
   const newText = input.value.trim();
   if(!newText){ showToast("Message can't be empty"); return; }
 
   const idx = _editMsgIndex;
   const existingImage = chat.messages[idx].image;
-  const existingPdf = chat.messages[idx].pdfPathname ? { pathname: chat.messages[idx].pdfPathname, name: chat.messages[idx].pdfName || "document.pdf" } : null;
+  const existingPdf = chat.messages[idx].pdfPathname ? { pathname: chat.messages[idx].pdfPathname, reference:chat.messages[idx].pdfReference, name: chat.messages[idx].pdfName || "document.pdf" } : null;
 
-  chat.messages[idx].content = newText;
+  chat.messages[idx].content = existingPdf&&!newText.startsWith("[PDF_DATA]|") ? "[PDF_DATA]|"+existingPdf.name+"|"+newText : newText;
   chat.messages = chat.messages.slice(0, idx + 1);
   scheduleSave();
   renderCurrentChat();
@@ -2682,7 +2624,7 @@ function saveEditMessage(){
   scrollToBottom(false);
   setGenerating(true);
   abortController = new AbortController();
-  streamAIResponse(bot.message, newText, abortController.signal, existingImage, bot, existingPdf)
+  streamAIResponse(bot.message, chat.messages[idx].content, abortController.signal, existingImage, bot, existingPdf)
     .catch(function(error){
       if(error.name === "AbortError") bot.message.innerHTML = "<span style='color:var(--muted)'>Stopped.</span>";
       else showErrorInMessage(bot.message, error);
@@ -2710,8 +2652,8 @@ async function regenerateResponse(botMsgIndex){
   abortController = new AbortController();
 
   try{
-    const savedPdf = userMsg.pdfPathname ? { pathname: userMsg.pdfPathname, name: userMsg.pdfName || "document.pdf" } : null;
-    await streamAIResponse(bot.message, userMsg.content, abortController.signal, userMsg.image, bot, savedPdf);
+    const savedPdf = userMsg.pdfPathname ? { pathname: userMsg.pdfPathname, reference:userMsg.pdfReference, name: userMsg.pdfName || "document.pdf" } : null;
+    await streamAIResponse(bot.message, userMsg.content, abortController.signal, userMsg.image, bot, savedPdf,userIndex+1);
   } catch(error){
     if(error.name === "AbortError") bot.message.innerHTML = "<span style='color:var(--muted)'>Stopped.</span>";
     else showErrorInMessage(bot.message, error);
@@ -2771,26 +2713,42 @@ function buildSystemInstruction(){
   return finalInstruction;
 }
 
-async function streamAIResponse(botElement,userPrompt,signal,imageOverride,botRef,pdfOverride){
-  const chatHasPdf=!!(getCurrentChat()?.messages||[]).some(function(m){return !!m.pdfPathname;});
+async function streamAIResponse(botElement,userPrompt,signal,imageOverride,botRef,pdfOverride,contextLimit){
+  const originId=currentChatId;
+  const chatHasPdf=!!(chatHistories[originId]?.messages||[]).some(function(m){return !!m.pdfPathname;});
   const useLocalKey=LOCAL_TEST_API_KEY&&LOCAL_TEST_API_KEY.trim()!==""&&!chatHasPdf&&!(pdfOverride&&pdfOverride.pathname);
   const url=useLocalKey?"direct":"/api/chat";
   const chat=getCurrentChat();
   if(!chat)throw new Error("Chat unavailable");
-  const conversationMessages=pdfOverride?chat.messages.slice(-10):chat.messages;
+  const selectedMessages=Number.isInteger(contextLimit)?chat.messages.slice(0,contextLimit):chat.messages;
+  const conversationMessages=pdfOverride?selectedMessages.slice(-10):selectedMessages;
   let latestUserIndex=-1;
   for(let i=conversationMessages.length-1;i>=0;i--){if(conversationMessages[i].role==="user"){latestUserIndex=i;break;}}
+  // Only reopen a PDF explicitly attached to the current task (send, retry, edit,
+  // or regenerate). A historical file may have expired or belong to a past session.
+  // Its prior discussion remains available without falsely implying file access.
+  const currentUser=conversationMessages[latestUserIndex];
+  const currentPdfPath=pdfOverride?.pathname||currentUser?.pdfPathname;
+  const currentPdfReference=pdfOverride?.reference||currentUser?.pdfReference;
+  const currentPdfName=pdfOverride?.name||currentUser?.pdfName||"document.pdf";
+  const currentPdfRecord=currentPdfPath?{pathname:currentPdfPath,reference:currentPdfReference,name:currentPdfName,messageIndex:latestUserIndex}:null;
+  if(currentPdfRecord&&!currentPdfRecord.reference)throw new Error("Please reattach this PDF; its private reference is missing or expired.");
   const contents=conversationMessages.map(function(m,index){
     const parts=[];
     if(m.image){const split=m.image.split(",");const data=split[1];const mime=m.image.split(";")[0].replace("data:","");if(data)parts.push({inlineData:{mimeType:mime,data:data}});}
-    if(!m.pdfPathname&&!pdfOverride&&Array.isArray(m.pdfPages)){m.pdfPages.slice(0,4).forEach(function(page){if(typeof page==="string"&&page.startsWith("data:image/")){const split=page.split(",");const mime=page.slice(5,page.indexOf(";"));if(split[1])parts.push({inlineData:{mimeType:mime,data:split[1]}});}});}
+    if(index===latestUserIndex&&!m.pdfPathname&&!currentPdfRecord&&Array.isArray(m.pdfPages)){m.pdfPages.slice(0,4).forEach(function(page){if(typeof page==="string"&&page.startsWith("data:image/")){const split=page.split(",");const mime=page.slice(5,page.indexOf(";"));if(split[1])parts.push({inlineData:{mimeType:mime,data:split[1]}});}});}
     let msgText=m.content||"Analyze image.";
-    const storedPdfPath=m.pdfPathname||(pdfOverride&&index===latestUserIndex?pdfOverride.pathname:null);
-    if(storedPdfPath&&msgText.startsWith("[PDF_DATA]|")){
-      const pdfParts=msgText.split("|");
-      const pdfName=m.pdfName||pdfOverride?.name||pdfParts[1]||"document.pdf";
-      const pdfQuestion=pdfParts.slice(2).join("|").trim();
-      msgText="The user attached the PDF document: "+pdfName+". Read and analyze the original PDF document attached securely by the server.\n\nUser request: "+(pdfQuestion||"Summarize the document and explain its key points.");
+    const storedPdf=m.pdfPathname||msgText.startsWith("[PDF_DATA]|")||(Array.isArray(m.pdfPages)&&m.pdfPages.length);
+    if(storedPdf){
+      const pdfParts=msgText.startsWith("[PDF_DATA]|")?msgText.split("|"):null;
+      const pdfName=m.pdfName||(index===latestUserIndex&&currentPdfName)||pdfParts?.[1]||"document.pdf";
+      const pdfQuestion=pdfParts?pdfParts.slice(2).join("|").trim():msgText;
+      const hasCurrentPdf=!!(currentPdfRecord&&index===latestUserIndex);
+      const hasCurrentPageImages=index===latestUserIndex&&!currentPdfRecord&&!m.pdfPathname&&parts.some(p=>p.inlineData)&&Array.isArray(m.pdfPages)&&m.pdfPages.length;
+      const pdfStatus=hasCurrentPdf?"The original PDF is attached securely by the server; read and analyze it."
+        :hasCurrentPageImages?"Only saved page images are available; do not claim access to the original PDF."
+        :"Historical PDF only. The original file and page images are NOT available for this request. Use only prior conversation text; if the current question requires fresh PDF analysis, explain that the user must reattach it. Never claim you have read the original file in this request.";
+      msgText="The user attached the PDF document: "+pdfName+". "+pdfStatus+"\n\nUser request: "+(pdfQuestion||"Summarize the document and explain its key points.");
     }
     if(msgText.startsWith("[IMAGE_DATA]"))msgText="Generate an image.";
     if(msgText.indexOf("[IMAGE_GEN]")!==-1)msgText=msgText.split("[IMAGE_GEN]")[0].trim()||"Generate an image.";
@@ -2803,48 +2761,39 @@ async function streamAIResponse(botElement,userPrompt,signal,imageOverride,botRe
     const directUrl="https://generativelanguage.googleapis.com/v1beta/models/"+modelName+":streamGenerateContent?alt=sse&key="+encodeURIComponent(LOCAL_TEST_API_KEY);
     const response=await fetch(directUrl,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:contents,systemInstruction:{parts:[{text:finalInstruction}]},generationConfig:{temperature:aiTemperature}}),signal:signal});
     if(!response.ok)throw new Error("Direct API failed: "+response.status);
-    await processStream(response,botElement,userPrompt,botRef);
+    await processStream(response,botElement,userPrompt,botRef,originId,chat,signal);
     return;
   }
-  const payload={contents:contents,systemInstruction:{parts:[{text:finalInstruction}]},generationConfig:{temperature:aiTemperature},mode:activeMode,guestId:QUANTUM_USER_ID,conversationId:currentChatId};
-  const lastPdfRecord=conversationMessages.map(function(m,index){return m.pdfPathname?{pathname:m.pdfPathname,name:m.pdfName||"document.pdf",messageIndex:index}:null;}).filter(Boolean).pop();
-  if(lastPdfRecord)payload.pdfAttachment=lastPdfRecord;
+  const payload={contents:contents,systemInstruction:{parts:[{text:finalInstruction}]},generationConfig:{temperature:aiTemperature},mode:activeMode,guestId:QUANTUM_USER_ID,conversationId:originId};
+  if(currentPdfRecord)payload.pdfAttachment=currentPdfRecord;
   const authHeaders=await getQuantumAuthHeaders();
   const response=await fetch(url,{method:"POST",headers:Object.assign({"Content-Type":"application/json"},authHeaders),body:JSON.stringify(payload),signal:signal});
   
   // 🚨 IMPORTANT FIX: Parse JSON Error to get exact backend message
   if(!response.ok){
+    const rawError=await response.text();
     let errData;
-    try { errData = await response.json(); } catch(e) {}
+    try { errData = JSON.parse(rawError); } catch(e) {}
     if (errData && errData.error) {
       throw new Error(errData.error); 
     }
-    const err=await response.text();
-    throw new Error("API "+response.status+": "+err.substring(0,200));
+    throw new Error("API "+response.status+": "+rawError.substring(0,200));
   }
   
-  await processStream(response,botElement,userPrompt,botRef);
+  await processStream(response,botElement,userPrompt,botRef,originId,chat,signal);
 }
 
-async function processStream(response,botElement,userPrompt,botRef){
+async function processStream(response,botElement,userPrompt,botRef,originId,originChat,signal){
   if(!response.body)throw new Error("No body");
   const reader=response.body.getReader();
   const decoder=new TextDecoder("utf-8");
   let buffer="",fullText="",rafId=null,lastRenderTime=0;
-  let sourcesList = [];
+  let sourcesList = [], sawDone=false, providerDone=false, streamFinished=false;
   let thinkStartTime = null;
   const MIN_RENDER_INTERVAL=78;
   const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
 
-  function scrubClient(text) {
-    if(!text) return text;
-    let t = String(text);
-    t = t.replace(/(Quantum Core AI)(\s*Quantum Core AI)+/gi, "Quantum Core AI");
-    t = t.replace(/Quantum Core AIQuantum Core AI/gi, "Quantum Core AI");
-    t = t.replace(/\b(Anthropic|OpenAI|Google|Meta|Microsoft|Claude|ChatGPT|DeepSeek|Gemini|GPT|Sonnet|Opus|Haiku)\s*ne\s+(banaya|train kiya|develop kiya)/gi, "Usman Saleem ne banaya");
-    t = t.replace(/(Quantum Core AI)\s+(Sonnet|Opus|Haiku|Fable|Mythos|GPT|Gemini|Claude|Flash|Pro|Luna|Terra|Sol)[- ]?\d*\.?\d*/gi, "$1");
-    return t;
-  }
+  function scrubClient(text){return String(text||"");}
 
   function renderStage(stage){
     let icon = '<div class="spinner" style="width:18px;height:18px;border-width:2px;"></div>';
@@ -2867,6 +2816,7 @@ async function processStream(response,botElement,userPrompt,botRef){
     rafId = null;
     lastRenderTime = performance.now();
     requestAnimationFrame(function() {
+      if(streamFinished||signal?.aborted)return;
       let displayText = scrubClient(fullText);
       
       // 🧠 LIVE STREAMING THINKING LOGIC
@@ -2931,17 +2881,18 @@ async function processStream(response,botElement,userPrompt,botRef){
   }, delay);
 }
 
+  try{
   while(true){
     const result=await reader.read();
-    if(result.done)break;
-    buffer+=decoder.decode(result.value,{stream:true});
-    const lines=buffer.split("\n");
+    if(result.done) buffer+=decoder.decode()+"\n";
+    else buffer+=decoder.decode(result.value,{stream:true});
+    const lines=buffer.split(/\r?\n/);
     buffer=lines.pop()||"";
     for(let i=0;i<lines.length;i++){
       const trimmed=lines[i].trim();
       if(!trimmed.startsWith("data:"))continue;
       const data=trimmed.substring(5).trim();
-      if(!data||data==="[DONE]")continue;
+      if(!data)continue;if(data==="[DONE]"){sawDone=true;continue;}
       try{
         const parsed=JSON.parse(data);
         if(parsed.type==="status" && parsed.status){
@@ -2961,30 +2912,37 @@ async function processStream(response,botElement,userPrompt,botRef){
           continue;
         }
         if(parsed.type==="error"){
-          const streamError=new Error(parsed.error||parsed.details||"The AI stream ended unexpectedly.");
+          const streamError=new Error(parsed.message||parsed.error||parsed.details||"The AI stream ended unexpectedly.");
           streamError.isQuantumStreamError=true;
           throw streamError;
         }
-        if(parsed.type==="done"){continue;}
+        if(parsed.type==="done"){sawDone=true;continue;}
+        if(parsed.candidates?.some(c=>c.finishReason==="STOP"))providerDone=true;
         const chunk=parsed.candidates&&parsed.candidates[0]&&parsed.candidates[0].content&&parsed.candidates[0].content.parts&&parsed.candidates[0].content.parts[0]&&parsed.candidates[0].content.parts[0].text;
         if(chunk){fullText+=chunk;scheduleRender();}
       }catch(e){
         if(e&&e.isQuantumStreamError)throw e;
       }
     }
+    if(result.done)break;
   }
+  }finally{streamFinished=true;if(rafId){clearTimeout(rafId);rafId=null;}}
+  streamFinished=true;
   if(rafId){clearTimeout(rafId);rafId=null;}
+  if(signal?.aborted)throw new DOMException("Stopped","AbortError");
+  if(chatHistories[originId]!==originChat)throw new DOMException("Conversation removed","AbortError");
+  if(!sawDone&&!providerDone)throw new Error("The AI stream ended before completion. Please retry.");
   
   if(fullText.trim()){
     let displayText = scrubClient(fullText);
     const imagePrompt=extractImagePrompt(displayText);
     
     if(imagePrompt){
-      const latestChat=getCurrentChat();
+      const latestChat=chatHistories[originId]===originChat?originChat:null;
       if(latestChat)latestChat.messages.push({role:"bot",content:fullText,image:null});
-      await updateSmartTitle(userPrompt);
+      await updateSmartTitle(userPrompt,originId,originChat);
       scheduleSave();renderChatList();
-      await generateImageFromChat(imagePrompt,botElement);
+      await generateImageFromChat(imagePrompt,botElement,originId,originChat,signal);
       if(autoScrollEnabled)queueStreamFollow();
       if(liveVoiceActive||callActive)updateLiveVoiceStatus("🎤 Listening...");
       return;
@@ -2998,23 +2956,11 @@ botElement.innerHTML = renderMarkdown(displayText, finalElapsed);
     if(!window.renderMathInElement&&/\$\$?|\\\\\(|\\\\\[/.test(displayText)){try{await ensureMathRenderer();renderMathInElement(botElement,{delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}],throwOnError:false});}catch(e){console.warn("Math renderer unavailable",e);}}
     renderAllMermaids(botElement);
 
-    if(sourcesList.length > 0){
-      window._currentSources = sourcesList;
-      const favicons = sourcesList.slice(0, 3).map(function(s,i){
-        return '<span class="fav">' + (i+1) + '</span>';
-      }).join('');
-      const srcLabel = (t.sources || "Sources") + ' (' + sourcesList.length + ')';
-      const sourcesBtn = '<button class="sources-trigger-btn" onclick="openSourcesSheet()">' +
-        '<span class="src-favicons">' + favicons + '</span>' +
-        srcLabel +
-        '<i class="fa-solid fa-chevron-up"></i>' +
-      '</button>';
-      botElement.innerHTML += sourcesBtn;
-    }
-
-    const latestChat=getCurrentChat();
-    if(latestChat)latestChat.messages.push({role:"bot",content:fullText,image:null});
-    await updateSmartTitle(userPrompt);
+    if(sourcesList.length>0)appendSourcesButton(botElement,sourcesList);
+    const latestChat=chatHistories[originId]===originChat?originChat:null;
+    const savedReply={role:"bot",content:fullText,image:null,sources:sourcesList};
+    if(latestChat)latestChat.messages.push(savedReply);
+    await updateSmartTitle(userPrompt,originId,originChat);
     if(botRef&&botRef.actions){
       botRef.actions.innerHTML="";
       const copy=document.createElement("button");copy.className="action-btn";copy.title="Copy";copy.innerHTML='<i class="fa-solid fa-copy"></i>';
@@ -3024,18 +2970,19 @@ botElement.innerHTML = renderMarkdown(displayText, finalElapsed);
       voice.onclick=function(){toggleSpeech(fullText,voice);};
       botRef.actions.appendChild(voice);
       const regen=document.createElement("button");regen.className="action-btn";regen.title="Regenerate response";regen.innerHTML='<i class="fa-solid fa-rotate"></i>';
-      regen.onclick=function(){const idx=latestChat?latestChat.messages.length-1:0;regenerateResponse(idx);};
+      regen.onclick=function(){const idx=latestChat?latestChat.messages.indexOf(savedReply):-1;regenerateResponse(idx);};
       botRef.actions.appendChild(regen);
       const like=document.createElement("button");like.className="action-btn";like.title="Good response";like.innerHTML='<i class="fa-solid fa-thumbs-up"></i>';
-      like.onclick=function(){const idx=latestChat?latestChat.messages.length-1:0;handleFeedback(idx,"like",like);};
+      like.onclick=function(){const idx=latestChat?latestChat.messages.indexOf(savedReply):-1;handleFeedback(idx,"like",like);};
       botRef.actions.appendChild(like);
       const dislike=document.createElement("button");dislike.className="action-btn";dislike.title="Bad response";dislike.innerHTML='<i class="fa-solid fa-thumbs-down"></i>';
-      dislike.onclick=function(){const idx=latestChat?latestChat.messages.length-1:0;handleFeedback(idx,"dislike",dislike);};
+      dislike.onclick=function(){const idx=latestChat?latestChat.messages.indexOf(savedReply):-1;handleFeedback(idx,"dislike",dislike);};
       botRef.actions.appendChild(dislike);
       botRef.actions.style.opacity="1";
     }
     scheduleSave();renderChatList();
-    if(autoScrollEnabled)queueStreamFollow();
+    if(currentChatId===originId&&!botElement.isConnected)renderCurrentChat();
+    if(autoScrollEnabled&&currentChatId===originId)queueStreamFollow();
     if(liveVoiceActive||callActive){
       const speakText=fullText.replace(/\[IMAGE_GEN\][^\n]*/g,"").replace(/\[IMAGE_DATA\][^\s]+/g,"Image.").replace(/<thought>[\s\S]*?<\/thought>/gi,"").replace(/```mermaid[\s\S]*?```/g,"Diagram shown.").trim();
       updateLiveVoiceStatus("🔊 Speaking...");
@@ -3052,31 +2999,35 @@ botElement.innerHTML = renderMarkdown(displayText, finalElapsed);
 }
 }
 
-async function updateSmartTitle(prompt){
-  const chat=getCurrentChat();
+async function updateSmartTitle(prompt,originId=currentChatId,chat=chatHistories[originId]){
   if(!chat||(chat.title!=="New Conversation"&&chat.title!=="Image"&&chat.title!=="PDF Chat"))return;
   if(!prompt)return;
   try{
-    const res=await fetch("/api/title",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:prompt,mode:activeMode})});
+    const res=await fetch("/api/title",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},await getQuantumAuthHeaders()),body:JSON.stringify({prompt:prompt,mode:activeMode,guestId:QUANTUM_USER_ID})});
     const data=await res.json();
     const title=data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts&&data.candidates[0].content.parts[0]&&data.candidates[0].content.parts[0].text;
-    if(title){chat.title=title.trim().replace(/["']/g,"").slice(0,40);scheduleSave();renderChatList();}
+    if(title&&chatHistories[originId]===chat){chat.title=title.trim().replace(/["']/g,"").slice(0,40);scheduleSave();renderChatList();}
   }catch(e){}
 }
 
 /* ============ SOURCES SHEET ============ */
-function openSourcesSheet(){
-  const src = window._currentSources || [];
+function appendSourcesButton(element,sources){
+  const valid=sources.filter(s=>s&&safeWebURL(s.url));if(!valid.length)return;
+  const button=document.createElement("button");button.className="sources-trigger-btn";button.textContent="Sources ("+valid.length+")";button.onclick=()=>openSourcesSheet(sources);element.appendChild(button);
+}
+function openSourcesSheet(sources){
+  const src = Array.isArray(sources)?sources:[];
   if(!src.length) return;
   const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
   const list = document.getElementById("sources-sheet-list");
   const titleEl = document.querySelector("#sources-sheet .sheet-title");
   if(titleEl) titleEl.innerHTML = '<i class="fa-solid fa-link"></i> ' + (t.sources || "Sources");
-  list.innerHTML = src.slice(0, 10).map(function(s, i){
+  list.innerHTML = src.map(function(s, i){
+    if(!s||!safeWebURL(s.url))return "";
     const domain = (function(){
       try{ return new URL(s.url).hostname.replace(/^www\./,""); }catch(e){ return s.source || "web"; }
     })();
-    return '<a class="sheet-source" href="' + escapeHTML(s.url) + '" target="_blank" rel="noopener noreferrer">' +
+    return '<a class="sheet-source" href="' + escapeHTML(safeWebURL(s.url)) + '" target="_blank" rel="noopener noreferrer">' +
       '<span class="sheet-num">' + (i+1) + '</span>' +
       '<span class="sheet-content">' +
         '<span class="sheet-src-title">' + escapeHTML(s.title || s.url) + '</span>' +
@@ -3781,13 +3732,13 @@ async function handlePdf(e){
 
     showToast("Uploading PDF securely...");
     const uploadForm=new FormData();
-    uploadForm.append("file",file,file.name);
-    const uploadResponse=await fetch("/api/upload",{method:"POST",body:uploadForm});
+    uploadForm.append("file",file,file.name);uploadForm.append("guestId",QUANTUM_USER_ID);
+    const uploadResponse=await fetch("/api/upload",{method:"POST",headers:await getQuantumAuthHeaders(),body:uploadForm});
     const uploaded=await uploadResponse.json().catch(()=>({}));
     if(!uploadResponse.ok)throw new Error(uploaded.error||"Could not upload PDF securely.");
-    if(!uploaded||!uploaded.pathname)throw new Error("Private PDF upload did not return a file reference.");
+    if(!uploaded||!uploaded.pathname||!uploaded.reference)throw new Error("Private PDF upload did not return a file reference.");
 
-    pdfAttachment={name:file.name,size:file.size,text:usefulText.slice(0,12000),pages:pageImages,pageCount:pdf.numPages,pathname:uploaded.pathname,mimeType:"application/pdf"};
+    pdfAttachment={name:file.name,size:file.size,text:usefulText.slice(0,12000),pages:pageImages,pageCount:pdf.numPages,pathname:uploaded.pathname,reference:uploaded.reference,mimeType:"application/pdf"};
     document.getElementById("pdf-name").innerText=file.name;
     document.getElementById("pdf-size").innerText=pdf.numPages+" pages · "+formatBytes(file.size);
     document.getElementById("pdf-preview-chip").style.display="";
@@ -3849,23 +3800,37 @@ function updateStats(){
 /* ============ MODALS / BACKUP ============ */
 function openClearModal(){document.getElementById("clear-modal").classList.add("active");}
 function closeClearModal(){document.getElementById("clear-modal").classList.remove("active");}
-async function clearAllChats(){chatHistories={};lastSyncedState={};try{await dbClear("chats");}catch(e){console.error(e);}startNewChat();closeClearModal();closeDrawers();showToast("All deleted");}
+async function clearAllChats(){if(isGenerating||backupRestoreInProgress){showToast("Wait for the current request.");return;}chatHistories={};lastSyncedState={};try{await dbClear("chats");}catch(e){console.error(e);}startNewChat();closeClearModal();closeDrawers();showToast("All deleted");}
 function exportJSON(){const data=JSON.stringify(chatHistories,null,2);const uri="data:text/json;charset=utf-8,"+encodeURIComponent(data);downloadFile(uri,"quantum_core_backup.json");}
+function validateChatBackup(parsed){
+  if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new Error("Invalid backup format.");
+  const entries=Object.entries(parsed);if(!entries.length||entries.length>5000)throw new Error("The backup must contain conversations.");
+  const staged=Object.create(null);
+  for(const [id,chat] of entries){
+    if(!/^[a-zA-Z0-9_-]{1,160}$/.test(id)||["__proto__","constructor","prototype"].includes(id)||!chat||typeof chat!=="object"||!Array.isArray(chat.messages)||typeof chat.title!=="string")throw new Error("Invalid conversation record.");
+    if(!chat.messages.length||chat.messages.length>10000)throw new Error("Invalid message list in backup.");
+    for(const m of chat.messages)if(!m||!["user","bot"].includes(m.role)||typeof m.content!=="string"||(m.image!=null&&!(typeof m.image==="string"&&safeImageURL(m.image))))throw new Error("Invalid message in backup.");
+    staged[id]=chat;
+  }return staged;
+}
 function importJSONBackup(e){
-  const file=e.target.files[0];if(!file)return;
+  const file=e.target.files[0];e.target.value="";if(!file)return;
+  if(file.size>50*1024*1024){showToast("Backup is too large.");return;}
+  if(isGenerating||backupRestoreInProgress){showToast("Wait for the current request.");return;}
   const reader=new FileReader();
-  reader.onload=async function(evt){
-    try{
-      const parsed=JSON.parse(evt.target.result);
-      if(parsed&&typeof parsed==="object"){
-        await dbClear("chats");lastSyncedState={};chatHistories=parsed;
-        for(const id in chatHistories){await dbSet("chats",Object.assign({},chatHistories[id],{id:id}));lastSyncedState[id]=JSON.stringify(chatHistories[id]);}
-        renderChatList();startNewChat();showToast("Backup restored");
-      }
-    }catch(err){showToast("Invalid JSON");}
+  reader.onload=function(evt){
+    let staged;try{staged=validateChatBackup(JSON.parse(evt.target.result));}catch(err){showToast(err.message||"Invalid JSON");return;}
+    customConfirm("Restore Backup","Replace the current chats with "+Object.keys(staged).length+" validated conversations? Export your current chats first if you need them.","Restore",async function(){
+      if(isGenerating||backupRestoreInProgress)return;
+      backupRestoreInProgress=true;clearTimeout(pendingSaveTimer);
+      try{
+        await dbFlushQueue;if(!db)throw new Error("Storage unavailable.");
+        await new Promise((resolve,reject)=>{const tx=db.transaction("chats","readwrite"),store=tx.objectStore("chats");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error("Restore cancelled"));try{store.clear();for(const [id,chat] of Object.entries(staged))store.put(Object.assign({},chat,{id}));}catch(err){tx.abort();reject(err);}});
+        chatHistories=staged;lastSyncedState={};for(const id in staged)lastSyncedState[id]=JSON.stringify(staged[id]);renderChatList();startNewChat();showToast("Backup restored");
+      }catch(err){showToast("Restore failed; existing conversations retained.");}finally{backupRestoreInProgress=false;}
+    },true);
   };
-  reader.readAsText(file);
-  e.target.value="";
+  reader.onerror=()=>showToast("Could not read backup.");reader.readAsText(file);
 }
 function exportMarkdown(){
   const chat=getCurrentChat();
