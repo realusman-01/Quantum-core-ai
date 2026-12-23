@@ -116,6 +116,19 @@ function run(){
   const closeScript="<"+"/script>";
   const safeCss=css.replace(/<\/style/gi,"<\\/style");
   const styleTag=css?"<style>\n"+safeCss+"\n</style>":"";
+  if(js.trim()){
+    try{new Function(js)}
+    catch(error){
+      const match=String(error&&error.message||error).match(/(?:line|:)\s*(\d+)/i);
+      const line=match?Number(match[1]):0;
+      const lines=js.split(/\r?\n/);
+      const detail=line>0?"\nLine "+line+": "+(lines[line-1]||""):"";
+      consoleWrite("[SYNTAX ERROR] "+(error.message||error)+detail);
+      toast("JavaScript syntax error. See Console.");
+      $("console").classList.add("show");
+      return;
+    }
+  }
   const encodedJs=btoa(unescape(encodeURIComponent(js)));
   const monitor="<script>(function(){var send=function(type,args){try{parent.postMessage({kind:'qc-preview',type:type,message:Array.prototype.map.call(args,function(x){try{return typeof x==='string'?x:JSON.stringify(x)}catch(e){return String(x)}}).join(' ')},'*')}catch(e){}};var oldLog=console.log,oldWarn=console.warn,oldError=console.error;console.log=function(){send('log',arguments);oldLog.apply(console,arguments)};console.warn=function(){send('warn',arguments);oldWarn.apply(console,arguments)};console.error=function(){send('error',arguments);oldError.apply(console,arguments)};window.onerror=function(message,source,line,col,error){send('error',[message+' (line '+line+', column '+(col||0)+')'+(error&&error.stack?'\\n'+error.stack:'')])};window.onunhandledrejection=function(event){send('error',[event.reason&&event.reason.stack||event.reason&&event.reason.message||event.reason||'Unhandled promise rejection'])};window.addEventListener('error',function(event){if(event.target&&event.target!==window){var target=event.target;send('error',['Resource failed to load: '+(target.src||target.href||target.tagName)])}},true)})();"+closeScript;
   const scripts=monitor+(js?"<script>try{(0,eval)(decodeURIComponent(escape(atob('"+encodedJs+"'))))}catch(e){console.error(e&&e.stack||e)}"+closeScript:"");
