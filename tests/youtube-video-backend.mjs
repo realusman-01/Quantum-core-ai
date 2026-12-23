@@ -40,7 +40,7 @@ reset({banned:true});r=await handler.fetch(req());assert.equal(r.status,403);ass
 reset({quotaFail:true});r=await handler.fetch(req());assert.equal(r.status,503);assert.equal(modelCalls().length,0);
 reset({globalLimited:true});r=await handler.fetch(req());assert.equal(r.status,429);assert.equal(modelCalls().length,0);
 reset();r=await handler.fetch(req());assert.equal(r.status,200);let e=await events(r);
-assert.deepEqual(e.filter(x=>x.type==='status').map(x=>x.stage),['youtube_video','youtube_verified']);
+assert.deepEqual(e.filter(x=>x.type==='status').map(x=>x.stage),['youtube_video','youtube_verified','receiving','finishing']);
 assert(e.some(x=>x.type==='sources'&&x.sources[0].url===canonical));assert(e.some(x=>x.type==='chunk'&&x.text.includes('Actual summary')));assert.equal(e.at(-1).type,'done');
 assert(!JSON.stringify(e).includes('private chain')&&!JSON.stringify(e).includes('hidden')&&!JSON.stringify(e).includes('[IMAGE_GEN]'));
 assert.equal(modelCalls().length,1);const sent=modelCalls()[0].body;

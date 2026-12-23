@@ -206,7 +206,10 @@ body.dark-mode .mermaid-container{background:#0d1220;}
 .thinking-stage .stage-icon{width:36px;height:36px;border-radius:50%;background:var(--hover);display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:15px;flex-shrink:0;}
 .thinking-stage .stage-icon.pulse{animation:pulseSearch 1.4s ease-in-out infinite;}
 .thinking-stage .stage-text{flex:1;min-width:0;}
-.thinking-stage .stage-title{font-weight:700;color:var(--text);margin-bottom:2px;}
+.thinking-stage .stage-title{font-weight:700;color:var(--text);margin-bottom:2px;overflow-wrap:anywhere;}
+.chat-live-progress{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;margin-top:11px;padding-top:9px;border-top:1px solid var(--border);line-height:1.4}
+.chat-live-progress .spinner{flex:none;width:13px;height:13px;border-width:2px;}
+@media(prefers-reduced-motion:reduce){.thinking-stage,.thinking-stage .stage-icon,.thinking-dots span,.chat-live-progress .spinner{animation:none!important}}
 .thinking-dots span{animation:spinDot 1.2s infinite ease-in-out;font-weight:900;}
 .thinking-dots span:nth-child(2){animation-delay:.2s;}
 .thinking-dots span:nth-child(3){animation-delay:.4s;}
@@ -1999,7 +2002,7 @@ function createMessageElement(role,text,image,index){
   message.className="msg "+role;
   if(image){const img=document.createElement("img");img.src=image;img.style.maxWidth="100%";img.style.borderRadius="10px";img.style.marginBottom="10px";message.appendChild(img);}
   if(role==="bot"){
-    if(text==="Thinking..."){message.innerHTML+='<div class="thinking-stage"><div class="stage-icon"><div class="spinner" style="width:18px;height:18px;border-width:2px;"></div></div><div class="stage-text"><div class="stage-title">Thinking<span class="thinking-dots"><span>.</span><span>.</span><span>.</span></span></div></div></div>';}
+    if(text==="Thinking..."){message.innerHTML+='<div class="thinking-stage"><div class="stage-icon"><div class="spinner" style="width:18px;height:18px;border-width:2px;"></div></div><div class="stage-text"><div class="stage-title">Sending request<span class="thinking-dots"><span>.</span><span>.</span><span>.</span></span></div></div></div>';}
     else if(text&&text.startsWith("[IMAGE_DATA]")){const dataUri=text.replace("[IMAGE_DATA]","").trim();message.innerHTML+=createImageHtml(dataUri,index);}
     else if(text&&text.startsWith("[PDF_DATA]")){const parts=text.split("|");const pdfName=parts[1]||"document.pdf";message.innerHTML+='<div class="pdf-preview-chip"><i class="fa-solid fa-file-pdf"></i><div class="pdf-meta"><span class="pdf-name">'+escapeHTML(pdfName)+'</span><span class="pdf-size">Analyzed</span></div></div>';}
     else if(text&&text.indexOf("[IMAGE_GEN]IMAGE_GENERATION_TRIGGER::")!==-1){const before=text.substring(0,text.indexOf("[IMAGE_GEN]IMAGE_GENERATION_TRIGGER::")).trim();if(before)message.innerHTML+=renderMarkdown(before);message.innerHTML+='<div class="image-generating-placeholder"><div class="spinner"></div><div class="image-generating-text">🎨 Generating image...</div></div>';}
@@ -2498,7 +2501,7 @@ function renderStreamText(text){
     const before=text.substring(0,triggerIdx).trim();
     let html="";
     if(before)html+=renderMarkdown(before);
-    html+='<div class="image-generating-placeholder"><div class="spinner"></div><div class="image-generating-text">🎨 Generating image...</div></div>';
+    html+='<div class="image-generating-placeholder"><div class="spinner"></div><div class="image-generating-text">Preparing image request...</div></div>';
     return html;
   }
   return renderMarkdown(text);
@@ -2594,7 +2597,7 @@ function copyCodeFromButton(button){try{const code=decodeURIComponent(button.get
 async function copyText(text){try{await navigator.clipboard.writeText(text);showToast("Copied");}catch(e){const a=document.createElement("textarea");a.value=text;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();showToast("Copied");}}
 function sendQuick(text){userInput.value=text;resizeInput(userInput);mainAction();}
 function mainAction(){if(isGenerating)stopGeneration();else sendMessage();}
-function setGenerating(v){isGenerating=v;actionBtn.setAttribute("aria-label",v?"Stop generation":"Send message");actionBtn.title=v?"Stop generation":"Send";document.getElementById("chat-status").textContent=v?"Generating response":"Ready";if(v)streamFollowEnabled=true;if(v){actionBtn.classList.add("stop");actionIcon.innerHTML='<rect x="6" y="6" width="12" height="12" rx="2"/>';}else{actionBtn.classList.remove("stop");actionIcon.innerHTML='<path d="m21 3-7.2 18-3.7-7.1L3 10.2 21 3Z"/><path d="M10.1 13.9 21 3"/>';}}
+function setGenerating(v){isGenerating=v;actionBtn.setAttribute("aria-label",v?"Stop generation":"Send message");actionBtn.title=v?"Stop generation":"Send";document.getElementById("chat-status").textContent=v?"Sending request":"Ready";if(v)streamFollowEnabled=true;if(v){actionBtn.classList.add("stop");actionIcon.innerHTML='<rect x="6" y="6" width="12" height="12" rx="2"/>';}else{actionBtn.classList.remove("stop");actionIcon.innerHTML='<path d="m21 3-7.2 18-3.7-7.1L3 10.2 21 3Z"/><path d="M10.1 13.9 21 3"/>';}}
 
 async function sendMessage(overrideText){
   if(isGenerating||backupRestoreInProgress){showToast("Please wait for the current request.");return;}
@@ -2879,100 +2882,70 @@ async function processStream(response,botElement,userPrompt,botRef,originId,orig
   let buffer="",fullText="",rafId=null,lastRenderTime=0;
   let sourcesList = [], sawDone=false, providerDone=false, streamFinished=false;
   let isVideoResponse=false;
-  let thinkStartTime = null;
+  let activeStage="request_pending";
   const MIN_RENDER_INTERVAL=78;
   const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
 
-  function scrubClient(text){return String(text||"");}
-
+  // Only server stage identifiers, not model text or timers, can drive progress.
+  const stages={
+    request_pending:["Sending request",""],context:["Preparing conversation context","fa-layer-group"],
+    search_check:["Checking if web search is needed","fa-magnifying-glass"],
+    searching:["Searching the web","fa-magnifying-glass"],sources_ready:["Web sources received","fa-check"],search_empty:["No web sources found","fa-circle-info"],
+    provider_wait:["Waiting for AI response",""],provider_fallback:["Trying another AI model","fa-arrows-rotate"],
+    continuing:["Continuing response with another model","fa-arrows-rotate"],receiving:["Receiving AI response","fa-pen-fancy"],finishing:["Finishing response","fa-check"],
+    diagram:["Requesting and validating diagram","fa-diagram-project"],pdf_provider:["Sending PDF to the AI model","fa-file-pdf"],
+    youtube_video:["Analyzing YouTube video","fa-video"],youtube_fallback:["Trying another video model","fa-arrows-rotate"],youtube_verified:["Video input verified","fa-check"],
+    thinking:["Request received",""],analyzing:["Preparing response context","fa-layer-group"],writing:["Preparing response",""]
+  };
+  function scrubClient(text,partial=true){
+    const clean=String(text||"").replace(/<thought>[\s\S]*?(?:<\/thought>|$)/gi,"");
+    return partial?clean.replace(/<\/?t(?:h(?:o(?:u(?:g(?:h(?:t)?)?)?)?)?)?$/i,""):clean;
+  }
+  function makeProgress(stage,compact){
+    const info=stages[stage];if(!info)return null;
+    const row=document.createElement("div");row.className=compact?"chat-live-progress":"thinking-stage";row.dataset.liveStage=stage;
+    const icon=document.createElement("div");icon.className=compact?"spinner":"stage-icon";icon.setAttribute("aria-hidden","true");
+    if(!compact){
+      if(info[1]){const i=document.createElement("i");i.className="fa-solid "+info[1];icon.append(i);}
+      else{const spinner=document.createElement("div");spinner.className="spinner";spinner.style.cssText="width:18px;height:18px;border-width:2px";icon.append(spinner);}
+    }
+    const label=document.createElement("span");label.className=compact?"":"stage-title";label.textContent=info[0];row.append(icon,label);
+    return row;
+  }
+  function renderInlineStatus(){
+    botElement.querySelector("[data-live-stage]")?.remove();
+    const row=makeProgress(activeStage,true);if(row)botElement.append(row);
+  }
   function renderStage(stage){
-    let icon = '<div class="spinner" style="width:18px;height:18px;border-width:2px;"></div>';
-    if(stage==="searching") icon = '<i class="fa-solid fa-magnifying-glass" style="animation:pulseSearch 1.4s infinite;"></i>';
-    if(stage==="analyzing") icon = '<i class="fa-solid fa-brain"></i>';
-    if(stage==="writing") icon = '<i class="fa-solid fa-pen-fancy"></i>';
-    if(stage==="video") icon = '<i class="fa-brands fa-youtube"></i>';
-    if(stage==="video_verified") icon = '<i class="fa-solid fa-check"></i>';
-    const title=stage==="video"?"Analyzing YouTube video":stage==="video_verified"?"Video input verified":"Thinking";
-    
-    botElement.innerHTML = '<div class="thinking-stage">' +
-      '<div class="stage-icon'+(stage==="searching"?" pulse":"")+'">'+icon+'</div>' +
-      '<div class="stage-text"><div class="stage-title">'+title+'<span class="thinking-dots"><span>.</span><span>.</span><span>.</span></span></div></div>' +
-    '</div>';
+    if(!Object.prototype.hasOwnProperty.call(stages,stage)||streamFinished||signal?.aborted)return;
+    activeStage=stage;
+    if(currentChatId===originId){const status=document.getElementById("chat-status");if(status)status.textContent=stages[stage][0];}
+    if(!scrubClient(fullText).trim()){const row=makeProgress(stage,false);if(row)botElement.replaceChildren(row);}
+    else renderInlineStatus();
     if(autoScrollEnabled)queueStreamFollow();
   }
-
-  function scheduleRender() {
-  if (rafId) return;
-  const now = performance.now();
-  const delay = Math.max(0, MIN_RENDER_INTERVAL - (now - lastRenderTime));
-  rafId = setTimeout(function() {
-    rafId = null;
-    lastRenderTime = performance.now();
-    requestAnimationFrame(function() {
-      if(streamFinished||signal?.aborted)return;
-      let displayText = scrubClient(fullText);
-      
-      // 🧠 LIVE STREAMING THINKING LOGIC
-      const thinkStart = displayText.indexOf('<thought>');
-      const thinkEnd = displayText.indexOf('</thought>');
-      
-      if (thinkStart !== -1) {
-        if (thinkStartTime === null) thinkStartTime = Date.now();
-        
-        if (thinkEnd === -1) {
-          // 🔴 STILL THINKING — collapsed by default, smooth DOM updates
-          const thoughtContent = displayText.substring(thinkStart + 9).trim();
-          const elapsed = Math.floor((Date.now() - thinkStartTime) / 1000);
-          
-          let thinkBox = botElement.querySelector('.think-box.live-thinking');
-          if (!thinkBox) {
-            botElement.innerHTML = `
-              <div class="think-box live-thinking collapsed">
-                <div class="think-header" onclick="this.parentElement.classList.toggle('collapsed')">
-                  <i class="fa-solid fa-spinner fa-spin"></i> <span class="think-time">Thinking... (${elapsed}s)</span>
-                </div>
-                <div class="think-content"></div>
-              </div>
-            `;
-            thinkBox = botElement.querySelector('.think-box.live-thinking');
-          }
-          const timeEl = thinkBox.querySelector('.think-time');
-          const contentEl = thinkBox.querySelector('.think-content');
-          const timeText = `Thinking... (${elapsed}s)`;
-          if (timeEl && timeEl.textContent !== timeText) timeEl.textContent = timeText;
-          if (contentEl && contentEl.textContent !== thoughtContent) contentEl.textContent = thoughtContent;
-        } else {
-          // 🟢 THINKING DONE — collapsed box + streaming answer (no re-render of box)
-          const thoughtContent = displayText.substring(thinkStart + 9, thinkEnd).trim();
-          const finalAnswer = displayText.substring(thinkEnd + 10).trim();
-          const elapsed = Math.max(1, Math.floor((Date.now() - thinkStartTime) / 1000));
-          
-          let answerContainer = botElement.querySelector('.final-answer-container');
-          if (!answerContainer) {
-            botElement.innerHTML = `
-              <div class="think-box collapsed">
-                <div class="think-header" onclick="this.parentElement.classList.toggle('collapsed')">
-                  <i class="fa-solid fa-chevron-down"></i> Thought for ${elapsed} seconds
-                </div>
-                <div class="think-content">${escapeHTML(thoughtContent)}</div>
-              </div>
-              <div class="final-answer-container"></div>
-            `;
-            answerContainer = botElement.querySelector('.final-answer-container');
-          }
-          if (answerContainer) {
-            answerContainer.innerHTML = renderStreamText(finalAnswer);
-          }
-        }
-      } else {
-        botElement.innerHTML = renderStreamText(displayText);
-      }
-      
-      if (window.renderMathInElement) { try { renderMathInElement(botElement, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false }); } catch (e) {} }
-      if (autoScrollEnabled) queueStreamFollow();
-    });
-  }, delay);
-}
+  function receiveChunk(chunk){
+    if(typeof chunk!=="string"||!chunk)return;
+    fullText+=chunk;
+    if(scrubClient(fullText).trim()&&activeStage!=="receiving")renderStage("receiving");
+    scheduleRender();
+  }
+  function scheduleRender(){
+    if(rafId)return;
+    const now=performance.now(),delay=Math.max(0,MIN_RENDER_INTERVAL-(now-lastRenderTime));
+    rafId=setTimeout(function(){
+      rafId=null;lastRenderTime=performance.now();
+      requestAnimationFrame(function(){
+        if(streamFinished||signal?.aborted)return;
+        const displayText=scrubClient(fullText);
+        if(!displayText.trim())return;
+        botElement.innerHTML=renderStreamText(displayText);
+        renderInlineStatus();
+        if(window.renderMathInElement){try{renderMathInElement(botElement,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});}catch(e){}}
+        if(autoScrollEnabled)queueStreamFollow();
+      });
+    },delay);
+  }
 
   try{
   while(true){
@@ -2988,24 +2961,13 @@ async function processStream(response,botElement,userPrompt,botRef,originId,orig
       if(!data)continue;if(data==="[DONE]"){sawDone=true;continue;}
       try{
         const parsed=JSON.parse(data);
-        if(parsed.type==="status" && parsed.status){
-          let stage = "thinking";
-          const s = String(parsed.status).toLowerCase();
-          if(parsed.stage==="youtube_video"){stage="video";isVideoResponse=true;}
-          else if(parsed.stage==="youtube_verified"){stage="video_verified";isVideoResponse=true;}
-          else if(s.indexOf("search")!==-1) stage="searching";
-          else if(s.indexOf("analy")!==-1 || s.indexOf("verif")!==-1) stage="analyzing";
-          else if(s.indexOf("writ")!==-1 || s.indexOf("answer")!==-1) stage="writing";
-          else if(s.indexOf("think")!==-1) stage="thinking";
-          if(!fullText) renderStage(stage);
+        if(parsed.type==="status"){
+          if(["youtube_video","youtube_fallback","youtube_verified"].includes(parsed.stage))isVideoResponse=true;
+          if(typeof parsed.stage==="string")renderStage(parsed.stage);
           continue;
         }
         if(parsed.type==="sources" && Array.isArray(parsed.sources)){sourcesList = parsed.sources;continue;}
-        if(parsed.type==="chunk" && parsed.text){
-          fullText+=parsed.text;
-          scheduleRender();
-          continue;
-        }
+        if(parsed.type==="chunk" && parsed.text){receiveChunk(parsed.text);continue;}
         if(parsed.type==="error"){
           const streamError=new Error(parsed.message||parsed.error||parsed.details||"The AI stream ended unexpectedly.");
           streamError.isQuantumStreamError=true;
@@ -3013,8 +2975,8 @@ async function processStream(response,botElement,userPrompt,botRef,originId,orig
         }
         if(parsed.type==="done"){sawDone=true;continue;}
         if(parsed.candidates?.some(c=>c.finishReason==="STOP"))providerDone=true;
-        const chunk=parsed.candidates&&parsed.candidates[0]&&parsed.candidates[0].content&&parsed.candidates[0].content.parts&&parsed.candidates[0].content.parts[0]&&parsed.candidates[0].content.parts[0].text;
-        if(chunk){fullText+=chunk;scheduleRender();}
+        const parts=parsed.candidates?.[0]?.content?.parts;const chunk=Array.isArray(parts)?parts.filter(p=>p&&!p.thought&&typeof p.text==="string").map(p=>p.text).join(""):"";
+        if(chunk)receiveChunk(chunk);
       }catch(e){
         if(e&&e.isQuantumStreamError)throw e;
       }
@@ -3028,8 +2990,9 @@ async function processStream(response,botElement,userPrompt,botRef,originId,orig
   if(chatHistories[originId]!==originChat)throw new DOMException("Conversation removed","AbortError");
   if(!sawDone&&!providerDone)throw new Error("The AI stream ended before completion. Please retry.");
   
+  fullText=scrubClient(fullText,false);
   if(fullText.trim()){
-    let displayText = scrubClient(fullText);
+    let displayText = fullText;
     // Video content is untrusted text, never an automatic image-generation command.
     const imagePrompt=isVideoResponse?null:extractImagePrompt(displayText);
     
@@ -3044,9 +3007,8 @@ async function processStream(response,botElement,userPrompt,botRef,originId,orig
       return;
     }
 
-  // Final render (Thinking logic finalized) — pass actual elapsed time for consistency
-const finalElapsed = thinkStartTime ? Math.max(1, Math.floor((Date.now() - thinkStartTime) / 1000)) : null;
-botElement.innerHTML = renderMarkdown(displayText, finalElapsed);
+  // Remove the transient progress row once the response is complete.
+botElement.innerHTML = renderMarkdown(displayText);
 
     if(window.renderMathInElement){try{renderMathInElement(botElement,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});}catch(e){}}
     if(!window.renderMathInElement&&/\$\$?|\\\\\(|\\\\\[/.test(displayText)){try{await ensureMathRenderer();renderMathInElement(botElement,{delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}],throwOnError:false});}catch(e){console.warn("Math renderer unavailable",e);}}
