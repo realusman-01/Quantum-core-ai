@@ -1,4 +1,5 @@
 import { put } from '@vercel/blob';
+import { pdfUploadPath, PDF_RETENTION_DAYS } from '../lib/pdf-retention.js';
 import { endpointIdentity, consumeRateLimit, safeError, signPdfReference } from '../lib/endpoint-security.js';
 
 export const config = { runtime: 'nodejs' };
@@ -22,9 +23,10 @@ export default {
       const identity=await endpointIdentity(request,form.get('guestId'));
       await consumeRateLimit(request,identity,'upload',identity.kind==='user'?20:5);
       const safeName=(String(file.name||'document.pdf').normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/\.pdf$/i,'').replace(/^-+|-+$/g,'').slice(0,100)||'document')+'.pdf';
-      const blob=await put('quantum-pdfs/'+Date.now()+'-'+safeName,bytes,{access:'private',addRandomSuffix:true,contentType:'application/pdf'});
+      const retained=process.env.VERCEL_ENV==='production';
+      const blob=await put(pdfUploadPath(safeName,{production:retained}),bytes,{access:'private',addRandomSuffix:true,contentType:'application/pdf'});
       const reference=signPdfReference(blob.pathname,identity);
-      return Response.json({pathname:blob.pathname,reference},{headers:{'Cache-Control':'no-store'}});
+      return Response.json({pathname:blob.pathname,reference,...(retained?{retentionDays:PDF_RETENTION_DAYS}:{})},{headers:{'Cache-Control':'no-store'}});
     } catch(error) {
       const e=safeError(error);
       console.error('[PDF upload]',error?.name||'Error');

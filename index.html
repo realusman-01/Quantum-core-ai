@@ -974,6 +974,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 <div class="settings-section-title">Voice & Accessibility</div>
 <div class="setting-group"><label class="setting-label" data-i18n="voice">Voice & Engine</label><div class="segment" style="margin-bottom:8px;"><button id="voice-male" class="active" onclick="setVoiceGender('male')" data-i18n="male">Male</button><button id="voice-female" onclick="setVoiceGender('female')" data-i18n="female">Female</button></div><label class="setting-label" for="tts-language-select" style="margin:10px 0 6px;">Speech language</label><select id="tts-language-select" onchange="setTtsLanguage(this.value)" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;"><option value="auto">Auto detect</option><option value="ur">Urdu</option><option value="en">English</option><option value="hi">Hindi</option><option value="ar">Arabic</option><option value="ja">Japanese</option></select><div style="font-size:11px;color:var(--muted);margin-top:7px;"><label for="tts-engine-select" class="setting-label" style="display:block;margin:10px 0 6px;">Speech engine</label><select id="tts-engine-select" onchange="setTtsEngine(this.value)" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;"><option value="device">Device voice (default)</option><option value="cloud">Cloud voice (if available)</option></select><div style="margin-top:7px;">Cloud voice sends spoken text to the speech service. If unavailable, your device voice is used.</div></div></div>
 <div class="settings-section-title">Data & Privacy</div>
+<div class="setting-group"><label class="setting-label">PDF file retention</label><div style="font-size:11px;color:var(--muted);line-height:1.5;">New PDF uploads stay private. Access expires after 7 days; the original file is removed on the next daily cleanup. This does not delete your conversation or analysis already saved in chat. Earlier uploads are not changed by this policy.</div></div>
 <div class="setting-row"><span data-i18n="auto_scroll">Auto-Scroll</span><label class="switch"><input type="checkbox" id="auto-scroll-toggle" checked onchange="setAutoScroll(this.checked)" aria-label="Auto-scroll"><span class="slider"></span></label></div>
 <div class="setting-group"><label class="setting-label" data-i18n="stats">Chat Statistics</label><div class="info-box"><span data-i18n="messages">Messages:</span> <strong id="message-count">0</strong><br><span data-i18n="characters">Characters:</span> <strong id="character-count">0</strong></div></div>
 <div class="setting-group"><label class="setting-label" data-i18n="backup">Backup & Export</label>
@@ -1011,7 +1012,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 <input id="file-input" type="file" accept="image/*" style="display:none" onchange="handleImage(event)">
 <button class="tool-btn" onclick="document.getElementById('camera-input').click()" title="Take photo" aria-label="Take photo"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10H2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
 <input id="camera-input" type="file" accept="image/*" capture="environment" style="display:none" onchange="handleImage(event)">
-<button class="tool-btn" onclick="document.getElementById('pdf-input').click()" title="Attach PDF" aria-label="Attach PDF"><svg viewBox="0 0 24 24"><path d="M6 2h8l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M14 2v6h6M8 14h8M8 17h6"/></svg></button>
+<button class="tool-btn" onclick="document.getElementById('pdf-input').click()" title="Attach PDF (7-day private file retention)" aria-label="Attach PDF"><svg viewBox="0 0 24 24"><path d="M6 2h8l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M14 2v6h6M8 14h8M8 17h6"/></svg></button>
 <input id="pdf-input" type="file" accept="application/pdf" style="display:none" onchange="handlePdf(event)">
 <button id="mic-btn" class="tool-btn" onclick="toggleVoiceInput()" title="Voice input" aria-label="Voice input"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></button>
 <button id="gen-img-btn" class="tool-btn" onclick="openImageGenModal()" title="Generate image" aria-label="Generate image"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m4 16 5-5 4 4 3-3 4 4M15 7h.01"/></svg></button>
@@ -3845,10 +3846,10 @@ async function handlePdf(e){
 
     pdfAttachment={name:file.name,size:file.size,text:usefulText.slice(0,12000),pages:pageImages,pageCount:pdf.numPages,pathname:uploaded.pathname,reference:uploaded.reference,mimeType:"application/pdf"};
     document.getElementById("pdf-name").innerText=file.name;
-    document.getElementById("pdf-size").innerText=pdf.numPages+" pages · "+formatBytes(file.size);
+    document.getElementById("pdf-size").innerText=pdf.numPages+" pages · "+formatBytes(file.size)+(uploaded.retentionDays===7?" · 7-day access":"");
     document.getElementById("pdf-preview-chip").style.display="";
     updatePreviewVisibility();
-    showToast("PDF uploaded privately and ready for AI analysis");
+    showToast(uploaded.retentionDays===7?"Private PDF uploaded. Access expires in 7 days; original file cleanup runs daily.":"PDF uploaded privately and ready for AI analysis");
   }catch(err){
     console.error("PDF upload/read failed:",err);
     showToast(err.message||"Could not upload this PDF");

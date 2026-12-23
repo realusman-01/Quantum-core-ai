@@ -4,6 +4,10 @@
     {
       "path": "/api/dream",
       "schedule": "0 19 * * *"
+    },
+    {
+      "path": "/api/pdf-cleanup",
+      "schedule": "0 20 * * *"
     }
   ]
 }

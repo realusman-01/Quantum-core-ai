@@ -40,12 +40,13 @@ assert.equal((await testRadox.fetch()).status,404);
 const mockPath=new URL('./upload.mock.mjs',import.meta.url);
 try {
 writeFileSync(mockPath,readFileSync(new URL('../api/upload.js',import.meta.url),'utf8').replace("import { put } from '@vercel/blob';","const put=globalThis.__mockPut;"));
-let stored=0;globalThis.__mockPut=async()=>{stored++;return {pathname:path}};
+let stored=0;globalThis.__mockPut=async(pathname,_bytes,options)=>{assert.equal(options.access,'private');assert.equal(options.addRandomSuffix,true);stored++;return {pathname}};
 const {default:upload}=await import(mockPath);
 function formReq(content,guestId){const form=new FormData();form.append('file',new Blob([content],{type:'application/pdf'}),'x.pdf');if(guestId)form.set('guestId',guestId);return new Request('https://app.invalid/api/upload',{method:'POST',body:form});}
 assert.equal((await upload.fetch(formReq('not a PDF',guest.id))).status,415);
 assert.equal((await upload.fetch(formReq('%PDF-1.7\n',null))).status,400);
 assert.equal(stored,0);
-const ok=await upload.fetch(formReq('%PDF-1.7\n',guest.id));assert.equal(ok.status,200);const result=await ok.json();assert.equal(stored,1);assert(verifyPdfReference(result.reference,result.pathname,guest));
+process.env.VERCEL_ENV='preview';const ok=await upload.fetch(formReq('%PDF-1.7\n',guest.id));assert.equal(ok.status,200);const result=await ok.json();assert.equal(stored,1);assert(verifyPdfReference(result.reference,result.pathname,guest));assert(!result.pathname.includes('ret7v1-'));assert(!result.retentionDays);
+process.env.VERCEL_ENV='production';const fresh=await upload.fetch(formReq('%PDF-1.7\n',guest.id));assert.equal(fresh.status,200);const freshResult=await fresh.json();assert.match(freshResult.pathname,/^quantum-pdfs\/ret7v1-\d{13}-x\.pdf$/);assert.equal(freshResult.retentionDays,7);assert(verifyPdfReference(freshResult.reference,freshResult.pathname,guest));assert(!verifyPdfReference(freshResult.reference,freshResult.pathname,user));assert.equal(stored,2);
 console.log('PASS: endpoint auth, banned session, invalid bearer, durable quota key/rate failure, title/image/TTS protection, retired diagnostic, PDF validation and signed ownership.');
 } finally { try { unlinkSync(mockPath); } catch {} }
