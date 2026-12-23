@@ -596,7 +596,7 @@ function sourcesEventForClient(searchResults) {
   }));
 }
 
-async function callRadoxAI(model, messages, systemPrompt, temperature) {
+async function callRadoxAI(model, messages, systemPrompt, temperature, stream = true) {
   const key = process.env.RADOX_API_KEY;
   if (!key) throw new Error('RADOX_API_KEY not configured');
   const res = await fetchWithTimeout(RADOX_API, {
@@ -610,7 +610,7 @@ async function callRadoxAI(model, messages, systemPrompt, temperature) {
       messages: [{ role: 'system', content: systemPrompt }, ...messages],
       temperature: typeof temperature === 'number' ? temperature : 0.7,
       max_tokens: 16000,
-      stream: true
+      stream
     })
   }, 60000);
   if (!res.ok) {
@@ -1150,6 +1150,28 @@ export default {
         let succeeded = false;
 
         if (!isDiagram && !hasPdfAttachment) {
+          if (isStudioAgentRequest) {
+            const agentChain = RADOX_MODELS[activeMode] || RADOX_MODELS.fast;
+            for (const model of agentChain) {
+              try {
+                const agentResponse = await callRadoxAI(model, contentsToMessages(contents), finalInstruction, generationConfig.temperature, false);
+                const agentData = await agentResponse.json();
+                const agentText = agentData?.choices?.[0]?.message?.content;
+                if (typeof agentText !== 'string' || !agentText.trim()) throw new Error(`Radox ${model} returned an empty structured response`);
+                send({ type: 'chunk', text: agentText.trim() });
+                await saveConversationEvent(userId, conversationId, 'assistant', agentText.trim());
+                send({ type: 'done' });
+                controller.close();
+                return;
+              } catch (agentError) {
+                lastError = agentError;
+                console.warn('[Studio Agent] Structured completion failed; trying fallback.', { model, error: agentError?.message || agentError });
+              }
+            }
+            send({ type: 'error', message: lastError?.message || 'All coding agent models returned an empty response.' });
+            controller.close();
+            return;
+          }
           const radoxChain = RADOX_MODELS[activeMode] || RADOX_MODELS.fast;
           const baseMessages = contentsToMessages(contents);
           let accumulatedResponse = '';
