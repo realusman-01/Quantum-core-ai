@@ -361,3 +361,50 @@ $("back").onclick=()=>location.href="/";$("projectSelect").onchange=e=>switchPro
  .project-select{min-width:88px!important}
  .actions .btn{padding:6px 7px!important}
 }
+
+
+/* Compact workspace chrome: hide the local-save footer and give project switching its own row */
+.app{grid-template-rows:58px minmax(0,1fr)!important}
+.bottom{display:none!important}
+@media(max-width:760px){
+ .app{grid-template-rows:100px minmax(0,1fr)!important}
+ .top{
+   height:100px!important;min-height:100px!important;
+   display:grid!important;grid-template-columns:minmax(0,1fr);
+   grid-template-rows:38px 42px;align-content:center;align-items:center;
+   gap:5px!important;padding:5px 9px!important;overflow:hidden!important
+ }
+ .top>.brand{
+   display:flex!important;grid-row:1;grid-column:1;
+   align-items:center;justify-self:start;width:100%!important;max-width:none!important;
+   min-width:0;min-height:34px;gap:8px!important;overflow:hidden
+ }
+ .top>.brand .mark{flex:0 0 32px;margin:0!important}
+ .top>.brand .brand-copy{display:flex;flex-direction:column;min-width:0;overflow:hidden;white-space:nowrap}
+ .top>.brand .brand-title{font-size:11px!important;letter-spacing:.6px!important;line-height:15px}
+ .top>.brand small{font-size:8px!important;letter-spacing:1.1px!important;line-height:11px}
+ .top>.actions{
+   grid-row:2;grid-column:1;display:grid!important;
+   grid-template-columns:minmax(112px,1fr) repeat(5,36px);
+   width:100%!important;min-width:0;margin:0!important;gap:5px!important;
+   align-items:center;justify-content:stretch;overflow:hidden
+ }
+ .top>.actions .project-select{
+   display:block!important;width:100%!important;min-width:0!important;max-width:none!important;
+   height:36px!important;padding:0 7px!important;font-size:11px!important;
+   text-overflow:ellipsis;white-space:nowrap;overflow:hidden
+ }
+ .top>.actions .btn{
+   display:inline-flex!important;align-items:center;justify-content:center;
+   width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;
+   padding:0!important;margin:0!important;white-space:nowrap
+ }
+ .top>.actions .btn .hide-mobile{display:none!important}
+}
+@media(max-width:380px){
+ .app{grid-template-rows:96px minmax(0,1fr)!important}
+ .top{height:96px!important;min-height:96px!important;grid-template-rows:35px 40px;padding:5px 7px!important}
+ .top>.actions{grid-template-columns:minmax(96px,1fr) repeat(5,33px);gap:4px!important}
+ .top>.actions .btn{width:33px!important;min-width:33px!important;height:34px!important;min-height:34px!important}
+ .top>.actions .project-select{height:34px!important}
+}
