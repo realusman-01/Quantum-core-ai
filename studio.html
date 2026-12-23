@@ -95,7 +95,9 @@ async function ask(){
         if(token)auth.Authorization="Bearer "+token;
       }catch(authError){console.warn("Studio auth session unavailable",authError)}
     }
-    const currentContents=editorGet()||"";\n    const boundedContents=currentContents.length>8000?currentContents.slice(0,8000)+"\\n[File content truncated to fit the AI context limit.]":currentContents;\n    const projectContext="Project: "+project.name+"\\nFiles: "+Object.keys(project.files).join(", ")+"\\nCurrent file: "+(file||"none")+"\\nCurrent file contents:\\n"+boundedContents+"\\n\\nUser request:\\n"+q;
+    const currentContents=editorGet()||"";
+    const boundedContents=currentContents.length>8000?currentContents.slice(0,8000)+"\n[File content truncated to fit the AI context limit.]":currentContents;
+    const projectContext="Project: "+project.name+"\nFiles: "+Object.keys(project.files).join(", ")+"\nCurrent file: "+(file||"none")+"\nCurrent file contents:\n"+boundedContents+"\n\nUser request:\n"+q;
     const contents=[...history.slice(-8),{role:"user",parts:[{text:projectContext}]}];
     const payload={
       contents,
