@@ -2,18 +2,37 @@
 :root{color-scheme:dark;--bg:#0b0d12;--panel:#141720;--panel2:#1b1f2a;--line:#2a2e3a;--text:#ececf3;--muted:#969bad;--accent:#a78bfa;font-family:Inter,system-ui,sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text)}button,input,textarea{font:inherit}button{cursor:pointer;color:inherit}.app{height:100dvh;display:grid;grid-template-rows:58px 1fr 25px}.top{display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--line);background:#11141c}.brand{font-weight:850;letter-spacing:.7px}.brand small{display:block;font-size:9px;color:var(--muted);letter-spacing:1.7px}.mark{display:inline-grid;place-items:center;width:32px;height:32px;margin-right:8px;border-radius:10px;background:linear-gradient(135deg,#8b5cf6,#6366f1)}.actions{margin-left:auto;display:flex;gap:7px;flex-shrink:0}.actions .btn{white-space:nowrap}.btn{border:1px solid var(--line);background:var(--panel2);padding:8px 11px;border-radius:9px;font-size:12px;font-weight:650}.btn.primary{background:linear-gradient(135deg,#8b5cf6,#6366f1);border:0}.main{min-height:0;display:grid;grid-template-columns:220px minmax(0,1fr) 300px;gap:1px;background:var(--line)}.side,.center,.right{min-width:0;min-height:0;background:var(--panel)}.side,.right{display:flex;flex-direction:column}.head{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 13px;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:1px;font-weight:800}.project-name{padding:14px 13px 8px;color:var(--muted);font-size:10px;text-transform:uppercase}.tree{flex:1;overflow:auto;padding:0 7px}.file{width:100%;display:flex;gap:8px;align-items:center;padding:9px;border:0;border-radius:7px;background:transparent;text-align:left;font-size:12px;color:#c9cbd5}.file.active,.file:hover{background:#282437;color:white}.file i{color:#b39ce9}.side-foot{padding:10px;border-top:1px solid var(--line);display:flex;gap:6px;flex-wrap:wrap}.side-foot .btn{flex:1 1 auto;padding:8px 7px;font-size:10px}.mobile-only{display:none}.center{display:flex;flex-direction:column;overflow:hidden}.toolbar{height:46px;display:flex;align-items:center;gap:7px;padding:0 10px;border-bottom:1px solid var(--line)}.tabs{flex:1;overflow:auto;font-size:11px;color:#d8d8e1}.work{position:relative;flex:1;min-height:0}.editor{position:absolute;inset:0}.editor textarea{width:100%;height:100%;resize:none;border:0;outline:0;background:#0e1118;color:#e7e7ef;padding:18px;font:13px/1.65 ui-monospace,Consolas,monospace;white-space:pre;tab-size:2}.preview{position:absolute;inset:0;display:none;background:white}.preview iframe{width:100%;height:100%;border:0;background:white}.console{position:absolute;left:0;right:0;bottom:0;height:190px;background:#090c12;border-top:1px solid var(--line);display:none;z-index:3;flex-direction:column}.console.show{display:flex}.console-log{flex:1;overflow:auto;padding:10px;font:11px/1.6 ui-monospace,monospace;color:#b8c2d8;white-space:pre-wrap}.console-entry{display:flex;gap:8px;padding:8px;border-top:1px solid var(--line)}.console-entry span{color:#a78bfa;font:12px monospace}.console-entry input{flex:1;min-width:0;background:transparent;color:white;border:0;outline:0;font:12px monospace}.right{overflow:hidden}.intro{padding:13px;border-bottom:1px solid var(--line)}.intro strong{font-size:13px}.intro p{font-size:11px;color:var(--muted);line-height:1.5}.log{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:12px}.bubble{font-size:12px;line-height:1.6;overflow-wrap:anywhere}.bubble.user{align-self:flex-end;background:#302743;padding:9px 11px;border-radius:12px 12px 3px 12px}.bubble pre{white-space:pre-wrap;background:#0b0d12;padding:10px;border:1px solid var(--line);border-radius:8px}.agent{padding:10px;border-top:1px solid var(--line)}.agent textarea{width:100%;height:82px;resize:vertical;background:#0d1017;color:white;border:1px solid var(--line);border-radius:9px;padding:10px;font-size:12px}.agent-foot{display:flex;justify-content:space-between;align-items:center;margin-top:7px;font-size:10px;color:var(--muted)}.bottom{display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#171a23;border-top:1px solid var(--line);font-size:10px;color:var(--muted)}#toast{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);background:#302743;border:1px solid #66518e;border-radius:9px;padding:10px 14px;font-size:12px;opacity:0;pointer-events:none}#toast.show{opacity:1}.mobile-tabs{display:none}
 @media(max-width:900px){.main{grid-template-columns:190px minmax(0,1fr)}.right{display:none}.right.mobile-show{display:flex;position:absolute;inset:0;z-index:6}.hide-mobile{display:none}}
 @media(max-width:620px){.top{padding:0 7px;gap:5px}.brand{font-size:11px;letter-spacing:.3px}.brand small{font-size:8px}.mark{width:29px;height:29px;margin-right:4px}.actions{gap:4px}.actions .btn{padding:8px 9px}.main{display:block;position:relative}.side{position:absolute;inset:0 22% 0 0;z-index:4;display:none;box-shadow:0 15px 50px #0009}.side.open{display:flex}.center{height:100%}.mobile-only{display:inline-flex}.mobile-tabs{display:flex;gap:5px;padding:6px;border-bottom:1px solid var(--line)}.mobile-tabs button{flex:1;background:transparent;border:1px solid var(--line);padding:8px;border-radius:8px;font-size:11px}.mobile-tabs button.active{background:#302743}.toolbar{height:42px}}
+/* Quantum Studio 2.0 */
+:root{--bg:#090b12;--panel:#10141f;--panel2:#171d2b;--line:#252d40;--text:#f2f3fb;--muted:#929bb1;--accent:#9b82ff}
+body{background:radial-gradient(ellipse at 48% -18%,#242044 0%,#090b12 52%);font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.top{background:rgba(13,16,26,.92);backdrop-filter:blur(18px);border-color:#252a3c}.mark{box-shadow:0 5px 22px #7959e755}
+.btn{border-color:#2a3145;background:linear-gradient(180deg,#1b2232,#151a27);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}.btn:hover{transform:translateY(-1px);border-color:#7965c8;box-shadow:0 5px 18px #0003}.btn:active{transform:scale(.97)}.btn.primary{background:linear-gradient(135deg,#9275ff,#6256db);box-shadow:0 5px 20px #7660ef30}
+.main{gap:1px;background:#272d40}.side,.center,.right{background:rgba(16,20,31,.97)}.head{color:#c9cce0;letter-spacing:1.2px;background:linear-gradient(90deg,#ffffff04,transparent);border-color:#252d40}.project-name{letter-spacing:1px}
+.file{border:1px solid transparent;transition:background .16s ease,border-color .16s ease}.file.active,.file:hover{background:linear-gradient(90deg,#30264f,#211e36);border-color:#594b8b}.file i{width:15px;text-align:center}
+.toolbar{background:#111622;border-color:#252d40}.tabs{font-weight:650}.work{background:#0b0e16}.editor,.preview{animation:studioFade .22s ease}
+.right{background:linear-gradient(180deg,#131827,#10141f)}.intro{padding:16px;border-bottom-color:#293047;background:radial-gradient(ellipse at 100% 0%,#5540a51e,transparent 65%)}
+.intro strong{display:block;font-size:15px;margin-top:9px}.intro p{font-size:11px;line-height:1.65;color:#a6aec2}
+.agent-connected{font-size:9px;font-weight:800;letter-spacing:1.1px;color:#a8a0ff;display:flex;align-items:center;gap:7px}.live-dot{width:7px;height:7px;border-radius:50%;background:#4ade9b;box-shadow:0 0 12px #4ade9b;animation:studioPulse 1.8s infinite}
+.agent-capabilities{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}.agent-capabilities span{font-size:9px;padding:5px 7px;border:1px solid #303750;border-radius:20px;color:#bbc0d2;background:#ffffff05}.agent-capabilities i{color:#aa98ff;margin-right:3px}
+.log{gap:10px}.bubble{padding:11px 12px;border:1px solid #293047;border-radius:11px;background:#171d2b;color:#e4e7f3;animation:studioFade .2s ease}.bubble.user{background:linear-gradient(135deg,#332a55,#25213c);border-color:#50447c;border-radius:12px 12px 4px 12px}
+.agent-result{padding:12px;border:1px solid #3c3760;border-radius:12px;background:linear-gradient(145deg,#211d38,#151a27);animation:studioFade .25s ease}.agent-result strong{font-size:12px;color:#d9d1ff}.agent-result p{font-size:11px;line-height:1.6;color:#c4c8d8}.agent-changes{display:grid;gap:5px;margin:10px 0}.agent-change{display:flex;align-items:center;gap:8px;font-size:10px;color:#c8cce0;padding:6px 7px;border-radius:7px;background:#ffffff06}.agent-change i{color:#aa98ff;width:13px;text-align:center}.agent-result .btn{width:100%;margin-top:4px}
+.agent{background:#111622;border-top-color:#293047;padding:12px}.agent textarea{height:100px;border-color:#303750;background:#0c1019;line-height:1.5;transition:border-color .2s,box-shadow .2s}.agent textarea:focus{outline:none;border-color:#8872e7;box-shadow:0 0 0 3px #8872e722}.agent-foot{font-size:9px;gap:6px}
+.bottom{background:#101521;border-color:#252d40}#toast{z-index:20;box-shadow:0 12px 40px #0008;transition:opacity .2s}
+@keyframes studioFade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}@keyframes studioPulse{0%,100%{opacity:1}50%{opacity:.45}}
+@media(max-width:900px){.right.mobile-show{background:#101521;box-shadow:-18px 0 50px #0008}}
+@media(max-width:620px){.top{min-height:54px}.actions .btn{font-size:10px;padding:8px}.main{background:#111521}.mobile-tabs{background:#111622}.mobile-tabs button{border-color:#2c3449;color:#bfc5d8}.mobile-tabs button.active{background:#30264e;border-color:#6755a5}.agent textarea{height:86px}.intro{padding:12px}.agent-result{margin-bottom:4px}}
 </style></head><body><div class="app">
-<header class="top"><div class="brand"><span class="mark"><i class="fa-solid fa-code"></i></span>QUANTUM STUDIO<small>BUILD · CODE · CREATE</small></div><div class="actions"><button class="btn" id="back">← <span class="hide-mobile">Quantum Core</span></button><button class="btn" id="import" aria-label="Import project"><i class="fa-solid fa-file-import"></i><span class="hide-mobile"> Import</span></button><button class="btn" id="export" aria-label="Export project"><i class="fa-solid fa-file-export"></i><span class="hide-mobile"> Export</span></button><button class="btn primary" id="newProject">+ <span class="hide-mobile">New project</span></button></div></header>
+<header class="top"><div class="brand"><span class="mark"><i class="fa-solid fa-code"></i></span>QUANTUM STUDIO<small>BUILD · CODE · CREATE</small></div><div class="actions"><button class="btn" id="back">← <span class="hide-mobile">Quantum Core</span></button><button class="btn" id="import" aria-label="Import project"><i class="fa-solid fa-file-import"></i><span class="hide-mobile"> Import</span></button><button class="btn" id="undoChanges" aria-label="Undo agent changes"><i class="fa-solid fa-rotate-left"></i><span class="hide-mobile"> Undo</span></button><button class="btn" id="export" aria-label="Export project"><i class="fa-solid fa-file-export"></i><span class="hide-mobile"> Export</span></button><button class="btn primary" id="newProject">+ <span class="hide-mobile">New project</span></button></div></header>
 <main class="main"><aside class="side" id="side"><div class="head">PROJECT EXPLORER <span><button class="btn" id="newFile">+ File</button> <button class="btn mobile-only" id="closeFiles" aria-label="Close files">×</button></span></div><div class="project-name" id="projectName">My Project</div><div class="tree" id="tree"></div><div class="side-foot"><button class="btn" id="rename">Rename</button><button class="btn" id="deleteFile">Delete file</button><button class="btn" id="delete">Delete project</button></div></aside>
 <section class="center"><div class="mobile-tabs"><button class="active" data-tab="files">Files</button><button data-tab="code">Code</button><button data-tab="preview">Preview</button><button data-tab="ai">AI</button></div><div class="toolbar"><div class="tabs" id="activeFile">index.html</div><button class="btn" id="codeTab">Code</button><button class="btn" id="previewTab">Preview</button><button class="btn" id="consoleToggle">Console</button><button class="btn primary" id="run">▶ Run</button></div><div class="work"><div class="editor" id="editor"><div id="monacoEditor" style="width:100%;height:100%"></div><textarea id="code" spellcheck="false" style="display:none"></textarea></div><div class="preview" id="preview"><iframe id="frame" title="Project preview" sandbox="allow-scripts"></iframe></div><div class="console" id="console"><div class="console-log" id="consoleLog">Quantum Studio Project Console\nType help to see available project commands. This is a restricted project console, not a system shell.</div><div class="console-entry"><span>qc $</span><input id="consoleInput" autocomplete="off" spellcheck="false" placeholder="help, ls, cat index.html, preview, status, clear"></div></div></div></section>
-<aside class="right" id="right"><div class="head">✦ AI DEVELOPER <span><button class="btn" id="clearAI">Clear</button> <button class="btn mobile-only" id="closeAI" aria-label="Close AI">×</button></span></div><div class="intro"><strong>Quantum AI Coding Agent</strong><p>Ask for code, explanations, debugging or improvements. Review suggestions before applying them.</p></div><div class="log" id="log"><div class="bubble">Welcome to Quantum Studio. Select a file and tell me what you want to build.</div></div><div class="agent"><textarea id="prompt" placeholder="Ask Quantum AI to build or debug something..."></textarea><div class="agent-foot"><span>Quantum Core AI</span><button class="btn primary" id="ask">Ask AI ↗</button></div></div></aside></main>
-<footer class="bottom"><span id="save">● Saved locally</span><span id="lang">HTML · UTF-8</span></footer></div><input type="file" id="fileImport" accept=".json,.qstudio.json" hidden><div id="toast"></div>
+<aside class="right" id="right"><div class="head">✦ AI DEVELOPER <span><button class="btn" id="clearAI">Clear</button> <button class="btn mobile-only" id="closeAI" aria-label="Close AI">×</button></span></div><div class="intro"><div class="agent-connected"><span class="live-dot"></span> PROJECT CONNECTED</div><strong>Autonomous Coding Agent</strong><p>Tell the agent what to build, fix or improve. It scans your project and applies file changes automatically.</p><div class="agent-capabilities"><span><i class="fa-solid fa-folder-tree"></i> Multi-file</span><span><i class="fa-solid fa-wand-magic-sparkles"></i> Auto-implement</span><span><i class="fa-solid fa-clock-rotate-left"></i> Undo</span></div></div><div class="log" id="log"><div class="bubble">Welcome to Quantum Studio. Select a file and tell me what you want to build.</div></div><div class="agent"><textarea id="prompt" placeholder="Ask Quantum AI to build or debug something..."></textarea><div class="agent-foot"><span><i class="fa-solid fa-shield-halved"></i> Changes are reversible</span><button class="btn primary" id="ask"><i class="fa-solid fa-wand-magic-sparkles"></i> Implement</button></div></div></aside></main>
+<footer class="bottom"><span id="save">● Saved locally</span><span id="lang">HTML · UTF-8</span></footer></div><input type="file" id="fileImport" accept=".zip,.json,.qstudio.json,application/zip" hidden><div id="toast"></div>
 <script>
 (function(){
 "use strict";
 try{window.quantumStudioSupabase=window.supabase.createClient("https://lxykguzcbduihevdnqxo.supabase.co","sb_publishable_MB2IQunxTua-G4oLkweSWw_qDOZalQg",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"pkce"}})}catch(e){}
 const $=id=>document.getElementById(id),STORE="qc_studio_projects_v1",ACTIVE="qc_studio_active_v1";
-let projects=[],project=null,file=null,history=[],timer=null,monacoEditor=null;
+let projects=[],project=null,file=null,history=[],undoStack=[],timer=null,monacoEditor=null;
 const starter={"index.html":"<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>My Website</title>\n<style>body{font-family:system-ui;padding:40px;background:#f5f3ff;color:#211b35}h1{color:#6d45bd}</style>\n</head>\n<body>\n<h1>Hello, Quantum Studio!</h1>\n<p>Edit this page and press Run.</p>\n<button onclick=\"document.querySelector('p').textContent='It works!'\">Test button</button>\n</body>\n</html>","style.css":"body { font-family: system-ui; }\n","script.js":"console.log('Hello from Quantum Studio');\n"};
 function studioGuestId(){
   const key="quantum_memory_user_id";
@@ -76,95 +95,96 @@ function consoleWrite(t){const el=$("consoleLog");el.textContent+="\n"+String(t)
 function consoleCommand(raw){const cmd=String(raw||"").trim();if(!cmd)return;consoleWrite("qc $ "+cmd);const parts=cmd.split(/\s+/),op=parts[0].toLowerCase(),arg=parts.slice(1).join(" ");if(op==="help")consoleWrite("Commands: help, ls, cat <file>, status, preview, clear");else if(op==="ls")consoleWrite(Object.keys(project.files).join("\n")||"(no files)");else if(op==="cat"){if(!arg)consoleWrite("Usage: cat <filename>");else if(Object.prototype.hasOwnProperty.call(project.files,arg))consoleWrite(project.files[arg]);else consoleWrite("File not found: "+arg)}else if(op==="status")consoleWrite("Project: "+project.name+"\nFiles: "+Object.keys(project.files).length+"\nCurrent file: "+(file||"none")+"\nStorage: browser-local");else if(op==="preview")run();else if(op==="clear")$("consoleLog").textContent="Quantum Studio Project Console";else consoleWrite("Unknown command. Type help.")}
 function bubble(role,text){let d=document.createElement("div");d.className="bubble "+role;d.textContent=text;$("log").append(d);$("log").scrollTop=$("log").scrollHeight;return d}
 function extract(text){const fence=String.fromCharCode(96).repeat(3);const first=String(text).indexOf(fence);if(first<0)return null;const lineEnd=String(text).indexOf("\n",first+3);if(lineEnd<0)return null;const end=String(text).indexOf(fence,lineEnd+1);return end<0?null:String(text).slice(lineEnd+1,end)}
-async function ask(){
-  const q=$("prompt").value.trim();
-  if(!q||$("ask").disabled)return;
-  save();
-  $("prompt").value="";
-  bubble("user",q);
-  const out=bubble("ai","Connecting to Quantum AI…");
-  $("ask").disabled=true;
-  const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),120000);
+function safeProjectPath(value){
+  const path=String(value||"").trim().replace(/\\\\/g,"/");
+  if(!path||path.length>180||path.startsWith("/")||/^[a-zA-Z]:/.test(path)||path.split("/").some(part=>!part||part==="."||part==="..")||/[\\x00-\\x1f]/.test(path))return null;
+  return path;
+}
+function extractAgentPayload(raw){
+  let value=String(raw||"").trim();const fence=String.fromCharCode(96).repeat(3);
+  if(value.startsWith(fence)){const end=value.indexOf(fence,3);if(end>3)value=value.slice(3,end).replace(/^json\\s*/i,"").trim()}
+  try{return JSON.parse(value)}catch(e){}
+  const first=value.indexOf("{"),last=value.lastIndexOf("}");
+  if(first>=0&&last>first){try{return JSON.parse(value.slice(first,last+1))}catch(e){}}
+  return null;
+}
+function renderAgentResult(summary,changed){
+  const card=document.createElement("div");card.className="agent-result";
+  const title=document.createElement("strong");title.textContent="Implementation complete";
+  const message=document.createElement("p");message.textContent=summary||"Project files updated.";
+  const list=document.createElement("div");list.className="agent-changes";
+  changed.forEach(item=>{const row=document.createElement("div");row.className="agent-change";const icon=document.createElement("i");icon.className=item.type==="delete"?"fa-regular fa-trash-can":"fa-regular fa-file-code";const label=document.createElement("span");label.textContent=(item.type==="delete"?"Deleted · ":item.type==="create"?"Created · ":"Updated · ")+item.path;row.append(icon,label);list.append(row)});
+  const undo=document.createElement("button");undo.className="btn";undo.textContent="Undo all changes";undo.onclick=undoChanges;card.append(title,message,list,undo);$("log").append(card);$("log").scrollTop=$("log").scrollHeight;
+}
+function undoChanges(){
+  const snapshot=undoStack.pop();if(!snapshot)return toast("There are no changes to undo.");
+  project.files={...snapshot.files};project.updated=Date.now();file=snapshot.file&&project.files[snapshot.file]?snapshot.file:Object.keys(project.files)[0]||null;
+  render();if(file)openFile(file);save();toast("Agent changes undone.");
+}
+async function loadZipLibrary(){
+  if(window.JSZip)return window.JSZip;if(window.__qcZipLoading)return window.__qcZipLoading;
+  window.__qcZipLoading=new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";script.onload=()=>window.JSZip?resolve(window.JSZip):reject(new Error("ZIP library failed to load"));script.onerror=()=>reject(new Error("Could not load ZIP support. Check your connection."));document.head.appendChild(script)});
+  return window.__qcZipLoading;
+}
+async function importProject(f){
+  if(!f)return;
   try{
-    let auth={};
-    if(window.quantumStudioSupabase){
-      try{
-        const sessionResult=await window.quantumStudioSupabase.auth.getSession();
-        const token=sessionResult&&sessionResult.data&&sessionResult.data.session&&sessionResult.data.session.access_token;
-        if(token)auth.Authorization="Bearer "+token;
-      }catch(authError){console.warn("Studio auth session unavailable",authError)}
+    let files={},projectName=name(f.name.replace(/\\.(zip|qstudio\\.json|json)$/i,""));
+    if(/\\.zip$/i.test(f.name)){
+      const JSZip=await loadZipLibrary(),zip=await JSZip.loadAsync(f,{checkCRC32:true}),entries=Object.entries(zip.files).filter(([path,item])=>!item.dir);
+      if(!entries.length||entries.length>300)throw new Error("ZIP must contain 1 to 300 files.");
+      let total=0;
+      for(const [rawPath,item] of entries){const path=safeProjectPath(rawPath);if(!path)throw new Error("ZIP contains an unsafe file path.");const data=await item.async("uint8array");total+=data.byteLength;if(data.byteLength>1000000||total>10000000)throw new Error("Project ZIP exceeds the 10 MB import limit.");files[path]=new TextDecoder("utf-8",{fatal:false}).decode(data)}
+    }else{
+      const d=JSON.parse(await f.text());if(d.format!=="quantum-studio-project"||!d.files)throw new Error("Unsupported project backup.");
+      projectName=name(d.name||projectName);for(const [rawPath,value] of Object.entries(d.files)){const path=safeProjectPath(rawPath);if(path&&typeof value==="string"&&value.length<=1000000)files[path]=value}
     }
-    const currentContents=editorGet()||"";
-    const boundedContents=currentContents.length>8000?currentContents.slice(0,8000)+"\n[File content truncated to fit the AI context limit.]":currentContents;
-    const projectContext="Project: "+project.name+"\nFiles: "+Object.keys(project.files).join(", ")+"\nCurrent file: "+(file||"none")+"\nCurrent file contents:\n"+boundedContents+"\n\nUser request:\n"+q;
-    const contents=[...history.slice(-8),{role:"user",parts:[{text:projectContext}]}];
-    const payload={
-      contents,
-      systemInstruction:{parts:[{text:"You are Quantum Studio, an expert software development assistant inside Quantum Core AI. Help with coding, debugging, architecture and learning. When asked to create or modify a file, identify its filename and provide the complete contents in a fenced code block. Never claim that you have changed, saved, run or deployed files. Explain any assumptions and keep advice safe and accurate."}]},
-      generationConfig:{temperature:0.35},
-      mode:"fast",
-      guestId:studioGuestId(),
-      conversationId:"studio_"+project.id
-    };
-    out.textContent="Waiting for Quantum AI…";
+    if(!Object.keys(files).length)throw new Error("No valid project files found.");if(Object.keys(files).length>300)throw new Error("Project contains too many files.");
+    save();project={id:"p"+Date.now(),name:projectName,files,updated:Date.now()};projects.unshift(project);file=Object.keys(files)[0];history=[];undoStack=[];render();openFile(file);toast("Project imported successfully.");
+  }catch(e){toast("Import failed: "+(e.message||"Invalid project file"))}
+}
+async function exportProject(){
+  save();try{const JSZip=await loadZipLibrary(),zip=new JSZip();Object.entries(project.files).forEach(([path,content])=>zip.file(path,content));
+    const blob=await zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:6}}),url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download=name(project.name)+".zip";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);toast("Project ZIP exported.");
+  }catch(e){toast("ZIP export failed: "+(e.message||"Unknown error"))}
+}
+async function ask(){
+  const q=$("prompt").value.trim();if(!q||$("ask").disabled)return;
+  save();$("prompt").value="";bubble("user",q);const out=bubble("ai","Scanning project files…");$("ask").disabled=true;
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),180000);
+  try{
+    let auth={};if(window.quantumStudioSupabase){try{const sessionResult=await window.quantumStudioSupabase.auth.getSession();const token=sessionResult?.data?.session?.access_token;if(token)auth.Authorization="Bearer "+token}catch(e){}}
+    const allFiles=Object.entries(project.files),manifest=allFiles.map(([path,content])=>({path,chars:String(content).length}));let budget=52000,projectFiles=[];
+    for(const [path,content] of allFiles){if(budget<=0)break;const value=String(content||""),clipped=value.length>budget?value.slice(0,budget)+"\\n[File truncated for context]":value;projectFiles.push({path,content:clipped});budget-=clipped.length}
+    const projectContext="PROJECT: "+project.name+"\\nCURRENT FILE: "+(file||"none")+"\\nFILE MANIFEST:\\n"+JSON.stringify(manifest)+"\\nPROJECT FILE CONTENTS:\\n"+JSON.stringify(projectFiles)+"\\n\\nUSER TASK:\\n"+q;
+    const payload={contents:[{role:"user",parts:[{text:projectContext}]}],systemInstruction:{parts:[{text:"You are the autonomous multi-file coding agent inside Quantum Studio. Return a single valid JSON object only with schema {summary:string,operations:[{type:'write',path:string,content:string},{type:'delete',path:string}]}. Write means create or replace the complete file. Never return diffs or snippets. Use the supplied project files as context, preserve unrelated behavior, update all dependent files, and avoid placeholders. Do not include Markdown fences or text outside JSON. Use operations:[] if no file changes are needed. Never claim tests or deployment were run. Paths must be relative and contain no .. segments."}]},generationConfig:{temperature:0.2,maxOutputTokens:12288},mode:"fast",guestId:studioGuestId(),conversationId:"studio_"+project.id};
+    out.textContent="Quantum Agent is reviewing "+allFiles.length+" project files…";
     const response=await fetch("/api/chat",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},auth),body:JSON.stringify(payload),signal:controller.signal});
-    if(!response.ok){
-      let message="Request failed ("+response.status+")";
-      try{const data=await response.json();if(data&&data.error)message=data.error;else if(data&&data.message)message=data.message}catch(e){}
-      throw new Error(message);
+    if(!response.ok){let message="Request failed ("+response.status+")";try{const data=await response.json();if(data?.error)message=data.error;else if(data?.message)message=data.message}catch(e){}throw new Error(message)}
+    if(!response.body)throw new Error("AI server returned an empty response stream.");
+    const reader=response.body.getReader(),decoder=new TextDecoder("utf-8");let buffer="",answer="",streamError="";
+    const consumeLine=line=>{const trimmed=line.trim();if(!trimmed.startsWith("data:"))return;const raw=trimmed.slice(5).trim();if(!raw||raw==="[DONE]")return;let event;try{event=JSON.parse(raw)}catch(e){return}if(event.type==="chunk"&&typeof event.text==="string")answer+=event.text;else if(event.type==="error")streamError=event.message||event.error||"AI provider error";else if(event.type==="status"&&event.status&&!answer)out.textContent=event.status};
+    while(true){const part=await reader.read();if(part.done)break;buffer+=decoder.decode(part.value,{stream:true});const lines=buffer.split(/\\r?\\n/);buffer=lines.pop()||"";for(const line of lines)consumeLine(line)}
+    buffer+=decoder.decode();if(buffer.trim())consumeLine(buffer);if(streamError&&!answer)throw new Error(streamError);if(!answer.trim())throw new Error(streamError||"AI returned an empty response.");
+    const result=extractAgentPayload(answer);if(!result||!Array.isArray(result.operations))throw new Error("Agent did not return valid structured file changes. Retry with a smaller task.");
+    if(result.operations.length>80)throw new Error("Agent proposed too many file operations. Split this task into smaller steps.");
+    const nextFiles={...project.files},changed=[];let totalBytes=Object.values(nextFiles).reduce((n,v)=>n+String(v).length,0);
+    for(const op of result.operations){const path=safeProjectPath(op.path);if(!path)throw new Error("Agent proposed an invalid file path.");
+      if(op.type==="write"){if(typeof op.content!=="string"||op.content.length>1000000)throw new Error("Invalid or oversized file content: "+path);totalBytes-=String(nextFiles[path]||"").length;totalBytes+=op.content.length;if(totalBytes>10000000)throw new Error("Updated project exceeds the 10 MB workspace limit.");const type=Object.prototype.hasOwnProperty.call(nextFiles,path)?"update":"create";nextFiles[path]=op.content;changed.push({type,path})}
+      else if(op.type==="delete"){if(Object.prototype.hasOwnProperty.call(nextFiles,path)){totalBytes-=String(nextFiles[path]||"").length;delete nextFiles[path];changed.push({type:"delete",path})}}
+      else throw new Error("Agent proposed an unsupported operation.");
     }
-    if(!response.body)throw new Error("The AI server returned an empty response stream.");
-    const reader=response.body.getReader();
-    const decoder=new TextDecoder("utf-8");
-    let buffer="",answer="",streamError="";
-    const consumeLine=line=>{
-      const trimmed=line.trim();
-      if(!trimmed.startsWith("data:"))return;
-      const raw=trimmed.slice(5).trim();
-      if(!raw||raw==="[DONE]")return;
-      let event;
-      try{event=JSON.parse(raw)}catch(e){return}
-      if(event.type==="chunk"&&typeof event.text==="string")answer+=event.text;
-      else if(event.type==="error")streamError=event.message||event.error||"The AI provider returned an error.";
-      else if(event.type==="status"&&event.status&&!answer)out.textContent=event.status;
-    };
-    while(true){
-      const part=await reader.read();
-      if(part.done)break;
-      buffer+=decoder.decode(part.value,{stream:true});
-      const lines=buffer.split(/\r?\n/);
-      buffer=lines.pop()||"";
-      for(const line of lines)consumeLine(line);
-    }
-    buffer+=decoder.decode();
-    if(buffer.trim())consumeLine(buffer);
-    if(streamError&&!answer)throw new Error(streamError);
-    if(!answer.trim())throw new Error(streamError||"Quantum AI finished without sending any text. Please try again.");
-    out.textContent=answer;
-    const code=extract(answer);
-    if(code){
-      const apply=document.createElement("button");
-      apply.className="btn";
-      apply.textContent="Apply code to "+(file||"current file");
-      apply.onclick=()=>{
-        if(!file)return toast("Select or create a file first.");
-        editorSet(code);
-        schedule();
-        toast("Code applied. Review it before running.");
-      };
-      out.append(document.createElement("br"),apply);
-    }
-    history.push({role:"user",parts:[{text:projectContext}]},{role:"model",parts:[{text:answer}]});
-  }catch(error){
-    out.textContent=error&&error.name==="AbortError"?"Quantum AI took too long to respond. Please try again.":"Quantum AI error: "+(error&&error.message?error.message:"Unknown error");
-  }finally{
-    clearTimeout(timeout);
-    $("ask").disabled=false;
-  }
+    if(!Object.keys(nextFiles).length)throw new Error("The agent cannot remove every project file.");
+    if(changed.length){undoStack.push({files:{...project.files},file});if(undoStack.length>20)undoStack.shift();project.files=nextFiles;project.updated=Date.now();if(!file||!project.files[file])file=Object.keys(project.files)[0];render();openFile(file);save()}
+    out.textContent=changed.length?"Implemented "+changed.length+" file change(s).":"No file changes were needed.";
+    if(changed.length)renderAgentResult(result.summary,changed);else{const note=document.createElement("p");note.textContent=result.summary||"The project already meets this request.";out.append(note)}
+    history.push({role:"user",parts:[{text:q}]},{role:"model",parts:[{text:result.summary||"Implemented "+changed.length+" project changes."}]});history=history.slice(-6);
+  }catch(error){out.textContent=error?.name==="AbortError"?"Agent timed out. Try splitting the task into smaller changes.":"Agent error: "+(error?.message||"Unknown error")}
+  finally{clearTimeout(timeout);$("ask").disabled=false}
 }
 function initMonaco(){const loader=document.createElement("script");loader.src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js";loader.onload=()=>{try{window.require.config({paths:{vs:"https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs"}});window.require(["vs/editor/editor.main"],()=>{try{monacoEditor=window.monaco.editor.create($("monacoEditor"),{value:editorGet(),language:languageId(file),theme:"vs-dark",automaticLayout:true,fontSize:13,minimap:{enabled:false},wordWrap:"on",scrollBeyondLastLine:false,padding:{top:14,bottom:14},fontFamily:"Consolas, 'Courier New', monospace"});monacoEditor.onDidChangeModelContent(()=>{$("code").value=monacoEditor.getValue();schedule()});$("monacoEditor").style.display="block";$("code").style.display="none"}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block";toast("Editor fallback enabled: "+e.message)}},()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco unavailable. Basic editor enabled.")})}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block"}};loader.onerror=()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco could not load. Basic editor enabled.")};document.head.appendChild(loader)}
 function load(){try{projects=JSON.parse(localStorage.getItem(STORE)||"[]")}catch(e){projects=[]}if(!Array.isArray(projects)||!projects.length)projects=[{id:"p"+Date.now(),name:"My First Website",files:{...starter},updated:Date.now()}];project=projects.find(p=>p.id===localStorage.getItem(ACTIVE))||projects[0];if(!project.files)project.files={...starter};file=Object.keys(project.files)[0]||null;render();if(file)editorSet(project.files[file]);save()}
-$("back").onclick=()=>location.href="/";$("closeFiles").onclick=()=> $("side").classList.remove("open");$("closeAI").onclick=()=> $("right").classList.remove("mobile-show");$("newProject").onclick=newProject;$("newFile").onclick=newFile;$("deleteFile").onclick=()=>{if(!file)return toast("No file selected");if(Object.keys(project.files).length<2)return toast("Keep at least one project file");if(!confirm("Delete "+file+"?"))return;delete project.files[file];file=Object.keys(project.files)[0];editorSet(project.files[file]||"");if(monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(file));render();save();toast("File deleted")};$("run").onclick=run;$("consoleToggle").onclick=()=>{$("console").classList.toggle("show");if($("console").classList.contains("show"))$("consoleInput").focus()};$("consoleInput").onkeydown=e=>{if(e.key==="Enter"){const v=e.target.value;e.target.value="";consoleCommand(v)}};$("codeTab").onclick=showCode;$("previewTab").onclick=showPreview;$("export").onclick=exportProject;$("import").onclick=()=>$("fileImport").click();$("fileImport").onchange=e=>{if(e.target.files[0])importProject(e.target.files[0]);e.target.value=""};$("code").oninput=schedule;$("ask").onclick=ask;$("prompt").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();ask()}};$("rename").onclick=()=>{let n=prompt("Rename project",project.name);if(n){project.name=name(n);save();render()}};$("delete").onclick=()=>{if(projects.length<2)return toast("Keep at least one project");if(!confirm("Delete this project from this browser?"))return;projects=projects.filter(p=>p.id!==project.id);project=projects[0];file=Object.keys(project.files)[0];render();openFile(file);save()};$("clearAI").onclick=()=>{history=[];$("log").innerHTML="";bubble("ai","Conversation cleared.")};document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));if(b.dataset.tab==="files")$("side").classList.toggle("open");if(b.dataset.tab==="code"){showCode();$("side").classList.remove("open");$("right").classList.remove("mobile-show")}if(b.dataset.tab==="preview"){showPreview();$("side").classList.remove("open");$("right").classList.remove("mobile-show")};if(b.dataset.tab==="ai"){$("right").classList.add("mobile-show");$("side").classList.remove("open")}});load();initMonaco();window.addEventListener("beforeunload",save);
+$("back").onclick=()=>location.href="/";$("closeFiles").onclick=()=> $("side").classList.remove("open");$("closeAI").onclick=()=> $("right").classList.remove("mobile-show");$("newProject").onclick=newProject;$("newFile").onclick=newFile;$("deleteFile").onclick=()=>{if(!file)return toast("No file selected");if(Object.keys(project.files).length<2)return toast("Keep at least one project file");if(!confirm("Delete "+file+"?"))return;delete project.files[file];file=Object.keys(project.files)[0];editorSet(project.files[file]||"");if(monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(file));render();save();toast("File deleted")};$("run").onclick=run;$("consoleToggle").onclick=()=>{$("console").classList.toggle("show");if($("console").classList.contains("show"))$("consoleInput").focus()};$("consoleInput").onkeydown=e=>{if(e.key==="Enter"){const v=e.target.value;e.target.value="";consoleCommand(v)}};$("codeTab").onclick=showCode;$("previewTab").onclick=showPreview;$("export").onclick=exportProject;$("import").onclick=()=>$("fileImport").click();$("undoChanges").onclick=undoChanges;$("fileImport").onchange=e=>{if(e.target.files[0])importProject(e.target.files[0]);e.target.value=""};$("code").oninput=schedule;$("ask").onclick=ask;$("prompt").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();ask()}};$("rename").onclick=()=>{let n=prompt("Rename project",project.name);if(n){project.name=name(n);save();render()}};$("delete").onclick=()=>{if(projects.length<2)return toast("Keep at least one project");if(!confirm("Delete this project from this browser?"))return;projects=projects.filter(p=>p.id!==project.id);project=projects[0];file=Object.keys(project.files)[0];render();openFile(file);save()};$("clearAI").onclick=()=>{history=[];$("log").innerHTML="";bubble("ai","Conversation cleared.")};document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));if(b.dataset.tab==="files")$("side").classList.toggle("open");if(b.dataset.tab==="code"){showCode();$("side").classList.remove("open");$("right").classList.remove("mobile-show")}if(b.dataset.tab==="preview"){showPreview();$("side").classList.remove("open");$("right").classList.remove("mobile-show")};if(b.dataset.tab==="ai"){$("right").classList.add("mobile-show");$("side").classList.remove("open")}});load();initMonaco();window.addEventListener("beforeunload",save);
 })();
 </script></body></html>
