@@ -29,6 +29,21 @@ let out=await (await api.handler.fetch(req())).text();
 assert.match(out,/"type":"done"/); assert.match(out,/src\/a.js/);
 assert(!out.includes('not output')); assert(calls.every(([url])=>!url.includes('radox')&&!url.includes('conversation_events')));
 assert.equal(calls.filter(([url])=>url.includes('generativelanguage')).length,2);
+const eventsOf=raw=>raw.split(/\r?\n/).filter(line=>line.startsWith('data:')).map(line=>JSON.parse(line.slice(5)));
+const fallbackEvents=eventsOf(out);
+assert.deepEqual(fallbackEvents.filter(e=>e.type==='status').map(e=>e.stage),['accepted','generation_request','attempt_rejected','generation_request','proposal_received','syntax_check','patch_ready']);
+assert(!out.includes('Writing answer'));assert(fallbackEvents.find(e=>e.stage==='generation_request').detail.includes('gemini-3.6-flash'));
+assert(fallbackEvents.findIndex(e=>e.stage==='patch_ready')<fallbackEvents.findIndex(e=>e.type==='chunk'));
+// The waiting status must arrive while the provider is still pending, not be manufactured after it finishes.
+let resolveProvider;const providerGate=new Promise(resolve=>{resolveProvider=resolve;});
+api=mockChat(async url=>{if(url.includes('consume_guest_message'))return j(1);if(url.includes('generativelanguage'))return providerGate;throw Error('Unexpected');});
+const streamed=await api.handler.fetch(req());const reader=streamed.body.getReader();const decoder=new TextDecoder();let beforeProvider='';
+for(let i=0;i<2;i++){const value=await Promise.race([reader.read(),new Promise((_,reject)=>setTimeout(()=>reject(Error('Progress did not arrive before provider completion')),1500))]);assert(!value.done);beforeProvider+=decoder.decode(value.value,{stream:true});}
+assert.deepEqual(eventsOf(beforeProvider).map(e=>e.stage),['accepted','generation_request']);assert(!beforeProvider.includes('chunk'));
+resolveProvider(j(candidate()));let remainder='';while(true){const r=await reader.read();if(r.done)break;remainder+=decoder.decode(r.value,{stream:true});}
+assert(eventsOf(remainder).some(e=>e.type==='done'));assert(eventsOf(remainder).some(e=>e.stage==='patch_ready'));
+console.log('Studio live activity order and actual pre-provider progress PASS');
+
 // Safe diagnosis never exposes arbitrary provider fields, paths, JSON or code.
 const diagnose=payload=>{try{api.studioPayload(payload);assert.fail('Invalid payload unexpectedly accepted');}catch(error){return api.studioDiagnostic(error);}};
 assert.deepEqual(diagnose(candidate(valid,'MAX_TOKENS')),{category:'incomplete_finish',finishReason:'MAX_TOKENS'});
@@ -86,7 +101,7 @@ api=mockChat(async(url,opt)=>{
  throw Error('Unexpected URL');
 });
 out=await(await api.handler.fetch(req())).text();
-assert.match(out,/"type":"done"/);assert.match(out,/Static syntax checked: 3/);assert.match(out,/Repairing syntax errors/);assert(!out.includes('value = ;'));
+assert.match(out,/"type":"done"/);assert.match(out,/Static syntax checked: 3/);assert.match(out,/Syntax issues found/);assert.deepEqual(eventsOf(out).filter(e=>e.type==='status').map(e=>e.stage),['accepted','generation_request','proposal_received','syntax_check','repair_needed','repair_request','repair_check','patch_ready']);assert(!out.includes('value = ;'));
 assert.equal(modelRequests.length,2);assert.equal(quotaRequests.length,2);
 for(const request of modelRequests){
  const config=request.body.generationConfig;

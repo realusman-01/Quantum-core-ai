@@ -1190,10 +1190,13 @@ export default {
   const stream = new ReadableStream({
     async start(controller) {
       const send = obj => controller.enqueue(encoder.encode(sseEvent(obj)));
+      // Status events describe observed stages, never model-private reasoning.
+      const studioStatus = (stage,status,detail='') => send({type:'status',stage,status,detail});
       // Each provider attempt gets an isolated output scrubber.
 
       try {
-        send({ type: 'status', status: 'Thinking...', stage: 'thinking' });
+        if (isStudioAgentRequest) studioStatus('accepted','Project request accepted','Request and account limits verified. Preparing the Gemini implementation request.');
+        else send({ type: 'status', status: 'Thinking...', stage: 'thinking' });
 
         const query = isStudioAgentRequest ? '' : safeSearchQuery(userText, contents, hasPdfAttachment);
         const [memories, shouldSearchDecision] = await Promise.all([
@@ -1231,7 +1234,7 @@ export default {
           '- Follow the user\'s requested language.\n' +
           '- End with ONE short follow-up question.\n';
 
-        send({ type: 'status', status: 'Writing answer...', stage: 'writing' });
+        if (!isStudioAgentRequest) send({ type: 'status', status: 'Writing answer...', stage: 'writing' });
 
         const isDiagram = !isStudioAgentRequest && isDiagramRequest(userText);
         if (isDiagram) {
@@ -1261,7 +1264,7 @@ export default {
             const agentChain = GEMINI_MODEL_CHAIN.core;
             const deadline = Date.now() + 145000;
             let transientModel = null;
-            const runStudio = async (model, requestContents = contents) => {
+            const runStudio = async (model, requestContents = contents, phase='implementation') => {
               const remaining = deadline - Date.now();
               if (remaining < 1000) throw new StudioFailure('deadline');
               const key = process.env.GEMINI_API_KEY;
@@ -1269,6 +1272,7 @@ export default {
               const abort = new AbortController();
               const timer = setTimeout(()=>abort.abort(),Math.min(60000,remaining));
               try {
+                studioStatus(phase==='repair'?'repair_request':phase==='retry'?'retry_request':'generation_request',phase==='repair'?'Requesting syntax repair':phase==='retry'?'Retrying Gemini implementation':'Generating implementation with Gemini',model+' · Waiting for a complete structured file patch.');
                 const response = await fetch(`${GEMINI_API}${model}:generateContent?key=${encodeURIComponent(key)}`, {
                   method:'POST', headers:{'Content-Type':'application/json'},signal:abort.signal,
                   body:JSON.stringify({contents:requestContents,systemInstruction:{parts:[{text:finalInstruction}]},generationConfig})
@@ -1286,15 +1290,17 @@ export default {
             // A syntactically invalid but otherwise well-formed patch gets
             // exactly one repair attempt; never stream the original invalid patch.
             let repairAttempted = false;
-            const validatedStudio = async model => {
-              let result = await runStudio(model);
+            const validatedStudio = async (model,phase='implementation') => {
+              let result = await runStudio(model,contents,phase);
+              studioStatus('proposal_received','Structured proposal received',JSON.parse(result).operations.length+' proposed file operation(s). Checking supported syntax.');
+              studioStatus('syntax_check','Checking JavaScript and JSON syntax','Static parsing only; framework builds and runtime behavior have not been tested.');
               let verification = verifyStudioSyntax(result);
               if (verification.diagnostics.length) {
                 if (repairAttempted || deadline-Date.now()<4000 || result.length>350000) {
                   throw new StudioFailure('repair_not_possible',{repairFailed:true});
                 }
                 repairAttempted = true;
-                send({type:'status',status:'Repairing syntax errors...',stage:'writing'});
+                studioStatus('repair_needed','Syntax issues found',verification.diagnostics.length+' static syntax issue(s). Requesting one bounded repair before any files are applied.');
                 const repairContents = [
                   ...contents,
                   {role:'model',parts:[{text:result}]},
@@ -1303,7 +1309,8 @@ export default {
                 try {
                   const priorOps = new Map(JSON.parse(result).operations.map(op => [op.path, op]));
                   const invalidPaths = new Set(verification.diagnostics.map(d => d.path));
-                  result = await runStudio(model, repairContents);
+                  result = await runStudio(model, repairContents, 'repair');
+                  studioStatus('repair_check','Checking repaired proposal','Comparing operations and rechecking syntax.');
                   const repairedOps = JSON.parse(result).operations;
                   if (repairedOps.length !== priorOps.size || repairedOps.some(op => {
                     const previous=priorOps.get(op.path);
@@ -1323,6 +1330,7 @@ export default {
                 ? 'Static syntax checked: '+verification.checked+' JavaScript/JSON file(s).'
                 : 'No JavaScript/JSON writes to syntax-check.';
               patch.summary = patch.summary.slice(0,11500) + '\n\n' + (repairAttempted ? 'Repaired syntax errors. ' : '') + note + ' HTML, TypeScript, JSX, imports, runtime behavior and framework builds are not verified by this check.';
+              studioStatus('patch_ready','Proposal ready for workspace checks',note+' Files have not been changed yet.');
               return JSON.stringify(patch);
             };
             let repairFailed = false;
@@ -1331,6 +1339,8 @@ export default {
               const diagnostic=studioDiagnostic(error);
               failures.push(diagnostic);
               console.warn('[Studio Agent] Gemini completion rejected',{model,phase,...diagnostic});
+              const reason = diagnostic.repairFailed ? 'Syntax repair did not pass checks.' : diagnostic.category==='provider_http' && [429,500,502,503,504].includes(diagnostic.status) ? 'Provider temporarily unavailable or busy.' : ['timeout','deadline','provider_network'].includes(diagnostic.category) ? 'Provider connection or time limit.' : diagnostic.finishReason==='MAX_TOKENS' ? 'Provider reached its output limit.' : 'Provider response did not pass validation.';
+              studioStatus('attempt_rejected','Gemini attempt unsuccessful',model+' · '+reason+' No files were applied.');
             };
             for (const model of agentChain) {
               try {
@@ -1349,7 +1359,7 @@ export default {
             if (!repairFailed && transientModel && deadline-Date.now()>4000) {
               try {
                 await new Promise(resolve=>setTimeout(resolve,1200));
-                const result = await validatedStudio(transientModel);
+                const result = await validatedStudio(transientModel,'retry');
                 console.info('[Studio Agent] Gemini completion validated',{model:transientModel,phase:'retry'});
                 send({type:'chunk',text:result}); send({type:'done'}); controller.close(); return;
               } catch (error) { reportFailure(transientModel,error,'retry'); repairFailed = Boolean(error.repairFailed); }
