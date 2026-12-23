@@ -1061,22 +1061,9 @@ export default {
   // Save User Message
   await saveConversationEvent(userId, conversationId, 'user', userText);
 
-  // Identity Shield
-  const identityReply = isStudioAgentRequest ? null : getIdentityResponse(userText, clientInstruction);
-  if (identityReply) {
-    await saveConversationEvent(userId, conversationId, 'assistant', identityReply);
-    const encoder = new TextEncoder();
-    const stream = new ReadableStream({
-      start(controller) {
-        const send = obj => controller.enqueue(encoder.encode(sseEvent(obj)));
-        send({ type: 'status', status: 'Thinking...', stage: 'thinking' });
-        send({ type: 'chunk', text: identityReply });
-        send({ type: 'done' });
-        controller.close();
-      }
-    });
-    return new Response(stream, { status: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no' } });
-  }
+  // Identity facts are provided in the app's system instruction. Let the selected model
+  // answer naturally so identity replies can reflect the user's exact question and context.
+  const identityReply = null;
 
   const suppliedGenerationConfig = (body?.generationConfig && typeof body.generationConfig === 'object') ? body.generationConfig : {};
   const generationConfig = { ...suppliedGenerationConfig, temperature: typeof suppliedGenerationConfig.temperature === 'number' ? suppliedGenerationConfig.temperature : 0.7, maxOutputTokens: Math.max(Number(suppliedGenerationConfig.maxOutputTokens) || 0, 12288) };
