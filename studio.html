@@ -231,14 +231,20 @@ function consoleCommand(raw){const cmd=String(raw||"").trim();if(!cmd)return;con
 function bubble(role,text){let d=document.createElement("div");d.className="bubble "+role;d.textContent=text;$("log").append(d);$("log").scrollTop=$("log").scrollHeight;return d}
 function extract(text){const fence=String.fromCharCode(96).repeat(3);const first=String(text).indexOf(fence);if(first<0)return null;const lineEnd=String(text).indexOf("\n",first+3);if(lineEnd<0)return null;const end=String(text).indexOf(fence,lineEnd+1);return end<0?null:String(text).slice(lineEnd+1,end)}
 function safeProjectPath(value){
-  const path=String(value||"").trim().replace(/\\/g,"/");
-  if(!path||path.length>180||path.startsWith("/")||/^[a-zA-Z]:/.test(path)||path.split("/").some(part=>!part||part==="."||part==="..")||/[\\x00-\\x1f]/.test(path))return null;
-  return path;
+  let path=String(value==null?"":value).normalize("NFKC").replace(/[\\u200B-\\u200D\\uFEFF]/g,"").trim().replace(/\\\\/g,"/");
+  if(!path||path.length>180||path.startsWith("/")||/^[a-zA-Z]:/.test(path)||/[\\x00-\\x1f]/.test(path))return null;
+  const parts=path.split("/");
+  if(parts.some(part=>!part||part==="."||part===".."))return null;
+  if(parts.some(part=>/[<>:"|?*]/.test(part)))return null;
+  return parts.join("/");
 }
 function normalizeAgentPath(value){
-  let path=String(value||"").trim().replace(/^[`"']+|[`"']+$/g,"").replace(/\\/g,"/");
-  while(path.startsWith("./"))path=path.slice(2);
-  if(path.startsWith("workspace/"))path=path.slice(10);
+  let path=String(value==null?"":value).normalize("NFKC").replace(/[\\u200B-\\u200D\\uFEFF]/g,"").trim();
+  path=path.replace(/^[`"']+|[`"']+$/g,"").replace(/\\\\/g,"/");
+  path=path.replace(/^\\.\\//,"");
+  path=path.replace(/^(?:workspace|project)\\//i,"");
+  path=path.replace(/^\\/+|\\/+$/g,"");
+  try{path=decodeURIComponent(path)}catch(e){}
   return safeProjectPath(path);
 }
 function extractAgentPayload(raw){
@@ -324,8 +330,34 @@ async function ask(){
   }catch(error){out.textContent=error?.name==="AbortError"?"Agent timed out. Try splitting the task into smaller changes.":"Agent error: "+(error?.message||"Unknown error")}
   finally{clearTimeout(timeout);$("ask").disabled=false}
 }
-function initMonaco(){const loader=document.createElement("script");loader.src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js";loader.onload=()=>{try{window.require.config({paths:{vs:"https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs"}});window.require(["vs/editor/editor.main"],()=>{try{monacoEditor=window.monaco.editor.create($("monacoEditor"),{value:editorGet(),language:languageId(file),theme:"vs-dark",automaticLayout:true,fontSize:13,minimap:{enabled:false},wordWrap:"on",scrollBeyondLastLine:false,padding:{top:14,bottom:14},fontFamily:"Consolas, 'Courier New', monospace"});monacoEditor.onDidChangeModelContent(()=>{$("code").value=monacoEditor.getValue();schedule()});$("monacoEditor").style.display="block";$("code").style.display="none"}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block";toast("Editor fallback enabled: "+e.message)}},()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco unavailable. Basic editor enabled.")})}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block"}};loader.onerror=()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco could not load. Basic editor enabled.")};document.head.appendChild(loader)}
+function initMonaco(){const loader=document.createElement("script");loader.src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js";loader.onload=()=>{try{window.require.config({paths:{vs:"https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs"}});window.require(["vs/editor/editor.main"],()=>{try{monacoEditor=window.monaco.editor.create($("monacoEditor"),{value:editorGet(),language:languageId(file),theme:"vs-dark",automaticLayout:true,fontSize:13,lineNumbersMinChars:4,glyphMargin:false,lineDecorationsWidth:12,minimap:{enabled:false},wordWrap:"on",scrollBeyondLastLine:false,renderLineHighlight:"line",padding:{top:14,bottom:14},fontFamily:"Consolas, 'Courier New', monospace"});monacoEditor.onDidChangeModelContent(()=>{$("code").value=monacoEditor.getValue();schedule()});$("monacoEditor").style.display="block";$("code").style.display="none"}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block";toast("Editor fallback enabled: "+e.message)}},()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco unavailable. Basic editor enabled.")})}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block"}};loader.onerror=()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco could not load. Basic editor enabled.")};document.head.appendChild(loader)}
 function load(){try{projects=JSON.parse(localStorage.getItem(STORE)||"[]")}catch(e){projects=[]}if(!Array.isArray(projects)||!projects.length)projects=[{id:"p"+Date.now(),name:"My First Website",files:{...starter},updated:Date.now()}];project=projects.find(p=>p.id===localStorage.getItem(ACTIVE))||projects[0];if(!project.files)project.files={...starter};file=Object.keys(project.files)[0]||null;render();if(file)editorSet(project.files[file]);save()}
 $("back").onclick=()=>location.href="/";$("projectSelect").onchange=e=>switchProject(e.target.value);$("closeFiles").onclick=()=> $("side").classList.remove("open");$("closeAI").onclick=()=> $("right").classList.remove("mobile-show");$("newProject").onclick=newProject;$("newFile").onclick=newFile;$("deleteFile").onclick=()=>{if(!file)return toast("No file selected");if(Object.keys(project.files).length<2)return toast("Keep at least one project file");if(!confirm("Delete "+file+"?"))return;delete project.files[file];file=Object.keys(project.files)[0];editorSet(project.files[file]||"");if(monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(file));render();save();toast("File deleted")};$("run").onclick=run;$("consoleToggle").onclick=()=>{$("console").classList.toggle("show");if($("console").classList.contains("show"))$("consoleInput").focus()};$("consoleInput").onkeydown=e=>{if(e.key==="Enter"){const v=e.target.value;e.target.value="";consoleCommand(v)}};$("codeTab").onclick=()=>activateSection("code");$("previewTab").onclick=()=>activateSection("preview");$("export").onclick=exportProject;$("import").onclick=()=>$("fileImport").click();$("undoChanges").onclick=undoChanges;$("fileImport").onchange=e=>{if(e.target.files[0])importProject(e.target.files[0]);e.target.value=""};$("code").oninput=schedule;$("ask").onclick=ask;$("prompt").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();ask()}};$("rename").onclick=()=>{let n=prompt("Rename project",project.name);if(n){project.name=name(n);save();render()}};$("delete").onclick=()=>{if(projects.length<2)return toast("Keep at least one project");if(!confirm("Delete this project from this browser?"))return;projects=projects.filter(p=>p.id!==project.id);project=projects[0];file=Object.keys(project.files)[0];render();openFile(file);save()};$("clearAI").onclick=()=>{history=[];$("log").innerHTML="";bubble("ai","Conversation cleared.")};document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>activateSection(b.dataset.tab));load();activateSection((()=>{try{return localStorage.getItem(ACTIVE_SECTION_KEY)||"files"}catch(e){return "files"}})(),false);initMonaco();window.addEventListener("beforeunload",save);
 })();
 </script></body></html>
+ 
+/* Final mobile header, Monaco gutter and suggestion-widget fixes */
+@media(max-width:760px){
+ .app{grid-template-rows:98px minmax(0,1fr) 26px!important}
+ .top{height:98px!important;min-height:98px;display:flex;flex-wrap:wrap;align-content:center;align-items:center;gap:5px!important;padding:5px 9px!important;overflow:visible!important}
+ .brand{flex:1 1 100%!important;width:100%;max-width:none!important;min-height:34px;gap:8px!important}
+ .brand-copy{overflow:visible;white-space:nowrap}
+ .brand-title{font-size:11px!important;letter-spacing:.6px!important}
+ .brand small{font-size:8px!important;letter-spacing:1.15px!important}
+ .actions{width:100%;flex:1 1 100%!important;display:flex!important;justify-content:space-between;align-items:center;gap:5px!important;overflow:visible!important}
+ .project-select{flex:1 1 118px!important;width:auto!important;min-width:100px!important;max-width:none!important;height:36px!important;font-size:11px!important}
+ .actions .btn{flex:0 0 auto;min-width:34px!important;min-height:36px!important;padding:7px 9px!important}
+ .actions .btn .hide-mobile{display:none!important}
+ .monaco-editor .margin{width:56px!important}
+ .monaco-editor .line-numbers{width:42px!important;text-align:right!important;padding-right:8px!important}
+ .monaco-editor .margin-view-overlays{width:56px!important}
+ .monaco-editor .glyph-margin{width:0!important}
+ .monaco-editor .suggest-widget,.monaco-editor .parameter-hints-widget{z-index:1000!important;max-width:calc(100vw - 24px)!important}
+ .monaco-editor .overflowingContentWidgets{overflow:visible!important}
+}
+@media(max-width:420px){
+ .app{grid-template-rows:94px minmax(0,1fr) 26px!important}
+ .top{height:94px!important;min-height:94px}
+ .project-select{min-width:88px!important}
+ .actions .btn{padding:6px 7px!important}
+}
