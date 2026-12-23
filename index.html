@@ -2098,15 +2098,21 @@ async function regenerateImage(prompt){
 }
 
 async function downloadImage(url){
+  let blobUrl="";
   try{
     showToast("Downloading...");
-    if(url.startsWith("data:")){const a=document.createElement("a");a.href=url;a.download="quantum_core_"+Date.now()+".jpg";document.body.appendChild(a);a.click();a.remove();showToast("Downloaded!");return;}
-    const res=await fetch(url);const blob=await res.blob();
-    const blobUrl=URL.createObjectURL(blob);
-    const a=document.createElement("a");a.href=blobUrl;a.download="quantum_core_"+Date.now()+".png";
-    document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(blobUrl);
-    showToast("Downloaded!");
-  }catch(e){window.open(url,"_blank","noopener,noreferrer");}
+    const res=await fetch(url);
+    if(!res.ok)throw new Error("Image request failed");
+    const blob=await res.blob();
+    const extensions={"image/png":"png","image/jpeg":"jpg","image/webp":"webp","image/gif":"gif","image/avif":"avif","image/bmp":"bmp"};
+    const extension=extensions[blob.type.toLowerCase().split(";")[0]];
+    if(!extension||!blob.size)throw new Error("Invalid image file");
+    blobUrl=URL.createObjectURL(blob);
+    const a=document.createElement("a");a.href=blobUrl;a.download="quantum_core_"+Date.now()+"."+extension;
+    document.body.appendChild(a);a.click();a.remove();
+    const downloadUrl=blobUrl;setTimeout(()=>URL.revokeObjectURL(downloadUrl),60000);blobUrl="";
+    showToast("Download started.");
+  }catch(e){if(blobUrl)URL.revokeObjectURL(blobUrl);showToast("Download failed. Please try again.");}
 }
 
 let previewZoomLevel=1;let currentPreviewUrl="";
