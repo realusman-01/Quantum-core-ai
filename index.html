@@ -876,6 +876,48 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 }
 @media(max-width:360px){header{padding-inline:8px!important}.header-left,.header-right{gap:4px!important}.header-title{letter-spacing:.5px!important}.tools{flex-wrap:wrap}.token-counter{margin-left:auto}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Live Call: dedicated high-contrast stage, safe-area controls and visible labels. */
+#call-overlay{color-scheme:dark;color:#f8fafc;background:#090d16}
+#call-overlay.no-camera{background:radial-gradient(ellipse at 50% 35%,#242241 0%,#131827 43%,#090d16 85%)}
+#call-header{flex:none;gap:12px;padding:calc(14px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 14px max(18px,env(safe-area-inset-left));background:linear-gradient(180deg,rgba(6,9,17,.96),rgba(6,9,17,.38));border-bottom:1px solid rgba(255,255,255,.08)}
+.call-heading{display:flex;flex-direction:column;min-width:0;gap:6px}
+.call-heading-title{font-size:17px;font-weight:750;letter-spacing:.2px;color:#f8fafc}
+#call-status{font-size:12px;line-height:1.35;color:#d5d9e9;min-width:0;gap:7px}
+#call-status-text{overflow-wrap:anywhere}
+#call-status-dot{flex:0 0 8px;width:8px;height:8px;background:#a5b4fc;box-shadow:0 0 9px rgba(165,180,252,.55)}
+#call-timer{flex:none;border:1px solid #40475d;background:#171e2e;color:#f8fafc;font:600 13px ui-monospace,monospace;font-variant-numeric:tabular-nums;padding:8px 12px}
+#call-center{flex:1 1 auto;min-height:0;justify-content:center;padding:16px 16px;gap:12px;overflow-y:auto;pointer-events:auto}
+#call-avatar{flex:0 0 auto;width:clamp(82px,19dvh,132px);height:clamp(82px,19dvh,132px);border:1px solid #9b8cff;border-radius:32%;background:linear-gradient(145deg,#35305f,#1e2442);box-shadow:0 0 0 9px rgba(148,130,255,.08),0 12px 44px rgba(96,82,184,.27);color:#e4dcff}
+#call-avatar svg{width:62%;height:62%;display:block}
+#call-name{font-size:clamp(17px,4vw,21px);font-weight:750;letter-spacing:.3px;text-align:center;color:#fff}
+.call-subtitle{font-size:11px;font-weight:650;letter-spacing:1.2px;color:#bec8dc;text-transform:uppercase;text-align:center;margin-top:-5px}
+#call-waveform{flex:none;height:26px;opacity:.32}
+#call-waveform.active{opacity:1}
+#call-waveform span{background:#bca9ff;animation-play-state:paused}
+#call-waveform.active span{animation-play-state:running}
+.call-transcript-card{width:min(100%,480px);min-height:0;flex:0 1 auto;display:flex;flex-direction:column;gap:6px;padding:12px 15px;background:rgba(13,19,33,.92);border:1px solid rgba(195,186,255,.17);border-radius:18px;backdrop-filter:blur(12px)}
+.call-transcript-heading{font-size:11px;letter-spacing:.6px;font-weight:700;color:#c0b7ef;text-transform:uppercase}
+#call-transcript{width:100%;max-width:none;min-height:40px;max-height:clamp(56px,19dvh,150px);padding:0;border:0;background:none;backdrop-filter:none;text-align:left;color:#f1f3fa;overflow:auto;overflow-wrap:anywhere;line-height:1.5;font-size:14px;scrollbar-width:thin}
+#call-controls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:start;gap:clamp(4px,2vw,12px);width:min(100%,520px);margin-inline:auto;flex:none;padding:14px max(8px,env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:rgba(11,16,27,.96);border:1px solid #30374b;border-radius:22px 22px 0 0}
+.call-control-item{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0}
+.call-ctrl,.call-ctrl.end-call{width:clamp(44px,13vw,56px);height:clamp(44px,13vw,56px);min-width:44px;min-height:44px;flex:none;border-radius:17px;font-size:18px;border:1px solid #46516b;background:#242d40;color:#fff;box-shadow:none}
+.call-ctrl.snapshot{background:#343053;border-color:#665f9c}
+.call-ctrl.end-call{background:#d63f56;border-color:#f48091;color:#fff}
+.call-ctrl.active{background:#44396e;border-color:#b2a5fd}
+.call-ctrl.muted{background:#502938;border-color:#ea7e91}
+.call-ctrl:disabled{opacity:.48;cursor:not-allowed;transform:none}
+.call-ctrl:focus-visible{outline:2px solid #cbb9ff!important;outline-offset:3px}
+.call-control-label{color:#e2e5ef;font-size:10.5px;line-height:1.25;font-weight:650;text-align:center;white-space:nowrap}
+#call-mic-btn.muted + .call-control-label::after{content:"Unmute"}
+#call-mic-btn:not(.muted) + .call-control-label::after{content:"Mute"}
+#call-cam-btn.active + .call-control-label::after{content:"Camera on"}
+#call-cam-btn:not(.active) + .call-control-label::after{content:"Camera off"}
+#call-overlay:not(.no-camera) #call-center{justify-content:flex-end;background:linear-gradient(0deg,rgba(6,10,18,.84),transparent 70%)}
+#call-overlay:not(.no-camera) #call-avatar,#call-overlay:not(.no-camera) #call-name,#call-overlay:not(.no-camera) .call-subtitle{display:none}
+#call-overlay:not(.no-camera) .call-transcript-card{background:rgba(13,19,33,.9)}
+@media(max-height:520px){#call-header{padding-block:8px}#call-center{gap:6px;justify-content:flex-start;padding-block:9px}#call-avatar{width:68px;height:68px}#call-waveform{height:18px}.call-subtitle{display:none}#call-controls{padding-top:9px;padding-bottom:calc(9px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){#call-avatar.speaking,#call-waveform.active span,#call-status-dot{animation:none!important}}
 </style>
 </head>
 
@@ -1053,23 +1095,23 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 <div id="call-overlay" class="no-camera">
 <video id="call-video" autoplay playsinline muted></video>
 <div id="call-header">
-<div id="call-status"><div id="call-status-dot"></div><span id="call-status-text" role="status" aria-live="polite">Connecting...</span></div>
-<div id="call-timer">00:00</div>
+<div class="call-heading"><div class="call-heading-title">Live Call</div><div id="call-status"><div id="call-status-dot" aria-hidden="true"></div><span id="call-status-text" role="status" aria-live="polite">Connecting...</span></div></div>
+<div id="call-timer" aria-label="Call duration">00:00</div>
 </div>
 <div id="call-selfview"><video id="call-selfvideo" autoplay playsinline muted></video></div>
 <div id="call-center">
-<div id="call-avatar">✨</div>
-<div id="call-name">QUANTUM CORE</div>
-<div id="call-waveform"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-<div id="call-transcript">Tap the mic and start talking...</div>
+<div id="call-avatar" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><path d="M32 5 53 17v30L32 59 11 47V17L32 5Z" stroke="currentColor" stroke-width="2"/><path d="m32 15 12 7v20l-12 7-12-7V22l12-7Z" stroke="currentColor" stroke-width="2" opacity=".65"/><path d="M32 5v10M53 17l-9 5M53 47l-9-5M32 59V49M11 47l9-5M11 17l9 5" stroke="currentColor" stroke-width="1.5"/><path d="m32 24 7 4v8l-7 4-7-4v-8Z" fill="currentColor"/></svg></div>
+<div id="call-name">Quantum Core AI</div><div class="call-subtitle">Voice conversation</div>
+<div id="call-waveform" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+<div class="call-transcript-card"><div class="call-transcript-heading" id="call-transcript-heading">Conversation</div><div id="call-transcript" tabindex="0" role="region" aria-labelledby="call-transcript-heading">Start speaking when the call is ready.</div></div>
 </div>
 <div id="call-reconnect"><div class="spinner"></div><div>Reconnecting...</div></div>
 <div id="call-controls">
-<button class="call-ctrl" id="call-mic-btn" onclick="callToggleMic()" title="Mute" aria-label="Mute"><i class="fa-solid fa-microphone"></i></button>
-<button class="call-ctrl snapshot" id="call-snap-btn" onclick="callTakeSnapshot()" title="Send photo to AI" aria-label="Send photo to AI"><i class="fa-solid fa-camera"></i></button>
-<button class="call-ctrl end-call" id="call-end-btn" onclick="endCall()" title="End" aria-label="End"><i class="fa-solid fa-phone-slash"></i></button>
-<button class="call-ctrl" id="call-cam-btn" onclick="callToggleCamera()" title="Camera" aria-label="Camera"><i class="fa-solid fa-video"></i></button>
-<button class="call-ctrl" id="call-flip-btn" onclick="callFlipCamera()" title="Flip" aria-label="Flip"><i class="fa-solid fa-camera-rotate"></i></button>
+<div class="call-control-item"><button class="call-ctrl" id="call-mic-btn" onclick="callToggleMic()" title="Mute microphone" aria-label="Mute microphone" aria-pressed="false"><i class="fa-solid fa-microphone"></i></button><span class="call-control-label" aria-hidden="true"></span></div>
+<div class="call-control-item"><button class="call-ctrl snapshot" id="call-snap-btn" onclick="callTakeSnapshot()" title="Capture photo for chat" aria-label="Capture photo for chat"><i class="fa-solid fa-camera"></i></button><span class="call-control-label" aria-hidden="true">Photo</span></div>
+<div class="call-control-item"><button class="call-ctrl end-call" id="call-end-btn" onclick="endCall()" title="End call" aria-label="End call"><i class="fa-solid fa-phone-slash"></i></button><span class="call-control-label" aria-hidden="true">End call</span></div>
+<div class="call-control-item"><button class="call-ctrl" id="call-cam-btn" onclick="callToggleCamera()" title="Turn camera on" aria-label="Camera" aria-pressed="false"><i class="fa-solid fa-video"></i></button><span class="call-control-label" aria-hidden="true"></span></div>
+<div class="call-control-item"><button class="call-ctrl" id="call-flip-btn" onclick="callFlipCamera()" title="Switch camera" aria-label="Switch camera"><i class="fa-solid fa-camera-rotate"></i></button><span class="call-control-label" aria-hidden="true">Flip</span></div>
 </div>
 </div>
 <div id="call-flash"></div>
@@ -1306,6 +1348,9 @@ let callMicMuted = false;
 let callCameraOn = false;
 let callStream = null;
 let callFacingMode = "user";
+let callSessionId=0;
+let cameraRequestId=0;
+let cameraStarting=false;
 
 // Speech state (persistent)
 let speechState = {
@@ -3024,7 +3069,7 @@ botElement.innerHTML = renderMarkdown(displayText, finalElapsed);
     if(autoScrollEnabled&&currentChatId===originId)queueStreamFollow();
     if(liveVoiceActive||callActive){
       const speakText=fullText.replace(/\[IMAGE_GEN\][^\n]*/g,"").replace(/\[IMAGE_DATA\][^\s]+/g,"Image.").replace(/<thought>[\s\S]*?<\/thought>/gi,"").replace(/```mermaid[\s\S]*?```/g,"Diagram shown.").trim();
-      updateLiveVoiceStatus("🔊 Speaking...");
+      updateLiveVoiceStatus("Speaking...","Assistant speaking");
       if(speakText){
         toggleSpeech(speakText,null,function(){
           if(callActive){updateLiveVoiceStatus("🎤 Listening...");setTimeout(startLiveListening,400);}
@@ -3087,7 +3132,8 @@ function getSpeechRecognitionLocale(){
   if(code==="hi")return "hi-IN";
   if(code==="en")return "en-US";
   if(code==="ar")return "ar-SA";
-  if(code==="auto")return "en-US";
+  if(code==="auto")return navigator.language||"en-US";
+  if(code==="ja")return "ja-JP";
   return code;
 }
 function setupSpeechRecognition(){
@@ -3101,8 +3147,10 @@ function setupSpeechRecognition(){
   recognition._lastTranscript="";
   recognition._finalTranscript="";
   recognition._manualStop=false;
+  recognition._mode=null;recognition._discard=false;recognition._failed=false;recognition._session=0;
 
   recognition.onresult=function(e){
+    if(!recognition._mode||recognition._discard||recognition._mode==="live"&&(!callActive||!liveVoiceActive||callMicMuted||recognition._session!==callSessionId))return;
     let interimText="",finalText="";
     for(let i=e.resultIndex;i<e.results.length;i++){
       const result=e.results[i];
@@ -3129,79 +3177,83 @@ function setupSpeechRecognition(){
   };
 
   recognition.onend=function(){
+    const mode=recognition._mode,session=recognition._session,discard=recognition._discard,failed=recognition._failed;
+    const heard=(recognition._finalTranscript||recognition._lastTranscript||"").trim();
+    resetRecognitionDraft();recognition._mode=null;
     isListening=false;
     const mic=document.getElementById("mic-btn");
     if(mic)mic.classList.remove("listening");
-    const heard=(recognition._finalTranscript||recognition._lastTranscript||"").trim();
-    if(liveVoiceActive){
-      if(heard&&!recognition._manualStop){
-        updateLiveVoiceStatus(heard);
-        recognition._lastTranscript="";
-        recognition._finalTranscript="";
-        userInput.value=heard;
+    if(mode==="live"){
+      if(!callActive||!liveVoiceActive||callMicMuted)return;
+      if(session!==callSessionId){scheduleLiveRestart(350);return;}
+      if(heard&&!discard&&!failed){
+        updateLiveVoiceStatus(heard,"Processing");
         if(transcriptTimer)clearTimeout(transcriptTimer);
         transcriptTimer=setTimeout(function(){
-          if(!liveVoiceActive)return;
+          transcriptTimer=null;
+          if(!callActive||!liveVoiceActive||callMicMuted||session!==callSessionId||isGenerating)return;
           sendMessage(heard);
-          userInput.value="";
         },650);
-      }else if(liveVoiceActive&&!callMicMuted&&!isGenerating){
-        if(voiceRestartTimer)clearTimeout(voiceRestartTimer);
-        voiceRestartTimer=setTimeout(function(){if(liveVoiceActive&&!callMicMuted&&!isGenerating&&!isListening)startLiveListening();},350);
-      }
-    }else{
-      if(heard){
-        userInput.value=heard;
-        resizeInput(userInput);
-        const label=document.getElementById("speech-state-label");
-        if(label)label.innerText="Voice captured";
-        const box=document.getElementById("speech-transcript-box");
-        if(box)box.classList.add("captured");
-        setTimeout(function(){
-          const b=document.getElementById("speech-transcript-box");
-          if(b)b.classList.remove("show","captured");
-        },1000);
+      }else if(!failed)scheduleLiveRestart(350);
+    }else if(mode==="dictation"){
+      if(!discard&&!failed&&heard&&!callActive){
+        userInput.value=heard;resizeInput(userInput);
+        const label=document.getElementById("speech-state-label");if(label)label.innerText="Voice captured";
+        const box=document.getElementById("speech-transcript-box");if(box)box.classList.add("captured");
+        setTimeout(function(){const b=document.getElementById("speech-transcript-box");if(b&&!isListening)b.classList.remove("show","captured");},1000);
       }else{
-        const box=document.getElementById("speech-transcript-box");
-        if(box)box.classList.remove("show");
+        const box=document.getElementById("speech-transcript-box");if(box)box.classList.remove("show");
+        if(callActive&&liveVoiceActive&&!callMicMuted)scheduleLiveRestart(350);
       }
     }
-    recognition._manualStop=false;
   };
 
   recognition.onerror=function(e){
+    const mode=recognition._mode,session=recognition._session;
+    recognition._discard=true;recognition._failed=e.error!=="aborted";recognition._lastTranscript="";recognition._finalTranscript="";
     isListening=false;
-    const mic=document.getElementById("mic-btn");
-    if(mic)mic.classList.remove("listening");
-    console.warn("Speech error:",e.error);
+    const mic=document.getElementById("mic-btn");if(mic)mic.classList.remove("listening");
     if(e.error==="aborted")return;
-    if(liveVoiceActive){
+    console.warn("Speech error:",e.error);
+    if(mode==="live"&&callActive&&liveVoiceActive&&session===callSessionId){
       if(e.error==="not-allowed"||e.error==="service-not-allowed"){
-        updateLiveVoiceStatus("Microphone permission is needed");
-        showToast("Please allow microphone access");
-        endCall();
-        return;
+        showToast("Please allow microphone access");endCall();return;
       }
-      if(!callMicMuted){
-        updateLiveVoiceStatus("Reconnecting to microphone…");
-        if(voiceRestartTimer)clearTimeout(voiceRestartTimer);
-        voiceRestartTimer=setTimeout(function(){if(liveVoiceActive&&!callMicMuted&&!isGenerating&&!isListening)startLiveListening();},900);
-      }
-    }else{
-      if(e.error==="not-allowed")showToast("Please allow microphone access");
-      const box=document.getElementById("speech-transcript-box");
-      if(box)box.classList.remove("show");
+      if(!callMicMuted){updateLiveVoiceStatus("Reconnecting to microphone…","Reconnecting");scheduleLiveRestart(900);}
+    }else if(mode==="dictation"){
+      if(e.error==="not-allowed"||e.error==="service-not-allowed")showToast("Please allow microphone access");
+      else if(e.error!=="no-speech")showToast("Microphone unavailable. Please try again.");
+      const box=document.getElementById("speech-transcript-box");if(box)box.classList.remove("show");
     }
   };
+}
+function resetRecognitionDraft(){
+  if(!recognition)return;
+  recognition._lastTranscript="";recognition._finalTranscript="";recognition._isFinal=false;
+  recognition._manualStop=false;recognition._discard=false;recognition._failed=false;
+}
+function cancelRecognitionDraft(){
+  if(!recognition||!recognition._mode)return;
+  recognition._discard=true;recognition._lastTranscript="";recognition._finalTranscript="";
+  try{if(typeof recognition.abort==="function")recognition.abort();else recognition.stop();}catch(e){recognition._mode=null;isListening=false;}
+}
+function clearLiveTimers(){
+  if(voiceRestartTimer){clearTimeout(voiceRestartTimer);voiceRestartTimer=null;}
+  if(transcriptTimer){clearTimeout(transcriptTimer);transcriptTimer=null;}
+}
+function scheduleLiveRestart(delay){
+  if(voiceRestartTimer)clearTimeout(voiceRestartTimer);
+  const session=callSessionId;
+  voiceRestartTimer=setTimeout(function(){voiceRestartTimer=null;if(session===callSessionId)startLiveListening();},delay);
 }
 
 function toggleVoiceInput(){
   if(!recognition){showToast("Speech recognition is not supported in this browser");return;}
+  if(callActive){callToggleMic();return;}
   if(isListening){recognition._manualStop=true;try{recognition.stop();}catch(e){}return;}
+  if(recognition._mode)return;
   recognition.lang=getSpeechRecognitionLocale();
-  recognition._lastTranscript="";
-  recognition._finalTranscript="";
-  recognition._manualStop=false;
+  resetRecognitionDraft();recognition._mode="dictation";
   isListening=true;
   const mic=document.getElementById("mic-btn");
   if(mic)mic.classList.add("listening");
@@ -3213,7 +3265,7 @@ function toggleVoiceInput(){
   if(transcript)transcript.innerText="Start speaking…";
   try{recognition.start();}catch(e){
     console.warn("Recognition start failed:",e);
-    isListening=false;
+    recognition._mode=null;isListening=false;
     if(mic)mic.classList.remove("listening");
     if(box)box.classList.remove("show");
   }
@@ -3225,28 +3277,24 @@ function toggleLiveVoice(){
 }
 
 function startLiveListening(){
-  if(!liveVoiceActive)return;
-  if(isGenerating)return;
-  if(isListening)return;
-  if(!recognition)return;
-  recognition._lastTranscript="";
-  recognition._isFinal=false;
-  userInput.value="";
+  if(!callActive||!liveVoiceActive||callMicMuted||isGenerating||isListening||transcriptTimer||!recognition||recognition._mode)return;
+  if(typeof speechState!=="undefined"&&speechState.isSpeaking)return;
+  resetRecognitionDraft();recognition._mode="live";recognition._session=callSessionId;recognition.lang=getSpeechRecognitionLocale();
   isListening=true;
   document.getElementById("mic-btn").classList.add("listening");
   document.getElementById("speech-transcript-box").classList.add("show");
   document.getElementById("transcript-text").innerText="Listening...";
-  updateLiveVoiceStatus("🔴 Listening...");
+  updateLiveVoiceStatus("Listening...","Listening");
   try{recognition.start();}catch(e){
-    console.warn("Recognition start failed:",e);
-    isListening=false;
-    if(voiceRestartTimer)clearTimeout(voiceRestartTimer);
-    voiceRestartTimer=setTimeout(function(){if(liveVoiceActive)startLiveListening();},900);
+    console.warn("Recognition start failed:",e);recognition._mode=null;isListening=false;
+    document.getElementById("mic-btn").classList.remove("listening");scheduleLiveRestart(900);
   }
 }
 
-function updateLiveVoiceStatus(text){
+function updateLiveVoiceStatus(text,status){
   if(callActive){
+    const state=document.getElementById("call-status-text");
+    if(state&&status)state.innerText=callMicMuted?"Microphone muted":status;
     const t=document.getElementById("call-transcript");
     if(t){ t.innerText = text || "Tap the mic and start talking..."; }
   }
@@ -3582,6 +3630,12 @@ function stopAllSpeech(){
 
 /* ============ CALL ============ */
 async function startCall(){
+  if(callActive)return;
+  if(!recognition){showToast("Live voice is not supported in this browser.");return;}
+  if(isGenerating){showToast("Wait for the current response before starting a call.");return;}
+  if(base64Image||pdfAttachment){showToast("Send or remove the pending attachment before starting a call.");return;}
+  stopAllSpeech();clearLiveTimers();if(recognition._mode==="dictation")cancelRecognitionDraft();
+  const session=++callSessionId;
   callActive = true;
   liveVoiceActive = true;
   callStartTime = Date.now();
@@ -3597,11 +3651,10 @@ async function startCall(){
   document.getElementById("live-label").innerText = "Live Active";
   const rec = document.getElementById("call-reconnect");
   rec.classList.add("show");
-  setTimeout(function(){ rec.classList.remove("show"); }, 900);
+  setTimeout(function(){ if(callActive&&session===callSessionId)rec.classList.remove("show"); }, 900);
   if(callTimerInterval) clearInterval(callTimerInterval);
   callTimerInterval = setInterval(updateCallTimer, 1000);
-  setTimeout(function(){ document.getElementById("call-status-text").innerText = "Listening..."; }, 900);
-  setTimeout(function(){ if(!isListening && !isGenerating) startLiveListening(); }, 800);
+  scheduleLiveRestart(800);
 }
 function updateCallTimer(){
   if(!callActive)return;
@@ -3613,9 +3666,9 @@ function updateCallTimer(){
 }
 function endCall(){
   stopAllSpeech();
-  if(recognition && isListening){try{recognition.stop();}catch(e){}}
-  if(voiceRestartTimer){clearTimeout(voiceRestartTimer);voiceRestartTimer=null;}
-  if(transcriptTimer){clearTimeout(transcriptTimer);transcriptTimer=null;}
+  callActive=false;liveVoiceActive=false;++callSessionId;
+  clearLiveTimers();cancelRecognitionDraft();
+  document.getElementById("mic-btn").classList.remove("listening");
   if(callTimerInterval){clearInterval(callTimerInterval);callTimerInterval=null;}
   stopCameraStream();
   const overlay = document.getElementById("call-overlay");
@@ -3628,101 +3681,83 @@ function endCall(){
   document.getElementById("live-btn").classList.remove("active");
   document.getElementById("live-label").innerText = "Go Live with AI";
   const micBtn = document.getElementById("call-mic-btn");
-  if(micBtn){ micBtn.classList.remove("muted"); micBtn.innerHTML='<i class="fa-solid fa-microphone"></i>'; }
+  if(micBtn){ micBtn.classList.remove("muted"); micBtn.setAttribute("aria-pressed","false"); micBtn.title="Mute microphone"; micBtn.innerHTML='<i class="fa-solid fa-microphone"></i>'; }
   const camBtn = document.getElementById("call-cam-btn");
-  if(camBtn){ camBtn.classList.remove("active"); camBtn.innerHTML='<i class="fa-solid fa-video"></i>'; }
+  if(camBtn){ camBtn.classList.remove("active"); camBtn.setAttribute("aria-pressed","false"); camBtn.title="Turn camera on"; camBtn.innerHTML='<i class="fa-solid fa-video"></i>'; }
   updateLiveVoiceStatus("");
   showToast("Call ended");
 }
 function callToggleMic(){
+  if(!callActive)return;
   callMicMuted = !callMicMuted;
   const btn = document.getElementById("call-mic-btn");
+  btn.setAttribute("aria-pressed",String(callMicMuted));btn.title=callMicMuted?"Unmute microphone":"Mute microphone";
   if(callMicMuted){
     btn.classList.add("muted");
     btn.innerHTML='<i class="fa-solid fa-microphone-slash"></i>';
-    if(recognition && isListening){try{recognition.stop();}catch(e){}}
-    updateLiveVoiceStatus("🔇 Microphone muted");
+    clearLiveTimers();cancelRecognitionDraft();
+    document.getElementById("mic-btn").classList.remove("listening");
+    updateLiveVoiceStatus("Microphone muted","Muted");
   }else{
     btn.classList.remove("muted");
     btn.innerHTML='<i class="fa-solid fa-microphone"></i>';
-    updateLiveVoiceStatus("🎤 Listening...");
-    setTimeout(function(){ if(callActive && !isGenerating && !isListening) startLiveListening(); }, 300);
+    updateLiveVoiceStatus("Listening...","Connecting");
+    scheduleLiveRestart(300);
   }
+}
+function applyCallCameraState(on){
+  callCameraOn=on;
+  const overlay=document.getElementById("call-overlay"),btn=document.getElementById("call-cam-btn"),mainVideo=document.getElementById("call-video"),selfview=document.getElementById("call-selfview");
+  overlay.classList.toggle("no-camera",!on);btn.classList.toggle("active",on);
+  btn.setAttribute("aria-pressed",String(on));btn.title=on?"Turn camera off":"Turn camera on";
+  if(mainVideo){mainVideo.srcObject=on?callStream:null;if(on)mainVideo.classList.toggle("mirror",callFacingMode==="user");}
+  if(selfview)selfview.classList.remove("active");
 }
 async function callToggleCamera(){
-  const overlay = document.getElementById("call-overlay");
-  const btn = document.getElementById("call-cam-btn");
-  const selfview = document.getElementById("call-selfview");
-  const mainVideo = document.getElementById("call-video");
-  if(callCameraOn){
-    stopCameraStream();
-    callCameraOn = false;
-    overlay.classList.add("no-camera");
-    btn.classList.remove("active");
-    btn.innerHTML='<i class="fa-solid fa-video"></i>';
-    selfview.classList.remove("active");
-    return;
-  }
-  const ok = await startCameraStream(callFacingMode);
-  if(ok){
-    callCameraOn = true;
-    overlay.classList.remove("no-camera");
-    btn.classList.add("active");
-    btn.innerHTML='<i class="fa-solid fa-video"></i>';
-    if(mainVideo){
-      mainVideo.srcObject = callStream;
-      mainVideo.classList.toggle("mirror", callFacingMode==="user");
-    }
-    selfview.classList.remove("active");
-  }
+  if(!callActive)return;
+  if(callCameraOn||cameraStarting){stopCameraStream();applyCallCameraState(false);return;}
+  const session=callSessionId;
+  const ok=await startCameraStream(callFacingMode);
+  if(ok&&callActive&&session===callSessionId)applyCallCameraState(true);
 }
 async function startCameraStream(facing){
+  if(!callActive)return false;
+  stopCameraStream();const request=++cameraRequestId,session=callSessionId;cameraStarting=true;
   try{
-    stopCameraStream();
-    callStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: facing || "user", width: { ideal: 1280 }, height: { ideal: 720 } },
-      audio: false
-    });
-    return true;
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing||"user",width:{ideal:1280},height:{ideal:720}},audio:false});
+    if(!callActive||session!==callSessionId||request!==cameraRequestId){stream.getTracks().forEach(t=>t.stop());return false;}
+    callStream=stream;return true;
   }catch(e){
-    console.warn("Camera failed:",e);
-    showToast("⚠️ Camera permission denied or unavailable");
+    if(callActive&&session===callSessionId&&request===cameraRequestId){console.warn("Camera failed:",e);showToast("Camera permission denied or unavailable");}
     return false;
-  }
+  }finally{if(request===cameraRequestId)cameraStarting=false;}
 }
 function stopCameraStream(){
-  if(callStream){
-    try{ callStream.getTracks().forEach(function(t){t.stop();}); }catch(e){}
-    callStream = null;
-  }
-  const mainVideo = document.getElementById("call-video");
-  if(mainVideo) mainVideo.srcObject = null;
-  const selfVideo = document.getElementById("call-selfvideo");
-  if(selfVideo) selfVideo.srcObject = null;
+  ++cameraRequestId;cameraStarting=false;
+  if(callStream){try{callStream.getTracks().forEach(t=>t.stop());}catch(e){}callStream=null;}
+  const mainVideo=document.getElementById("call-video");if(mainVideo)mainVideo.srcObject=null;
+  const selfVideo=document.getElementById("call-selfvideo");if(selfVideo)selfVideo.srcObject=null;
 }
 async function callFlipCamera(){
-  callFacingMode = callFacingMode === "user" ? "environment" : "user";
-  if(callCameraOn){
-    const ok = await startCameraStream(callFacingMode);
-    if(ok){
-      const mainVideo = document.getElementById("call-video");
-      if(mainVideo){
-        mainVideo.srcObject = callStream;
-        mainVideo.classList.toggle("mirror", callFacingMode==="user");
-      }
-    }
+  if(!callActive)return;
+  callFacingMode=callFacingMode==="user"?"environment":"user";
+  if(callCameraOn||cameraStarting){
+    const session=callSessionId,ok=await startCameraStream(callFacingMode);
+    if(callActive&&session===callSessionId){if(ok)applyCallCameraState(true);else if(!cameraStarting&&!callStream)applyCallCameraState(false);}
   }
 }
 async function callTakeSnapshot(){
+  if(!callActive)return;
+  const session=callSessionId;
+  if(cameraStarting){showToast("Camera is warming up. Tap snapshot again.");return;}
   if(!callStream){
-    const ok = await startCameraStream(callFacingMode);
-    if(!ok){ showToast("⚠️ Camera unavailable"); return; }
-    callCameraOn = true;
-    document.getElementById("call-overlay").classList.remove("no-camera");
-    document.getElementById("call-cam-btn").classList.add("active");
+    const ok=await startCameraStream(callFacingMode);
+    if(!ok||!callActive||session!==callSessionId)return;
+    applyCallCameraState(true);
   }
+  const snapshotStream=callStream;
   const video = document.getElementById("call-video");
-  if(!video || !video.videoWidth){ showToast("⚠️ Camera not ready yet"); return; }
+  if(!video || !video.videoWidth){ showToast("Camera is warming up. Tap snapshot again."); return; }
   const flash = document.getElementById("call-flash");
   flash.classList.add("fire");
   setTimeout(function(){ flash.classList.remove("fire"); }, 150);
@@ -3742,13 +3777,15 @@ async function callTakeSnapshot(){
     const rawUri = canvas.toDataURL("image/jpeg", 0.7);
     let compressed = rawUri;
     try{ compressed = await compressImage(rawUri, 1024, 0.7); }catch(e){ compressed = rawUri; }
+    if(!callActive||session!==callSessionId||snapshotStream!==callStream)return;
     base64Image = compressed;
     document.getElementById("preview-img").src = compressed;
     document.getElementById("image-preview-wrap").style.display = "";
     document.getElementById("preview").classList.add("active");
-    endCall();
+    endCall();const endedSession=callSessionId;
     setTimeout(function(){
-      showToast("📸 Photo attached. Ask your question!");
+      if(callActive||endedSession!==callSessionId)return;
+      showToast("Photo attached. Ask your question!");
       userInput.focus();
     }, 300);
   }catch(e){
