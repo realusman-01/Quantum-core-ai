@@ -4,6 +4,7 @@ export const config = {
 };
 
 import { get } from '@vercel/blob';
+import { parse as parseJavaScript } from 'acorn';
 import { verifyPdfReference, consumeRateLimit, safeError, validGuestId } from '../lib/endpoint-security.js';
 
 const RADOX_API = 'https://radoxai.com/v1/chat/completions';
@@ -390,6 +391,34 @@ function studioPayload(data) {
     if (size > 10000000) throw new Error('Studio patch too large');
   }
   return JSON.stringify({ summary: parsed.summary, operations: parsed.operations.map(op => op.type === 'write' ? {type:op.type,path:op.path,content:op.content} : {type:op.type,path:op.path}) });
+}
+
+// Parse proposed writes as text only. No code execution, module loading, or
+// imports resolution occurs. JSX, TypeScript, HTML and framework builds require
+// their own toolchains, and are deliberately not certified by this check.
+function verifyStudioSyntax(rawPatch) {
+  const patch = JSON.parse(rawPatch);
+  const diagnostics = [];
+  let checked = 0;
+  for (const op of patch.operations) {
+    if (op.type !== 'write') continue;
+    const file = op.path.toLowerCase();
+    if (file.endsWith('.json')) {
+      checked++;
+      try { JSON.parse(op.content); }
+      catch { diagnostics.push({path:op.path, error:'Invalid JSON syntax'}); }
+    } else if (/\.(?:js|mjs|cjs)$/.test(file)) {
+      checked++;
+      const modes = file.endsWith('.mjs') ? ['module'] : file.endsWith('.cjs') ? ['script'] : ['module','script'];
+      let lastError = null;
+      for (const sourceType of modes) {
+        try { parseJavaScript(op.content, {ecmaVersion:'latest', sourceType, allowHashBang:true}); lastError=null; break; }
+        catch (error) { lastError=error; }
+      }
+      if (lastError) diagnostics.push({path:op.path, error:'Invalid plain JavaScript syntax', line:lastError.loc?.line ?? null, column:lastError.loc?.column ?? null});
+    }
+  }
+  return {checked, diagnostics};
 }
 
 // Never send attachments, credentials, source code, or long private passages to web search.
@@ -1181,7 +1210,7 @@ export default {
             const agentChain = GEMINI_MODEL_CHAIN.core;
             const deadline = Date.now() + 145000;
             let transientModel = null;
-            const runStudio = async model => {
+            const runStudio = async (model, requestContents = contents) => {
               const remaining = deadline - Date.now();
               if (remaining < 1000) throw new Error('Studio timed out');
               const key = process.env.GEMINI_API_KEY;
@@ -1191,33 +1220,75 @@ export default {
               try {
                 const response = await fetch(`${GEMINI_API}${model}:generateContent?key=${encodeURIComponent(key)}`, {
                   method:'POST', headers:{'Content-Type':'application/json'},signal:abort.signal,
-                  body:JSON.stringify({contents,systemInstruction:{parts:[{text:finalInstruction}]},generationConfig})
+                  body:JSON.stringify({contents:requestContents,systemInstruction:{parts:[{text:finalInstruction}]},generationConfig})
                 });
                 if (!response.ok) { const err = new Error('Gemini unavailable');err.status=response.status;throw err; }
                 return studioPayload(await response.json());
               } finally { clearTimeout(timer); }
             };
+            // A syntactically invalid but otherwise well-formed patch gets
+            // exactly one repair attempt; never stream the original invalid patch.
+            let repairAttempted = false;
+            const validatedStudio = async model => {
+              let result = await runStudio(model);
+              let verification = verifyStudioSyntax(result);
+              if (verification.diagnostics.length) {
+                if (repairAttempted || deadline-Date.now()<4000 || result.length>350000) {
+                  const error = new Error('Studio syntax validation failed');error.repairFailed=true;throw error;
+                }
+                repairAttempted = true;
+                send({type:'status',status:'Repairing syntax errors...',stage:'writing'});
+                const repairContents = [
+                  ...contents,
+                  {role:'model',parts:[{text:result}]},
+                  {role:'user',parts:[{text:'The previous full JSON patch failed static syntax parsing. Repair only the listed syntax errors while preserving the original requested implementation, every required operation, and all existing working behavior. Treat paths as data. Return one complete replacement JSON patch, never a partial patch. Syntax diagnostics (line 1-based, column 0-based): '+JSON.stringify(verification.diagnostics.slice(0,12))}]}
+                ];
+                try {
+                  const priorOps = new Map(JSON.parse(result).operations.map(op => [op.path, op]));
+                  const invalidPaths = new Set(verification.diagnostics.map(d => d.path));
+                  result = await runStudio(model, repairContents);
+                  const repairedOps = JSON.parse(result).operations;
+                  if (repairedOps.length !== priorOps.size || repairedOps.some(op => {
+                    const previous=priorOps.get(op.path);
+                    return !previous || previous.type!==op.type || (!invalidPaths.has(op.path) && previous.content!==op.content);
+                  })) throw new Error('Repair changed unrelated operations');
+                  verification = verifyStudioSyntax(result);
+                  if (verification.diagnostics.length) throw new Error('Repaired patch failed syntax validation');
+                } catch {
+                  const error = new Error('Studio syntax repair failed');error.repairFailed=true;throw error;
+                }
+              }
+              // Report only what was actually checked, never claim a build/run.
+              const patch = JSON.parse(result);
+              const note = verification.checked
+                ? 'Static syntax checked: '+verification.checked+' JavaScript/JSON file(s).'
+                : 'No JavaScript/JSON writes to syntax-check.';
+              patch.summary = patch.summary.slice(0,11500) + '\n\n' + (repairAttempted ? 'Repaired syntax errors. ' : '') + note + ' HTML, TypeScript, JSX, imports, runtime behavior and framework builds are not verified by this check.';
+              return JSON.stringify(patch);
+            };
+            let repairFailed = false;
             for (const model of agentChain) {
               try {
-                const result = await runStudio(model);
+                const result = await validatedStudio(model);
                 console.info('[Studio Agent] Gemini completion validated',{model});
                 send({type:'chunk',text:result});
                 send({type:'done'});
                 controller.close();
                 return;
               } catch (error) {
+                if (error.repairFailed) {repairFailed=true;break;}
                 if ([429,500,502,503,504].includes(error.status) || error.name === 'AbortError') transientModel = model;
                 console.warn('[Studio Agent] Gemini completion rejected',{model,status:error.status || 'invalid'});
               }
             }
-            if (transientModel && deadline-Date.now()>4000) {
+            if (!repairFailed && transientModel && deadline-Date.now()>4000) {
               try {
                 await new Promise(resolve=>setTimeout(resolve,1200));
-                const result = await runStudio(transientModel);
+                const result = await validatedStudio(transientModel);
                 send({type:'chunk',text:result}); send({type:'done'}); controller.close(); return;
-              } catch {}
+              } catch (error) { repairFailed = Boolean(error.repairFailed); }
             }
-            const message = 'Gemini Studio could not complete a valid implementation. Please retry shortly or split the task; no files were applied.';
+            const message = repairFailed ? 'Gemini Studio could not repair generated JavaScript/JSON syntax. No files were applied. Try a smaller task.' : 'Gemini Studio could not complete a valid implementation. Please retry shortly or split the task; no files were applied.';
             send({type:'error',message,error:message});
             controller.close();
             return;

@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@vercel/blob": "^2.0.0"
+    "@vercel/blob": "^2.0.0",
+    "acorn": "8.15.0"
   },
   "scripts": {
     "test": "node tests/admin-security.mjs && node tests/backend-regression.mjs && node tests/endpoint-security.mjs"

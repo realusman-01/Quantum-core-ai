@@ -954,7 +954,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 <button class="save-prompt" onclick="saveCustomPrompt()"><i class="fa-solid fa-check"></i> <span data-i18n="save_prompt">Save Prompt</span></button>
 </div>
 <div class="settings-section-title">Voice & Accessibility</div>
-<div class="setting-group"><label class="setting-label" data-i18n="voice">Voice & Engine</label><div class="segment" style="margin-bottom:8px;"><button id="voice-male" class="active" onclick="setVoiceGender('male')" data-i18n="male">Male</button><button id="voice-female" onclick="setVoiceGender('female')" data-i18n="female">Female</button></div><label class="setting-label" for="tts-language-select" style="margin:10px 0 6px;">Speech language</label><select id="tts-language-select" onchange="setTtsLanguage(this.value)" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;"><option value="auto">Auto detect</option><option value="ur">Urdu</option><option value="en">English</option><option value="hi">Hindi</option><option value="ar">Arabic</option><option value="ja">Japanese</option></select><div style="font-size:11px;color:var(--muted);margin-top:7px;">Uses voices installed on your device.</div></div>
+<div class="setting-group"><label class="setting-label" data-i18n="voice">Voice & Engine</label><div class="segment" style="margin-bottom:8px;"><button id="voice-male" class="active" onclick="setVoiceGender('male')" data-i18n="male">Male</button><button id="voice-female" onclick="setVoiceGender('female')" data-i18n="female">Female</button></div><label class="setting-label" for="tts-language-select" style="margin:10px 0 6px;">Speech language</label><select id="tts-language-select" onchange="setTtsLanguage(this.value)" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;"><option value="auto">Auto detect</option><option value="ur">Urdu</option><option value="en">English</option><option value="hi">Hindi</option><option value="ar">Arabic</option><option value="ja">Japanese</option></select><div style="font-size:11px;color:var(--muted);margin-top:7px;"><label for="tts-engine-select" class="setting-label" style="display:block;margin:10px 0 6px;">Speech engine</label><select id="tts-engine-select" onchange="setTtsEngine(this.value)" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;"><option value="device">Device voice (default)</option><option value="cloud">Cloud voice (requires connection)</option></select><div style="margin-top:7px;">Cloud voice sends spoken text to the speech service. If unavailable, your device voice is used.</div></div></div>
 <div class="settings-section-title">Data & Privacy</div>
 <div class="setting-row"><span data-i18n="auto_scroll">Auto-Scroll</span><label class="switch"><input type="checkbox" id="auto-scroll-toggle" checked onchange="setAutoScroll(this.checked)"><span class="slider"></span></label></div>
 <div class="setting-group"><label class="setting-label" data-i18n="stats">Chat Statistics</label><div class="info-box"><span data-i18n="messages">Messages:</span> <strong id="message-count">0</strong><br><span data-i18n="characters">Characters:</span> <strong id="character-count">0</strong></div></div>
@@ -1255,6 +1255,9 @@ let currentlySpeakingButton = null;
 let currentSpeechUtterance = null;
 let voiceGender = "male";
 let ttsLanguageMode = "auto";
+let ttsEngine = "device";
+let speechJob = 0;
+let ttsAudioUrl = null;
 let currentTtsAudio = null;
 let ttsRequestController = null;
 let searchTerm = "";
@@ -1500,6 +1503,9 @@ function loadSettings(){
   ttsLanguageMode=safeGet("qc_tts_language","auto");
   const ttsLanguageSelect=document.getElementById("tts-language-select");
   if(ttsLanguageSelect)ttsLanguageSelect.value=ttsLanguageMode;
+  ttsEngine=safeGet("qc_tts_engine","device")==="cloud"?"cloud":"device";
+  const ttsEngineSelect=document.getElementById("tts-engine-select");
+  if(ttsEngineSelect)ttsEngineSelect.value=ttsEngine;
   document.getElementById("voice-male").classList.toggle("active",voiceGender==="male");
   document.getElementById("voice-female").classList.toggle("active",voiceGender==="female");
   aiTemperature=parseFloat(safeGet("qc_temperature","0.7"));
@@ -1587,6 +1593,7 @@ document.addEventListener("click",function(e){
 });
 
 function setVoiceGender(g){voiceGender=g;safeSet("qc_voice_gender",g);document.getElementById("voice-male").classList.toggle("active",g==="male");document.getElementById("voice-female").classList.toggle("active",g==="female");showToast(g==="male"?"Male voice":"Female voice");stopAllSpeech();}
+function setTtsEngine(engine){ttsEngine=engine==="cloud"?"cloud":"device";safeSet("qc_tts_engine",ttsEngine);stopAllSpeech();showToast(ttsEngine==="cloud"?"Cloud voice enabled":"Device voice enabled");}
 function setTtsLanguage(lang){const allowed=["auto","ur","en","hi","ar","ja"];ttsLanguageMode=allowed.includes(lang)?lang:"auto";safeSet("qc_tts_language",ttsLanguageMode);stopAllSpeech();showToast("Speech language: "+({auto:"Auto detect",ur:"Urdu",en:"English",hi:"Hindi",ar:"Arabic",ja:"Japanese"}[ttsLanguageMode]));}
 function setAutoScroll(v){autoScrollEnabled=v;safeSet("qc_auto_scroll",String(v));if(v)scrollToBottom(false);}
 function loadVoices(){
@@ -3236,19 +3243,17 @@ function updateSpeechFloat(){
   const paused=!!speechState.isPaused;
   toggle.innerHTML=paused?'<i class="fa-solid fa-play"></i>':'<i class="fa-solid fa-pause"></i>';
   toggle.setAttribute("aria-label",paused?"Resume voice":"Pause voice");
-  if(label)label.textContent=paused?"Paused":"Speaking";
-}
-function updateSpeechFloat(){
-  const toggle=document.getElementById("qc-speech-toggle");
-  const label=document.getElementById("qc-speech-label");
-  if(!toggle)return;
-  const paused=!!speechState.isPaused;
-  toggle.innerHTML=paused?'<i class="fa-solid fa-play"></i>':'<i class="fa-solid fa-pause"></i>';
-  toggle.setAttribute("aria-label",paused?"Resume voice":"Pause voice");
-  if(label)label.textContent=paused?"Paused":"Speaking";
+  if(label)label.textContent=paused?"Paused":speechState.engine==="cloud"?(speechState.loading?"Loading voice…":"Cloud voice"):"Device voice";
 }
 function toggleSpeechPause(){
-  if(!speechState.isSpeaking||!("speechSynthesis" in window))return;
+  if(!speechState.isSpeaking)return;
+  if(speechState.engine==="cloud"){
+    speechState.isPaused=!speechState.isPaused;
+    if(speechState.isPaused){if(currentTtsAudio)currentTtsAudio.pause();}
+    else if(typeof speechState.resumeSpeech==="function")speechState.resumeSpeech();
+    updateSpeechFloat();return;
+  }
+  if(!("speechSynthesis" in window))return;
   if(!speechState.isPaused){
     // Save a conservative time-based position when Android does not emit boundary events.
     const started=Number(speechState.utteranceStartedAt)||0;
@@ -3272,8 +3277,9 @@ function toggleSpeechPause(){
   }else{
     speechState.isPaused=false;
     try{window.speechSynthesis.cancel();}catch(e){}
+    const job=speechJob;
     setTimeout(function(){
-      if(speechState.isSpeaking&&!speechState.isPaused&&typeof speechState.resumeSpeech==="function"){
+      if(job===speechJob&&speechState.isSpeaking&&!speechState.isPaused&&typeof speechState.resumeSpeech==="function"){
         speechState.resumeSpeech();
       }
     },180);
@@ -3320,7 +3326,9 @@ function initSpeechFloat(){
 }
 function requestSpeechWakeLock(){
   if(!("wakeLock" in navigator)||document.visibilityState!=="visible")return;
+  const job=speechJob;
   navigator.wakeLock.request("screen").then(function(lock){
+    if(job!==speechJob||!speechState.isSpeaking){lock.release().catch(function(){});return;}
     speechState.wakeLock=lock;
     lock.addEventListener("release",function(){if(speechState.wakeLock===lock)speechState.wakeLock=null;});
   }).catch(function(){});
@@ -3355,26 +3363,32 @@ function toggleSpeech(text,button,onEnd){
     .replace(/[*_#]/g,"")
     .replace(/\n+/g," ").trim();
   if(!cleanText){if(onEnd)onEnd();return;}
-  if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined"){
+  const browserAvailable="speechSynthesis" in window&&typeof SpeechSynthesisUtterance!=="undefined";
+  const cloudRequested=ttsEngine==="cloud";
+  if(!browserAvailable&&!cloudRequested){
     showToast("Voice playback is not supported by this browser.");if(onEnd)onEnd();return;
   }
+  const job=++speechJob;
+  const active=()=>speechJob===job&&speechState.isSpeaking;
   loadVoices();
   const lang=ttsLanguageMode==="auto"?detectLanguage(cleanText):ttsLanguageMode;
   const locales={ur:"ur-PK",en:"en-US",hi:"hi-IN",ar:"ar-SA",ja:"ja-JP"};
   const voice=pickBestVoice(voiceGender,lang);
   speechState.isSpeaking=true;speechState.isPaused=false;speechState.currentButton=button;
   speechState.onEndCallback=onEnd||null;speechState.lang=lang;
+  speechState.engine=cloudRequested?"cloud":"device";speechState.loading=cloudRequested;
   // Keep one utterance for continuous playback; do not create audible gaps at fixed character limits.
-  speechState.chunksQueue=[cleanText];speechState.chunkIndex=0;
+  speechState.chunksQueue=cloudRequested?splitTextForSpeech(cleanText,1700):[cleanText];speechState.chunkIndex=0;
   speechState.currentChunkText="";speechState.currentCharIndex=0;
   if(button){button.classList.add("voice-stop");button.innerHTML='<i class="fa-solid fa-stop"></i>';currentlySpeakingButton=button;}
-  window.speechSynthesis.cancel();showSpeechFloat();requestSpeechWakeLock();
+  if(browserAvailable)window.speechSynthesis.cancel();showSpeechFloat();requestSpeechWakeLock();
   if(callActive){
     const avatar=document.getElementById("call-avatar"),wf=document.getElementById("call-waveform");
     if(avatar)avatar.classList.add("speaking");if(wf)wf.classList.add("active");
   }
   function finishSpeech(){
-    if(!speechState.isSpeaking)return;
+    if(!active())return;
+    releaseTtsAudio();
     const callback=speechState.onEndCallback,activeButton=speechState.currentButton;
     speechState.isSpeaking=false;speechState.isPaused=false;speechState.currentButton=null;
     speechState.onEndCallback=null;speechState.utterance=null;speechState.resumeSpeech=null;
@@ -3387,7 +3401,7 @@ function toggleSpeech(text,button,onEnd){
     if(callback)callback();
   }
   function speakCurrentChunk(){
-    if(!speechState.isSpeaking||speechState.isPaused)return;
+    if(!active()||speechState.isPaused)return;
     if(speechState.chunkIndex>=speechState.chunksQueue.length){finishSpeech();return;}
     const fullChunk=speechState.chunksQueue[speechState.chunkIndex];
     const offset=Math.max(0,Math.min(fullChunk.length,speechState.currentCharIndex||0));
@@ -3403,27 +3417,79 @@ function toggleSpeech(text,button,onEnd){
     speechState.utteranceStartChar=skipped;
     utterance.onboundary=function(event){
       // Prefer the engine's real character position whenever it provides one.
-      if(speechState.isPaused||typeof event.charIndex!=="number")return;
+      if(!active()||speechState.isPaused||typeof event.charIndex!=="number")return;
       const absolute=Math.min(fullChunk.length,skipped+event.charIndex);
       speechState.currentCharIndex=Math.max(speechState.currentCharIndex||0,absolute);
     };
     utterance.onend=function(){
-      if(!speechState.isSpeaking||speechState.isPaused)return;
+      if(!active()||speechState.isPaused)return;
       speechState.chunkIndex++;speechState.currentCharIndex=0;
       // Start the next short segment immediately to avoid audible gaps.
       speakCurrentChunk();
     };
     utterance.onerror=function(error){
-      if(!speechState.isSpeaking||speechState.isPaused)return;
+      if(!active()||speechState.isPaused)return;
       console.warn("Browser speech error:",error&&error.error||error);
-      speechState.chunkIndex++;speechState.currentCharIndex=0;setTimeout(speakCurrentChunk,80);
+      showToast("Device voice could not finish playback.");finishSpeech();
     };
     speechState.utterance=utterance;
     try{window.speechSynthesis.speak(utterance);}
     catch(error){console.warn("Speech start failed",error);finishSpeech();}
   }
-  speechState.resumeSpeech=speakCurrentChunk;
-  speakCurrentChunk();
+  let cloudPending=false,playPending=false;
+  function useDeviceFallback(){
+    if(!active()||speechState.engine!=="cloud")return;
+    releaseTtsAudio();
+    speechState.engine="device";speechState.loading=false;
+    speechState.currentCharIndex=0;
+    updateSpeechFloat();
+    if(!browserAvailable){showToast("Cloud voice unavailable and no device voice is supported.");finishSpeech();return;}
+    showToast("Cloud voice unavailable. Switching to device voice.");
+    speechState.resumeSpeech=speakCurrentChunk;
+    if(!speechState.isPaused)speakCurrentChunk();
+  }
+  async function playCloudAudio(){
+    if(!active()||speechState.isPaused||!currentTtsAudio||playPending)return;
+    const audio=currentTtsAudio;
+    if(!audio.paused)return;
+    playPending=true;
+    try{
+      await audio.play();
+      if(active()&&currentTtsAudio===audio){
+        if(speechState.isPaused)audio.pause();
+        else{speechState.loading=false;updateSpeechFloat();}
+      }
+    }catch(error){if(active()&&currentTtsAudio===audio&&!speechState.isPaused)useDeviceFallback();}
+    finally{playPending=false;}
+  }
+  async function cloudCurrentChunk(){
+    if(!active()||speechState.isPaused||cloudPending)return;
+    if(currentTtsAudio){await playCloudAudio();return;}
+    if(speechState.chunkIndex>=speechState.chunksQueue.length){finishSpeech();return;}
+    cloudPending=true;speechState.loading=true;updateSpeechFloat();
+    const controller=new AbortController();
+    ttsRequestController=controller;
+    const timer=setTimeout(()=>controller.abort(),18000);
+    try{
+      const authHeaders=await getQuantumAuthHeaders();
+      if(!active())return;
+      if(controller.signal.aborted)throw new Error("Cloud voice timed out");
+      const response=await fetch("/api/tts",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},authHeaders),body:JSON.stringify({text:speechState.chunksQueue[speechState.chunkIndex],language:lang,gender:voiceGender,guestId:QUANTUM_USER_ID}),signal:controller.signal});
+      if(!response.ok||!/^audio\//i.test(response.headers.get("content-type")||""))throw new Error("Cloud voice unavailable");
+      const blob=await response.blob();
+      if(!active())return;
+      if(controller.signal.aborted)throw new Error("Cloud voice timed out");
+      if(!blob.size||blob.size>6*1024*1024)throw new Error("Invalid audio");
+      ttsAudioUrl=URL.createObjectURL(blob);
+      const audio=new Audio(ttsAudioUrl);currentTtsAudio=audio;audio.preload="auto";
+      audio.onended=function(){if(!active()||currentTtsAudio!==audio)return;releaseTtsAudio();speechState.chunkIndex++;speechState.currentCharIndex=0;cloudCurrentChunk();};
+      audio.onerror=function(){if(active()&&currentTtsAudio===audio)useDeviceFallback();};
+    }catch(error){if(active())useDeviceFallback();}
+    finally{clearTimeout(timer);if(ttsRequestController===controller)ttsRequestController=null;cloudPending=false;}
+    if(active()&&speechState.engine==="cloud"&&!speechState.isPaused)await playCloudAudio();
+  }
+  speechState.resumeSpeech=cloudRequested?cloudCurrentChunk:speakCurrentChunk;
+  speechState.resumeSpeech();
 }
 function splitTextForSpeech(text,maxLen){
   const sentences=String(text).split(/(?<=[.!?؟۔])\s+/),chunks=[];
@@ -3447,13 +3513,21 @@ function resetSpeechButton(b){
   if(b){b.classList.remove("voice-stop");b.innerHTML='<i class="fa-solid fa-volume-high"></i>';}
   if(currentlySpeakingButton===b) currentlySpeakingButton=null;
 }
+function releaseTtsAudio(){
+  const audio=currentTtsAudio;currentTtsAudio=null;
+  if(audio){audio.onended=null;audio.onerror=null;try{audio.pause();audio.src="";}catch(e){}}
+  if(ttsAudioUrl){URL.revokeObjectURL(ttsAudioUrl);ttsAudioUrl=null;}
+}
 function stopAllSpeech(){
+  ++speechJob;
   if(ttsRequestController){try{ttsRequestController.abort();}catch(e){}ttsRequestController=null;}
-  if(currentTtsAudio){try{currentTtsAudio.pause();currentTtsAudio.src="";}catch(e){}currentTtsAudio=null;}
+  releaseTtsAudio();
   if("speechSynthesis" in window) window.speechSynthesis.cancel();
   const btn = speechState.currentButton;
   speechState.isSpeaking = false;
   speechState.isPaused = false;
+  speechState.loading = false;
+  speechState.engine = "device";
   speechState.currentButton = null;
   speechState.utterance = null;
   speechState.chunksQueue = [];

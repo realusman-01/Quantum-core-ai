@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHmac,timingSafeEqual} from 'node:crypto';
+import {parse as parseJavaScript} from 'acorn';
 const secSrc=(await readFile(new URL('../lib/endpoint-security.js',import.meta.url),'utf8')).replace(/^import[^\n]*\n/gm,'').replace(/export /g,'');
 const chatSrc = (await readFile(new URL('../api/chat.js',import.meta.url),'utf8'))
  .replace(/^import[^\n]*\n/gm,'').replace(/export const config/,'const config').replace('export default {','const handler = {');
@@ -14,7 +15,7 @@ const body={studioAgent:true,studioTask:'make it',mode:'fast',guestId:'guest_TES
 const req=(payload=body,auth=false,ip='192.0.2.1')=>new Request('https://mock.invalid/api/chat',{method:'POST',headers:{...(auth?{authorization:'Bearer mock'}:{}),'x-vercel-forwarded-for':ip},body:JSON.stringify(payload)});
 function mockChat(mock,verify=()=>false) {
  const sec=Function('fetch','process','createHmac','timingSafeEqual',secSrc+'\nreturn {consumeRateLimit,safeError,validGuestId};')(mock,{env},createHmac,timingSafeEqual);
- return Function('fetch','process','get','verifyPdfReference','consumeRateLimit','safeError','validGuestId',chatSrc+'\nreturn {handler,studioPayload,safeSearchQuery};')(mock,{env},()=>{throw Error('Blob may not be called');},verify,sec.consumeRateLimit,sec.safeError,sec.validGuestId);
+ return Function('fetch','process','get','verifyPdfReference','consumeRateLimit','safeError','validGuestId','parseJavaScript',chatSrc+'\nreturn {handler,studioPayload,safeSearchQuery,verifyStudioSyntax};')(mock,{env},()=>{throw Error('Blob may not be called');},verify,sec.consumeRateLimit,sec.safeError,sec.validGuestId,parseJavaScript);
 }
 let calls=[];
 let api=mockChat(async (url,opt)=>{
@@ -56,6 +57,42 @@ for(let n=0;n<4;n++){resp=await api.handler.fetch(req({...body,guestId:'guest_TE
 resp=await api.handler.fetch(req({...body,guestId:'guest_TEST_1234567890_25'},false,'192.0.2.2'));assert.equal(resp.status,401);
 api=mockChat(async()=>j({error:'db fail'},503));resp=await api.handler.fetch(req());assert.equal(resp.status,503);
 console.log('Guest quota tests PASS (IP ceiling shared across guest IDs, isolated IP, per-ID limit and fail closed)');
+const broken={summary:'Implementation',operations:[
+ {type:'write',path:'src/module.mjs',content:'import { x } from "./dep.js"; export const value = ;'},
+ {type:'write',path:'settings.json',content:'{"active":}'},
+ {type:'write',path:'src/dep.js',content:'export const x = 1;'}
+]};
+const repaired={summary:'Implementation repaired',operations:[
+ {...broken.operations[0],content:'import { x } from "./dep.js"; export const value = x;'},
+ {...broken.operations[1],content:'{"active":true}'},
+ broken.operations[2]
+]};
+let modelRequests=[],quotaRequests=[];
+api=mockChat(async(url,opt)=>{
+ if(url.includes('consume_guest_message')){quotaRequests.push(url);return j(1);}
+ if(url.includes('generativelanguage')){modelRequests.push({url,body:JSON.parse(opt.body)});return j(candidate(modelRequests.length===1?broken:repaired));}
+ throw Error('Unexpected URL');
+});
+out=await(await api.handler.fetch(req())).text();
+assert.match(out,/"type":"done"/);assert.match(out,/Static syntax checked: 3/);assert.match(out,/Repairing syntax errors/);assert(!out.includes('value = ;'));
+assert.equal(modelRequests.length,2);assert.equal(quotaRequests.length,2);
+assert.equal(modelRequests[0].url,modelRequests[1].url);assert.match(JSON.stringify(modelRequests[1].body.contents),/Invalid plain JavaScript syntax/);
+assert.match(JSON.stringify(modelRequests[1].body.contents),/Invalid JSON syntax/);
+assert.equal(api.verifyStudioSyntax(JSON.stringify(repaired)).diagnostics.length,0);
+assert.equal(api.verifyStudioSyntax(JSON.stringify(broken)).diagnostics.length,2);
+assert.equal(api.verifyStudioSyntax(JSON.stringify({operations:[{type:'write',path:'src/code.cjs',content:'module.exports = 1;'},{type:'write',path:'src/code.js',content:'export default 1;'},{type:'write',path:'src/file.ts',content:'invalid TS skipped'}]})).checked,2);
+for(const second of [broken,{summary:'dropped',operations:[]},{...repaired,operations:[...repaired.operations.slice(0,2),{...repaired.operations[2],content:'export const x = 99;'}]}]){
+ modelRequests=[];quotaRequests=[];
+ api=mockChat(async(url,opt)=>{
+  if(url.includes('consume_guest_message')){quotaRequests.push(url);return j(1);}
+  if(url.includes('generativelanguage')){modelRequests.push(url);return j(candidate(modelRequests.length===1?broken:second));}
+  throw Error('Unexpected URL');
+ });
+ out=await(await api.handler.fetch(req())).text();
+ assert.match(out,/"type":"error"/);assert(!out.includes('"type":"chunk"'));assert(!out.includes('"type":"done"'));
+ assert.equal(modelRequests.length,2);assert.equal(quotaRequests.length,2);
+}
+console.log('Studio syntax repair tests PASS (ESM/JS/JSON, one repair only, no invalid patch or unrelated edits applied)');
 console.log('Chat tests PASS (Gemini-only core fallback, strict validation, no Studio memory, private search filtering, fail-closed quota, PDF ref precheck)');
 let dreamCalls=[];
 const dream=Function('fetch','process',dreamSrc+'\nreturn {GET};')(async(url,opt)=>{
