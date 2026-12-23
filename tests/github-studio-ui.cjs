@@ -9,13 +9,16 @@ const snapshot={repo:'example/demo',branch:'main',baseBranch:'main',head:'1'.rep
  const b=await chromium.launch({headless:true,...(process.env.STUDIO_CHROMIUM_PATH?{executablePath:process.env.STUDIO_CHROMIUM_PATH,args:['--no-sandbox']}: {})});
  try{for(const width of [320,390,430]){
  const p=await b.newPage({viewport:{width,height:820},isMobile:true,hasTouch:true});p.setDefaultTimeout(7000);
- let calls=0,operations=[],badArchive=true,failCommit=true,errors=[],pauseAgent=false;
+ let calls=0,operations=[],badArchive=true,failCommit=true,errors=[],pauseAgent=false,vendorRequests=0;
  p.on('pageerror',e=>errors.push(e.message));
  await p.route('**/*',async route=>{
    const u=route.request().url();
    if(u==='https://qa.invalid/studio.html')return route.fulfill({contentType:'text/html',body:studio});
    if(u.includes('supabase-js'))return route.fulfill({contentType:'text/javascript',body:'window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:"synthetic"}}})}})};'});
-   if(u==='https://qa.invalid/vendor/jszip.min.js')return route.fulfill({contentType:'text/javascript',body:vendor});
+   // At 390px simulate the first ZIP script failing before Monaco starts.
+   // The lazy retry must use the AMD loader, not an anonymous global script.
+   if(u==='https://qa.invalid/vendor/jszip.min.js'){vendorRequests++;if(width===390&&vendorRequests===1)return route.abort();return route.fulfill({contentType:'text/javascript',body:vendor});}
+   if(width===390&&u.includes('monaco-editor')&&u.includes('/loader.min.js'))return route.fulfill({contentType:'text/javascript',body:`window.define=function(deps,factory){window.__zipAMD=factory()};window.define.amd=true;window.require=function(deps,resolve,reject){if(deps[0]==='vs/editor/editor.main')return reject(new Error('Mock editor fallback'));const s=document.createElement('script');s.src=deps[0];s.onload=()=>resolve(window.__zipAMD);s.onerror=reject;document.head.appendChild(s)};window.require.config=()=>{};`});
    if(u==='https://qa.invalid/api/github'){
      const body=route.request().postDataJSON();assert.equal(route.request().headers().authorization,'Bearer synthetic');
      if(body.action==='status')return route.fulfill({contentType:'application/json',body:JSON.stringify({configured:true,connected:true,login:'QA',installUrl:'https://github.com/apps/test/installations/new'})});
@@ -31,13 +34,13 @@ const snapshot={repo:'example/demo',branch:'main',baseBranch:'main',head:'1'.rep
    return route.abort();
  });
  const openFiles=async()=>{if(!await p.locator('#side').evaluate(el=>el.classList.contains('open')))await p.locator('[data-tab=files]').click();};
- await p.goto('https://qa.invalid/studio.html');await openFiles();
+ await p.goto('https://qa.invalid/studio.html');if(width===390)await p.waitForFunction(()=>typeof window.define==='function'&&window.define.amd);await openFiles();
  const initial=await p.evaluate(()=>JSON.parse(localStorage.getItem('qc_studio_projects_v1')).length);
  await p.locator('#githubOpen').click();await p.locator('#githubStatus').getByText(/Connected as QA/).count().catch(()=>0);
  await p.locator('#githubRepo').fill('example/demo');await p.locator('#githubImport').click();
  await p.getByText(/Import not completed/).waitFor();assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('qc_studio_projects_v1')).length),initial);assert(await p.evaluate(()=>localStorage.getItem('qc_github_import_draft_v1')));
  badArchive=false;await p.locator('#githubImport').click();await p.getByText(/Imported 1 verified text files/).waitFor();
- let projects=await p.evaluate(()=>JSON.parse(localStorage.getItem('qc_studio_projects_v1')));assert.equal(projects.length,initial+1);assert.deepEqual(Object.keys(projects[0].files),['index.html']);assert.equal(projects[0].files['index.html'],baseText);assert(!await p.evaluate(()=>localStorage.getItem('qc_github_import_draft_v1')));
+ let projects=await p.evaluate(()=>JSON.parse(localStorage.getItem('qc_studio_projects_v1')));assert.equal(projects.length,initial+1);assert.deepEqual(Object.keys(projects[0].files),['index.html']);assert.equal(projects[0].files['index.html'],baseText);assert(!await p.evaluate(()=>localStorage.getItem('qc_github_import_draft_v1')));if(width===390){assert(vendorRequests>=2);assert(await p.evaluate(()=>window.JSZip===window.__zipAMD));}
  const dialog=await p.locator('#githubDialog').boundingBox();assert(dialog.x>=0&&dialog.x+dialog.width<=width+1);
  await p.locator('#githubClose').click();if(await p.locator('#side').evaluate(el=>el.classList.contains('open')))await p.locator('#closeFiles').click();else await p.locator('[data-tab=code]').click();await p.locator('#code').fill(editText);await p.waitForTimeout(500);
  await openFiles();await p.locator('#githubOpen').click();await p.locator('#githubReview').click();await p.getByText(/Review 1 file change/).waitFor();await p.locator('#githubCommit').click();await p.getByText(/GitHub sync remains pending/).waitFor();
