@@ -248,10 +248,48 @@ function activateSection(section,persist=true){
   if(section==="preview")showPreview();else showCode();
   if(persist){try{localStorage.setItem(ACTIVE_SECTION_KEY,section)}catch(e){}}
 }
-function newProject(){let n=prompt("Project name","New Project");if(!n)return;save();project={id:"p"+Date.now()+"_"+Math.random().toString(36).slice(2,7),name:name(n),files:{...starter},updated:Date.now()};projects.unshift(project);file="index.html";switchAgentState();render();openFile(file);save();toast("Project created")}
-function switchProject(id){if(!id||id===project.id||!projects.some(p=>p.id===id))return;const section=activeSection;save();project=projects.find(p=>p.id===id);file=Object.keys(project.files||{})[0]||null;switchAgentState();render();editorSet(file?project.files[file]:"");if(file&&monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(file));$("frame").removeAttribute("srcdoc");activateSection(section);if(section==="preview")run();save();toast("Switched to "+project.name)}
+function newProject(){let n=prompt("Project name","New Project");if(!n)return;save();resetPreview();project={id:"p"+Date.now()+"_"+Math.random().toString(36).slice(2,7),name:name(n),files:{...starter},updated:Date.now()};projects.unshift(project);file="index.html";switchAgentState();render();openFile(file);save();toast("Project created")}
+function switchProject(id){if(!id||id===project.id||!projects.some(p=>p.id===id))return;const section=activeSection;save();resetPreview();project=projects.find(p=>p.id===id);file=Object.keys(project.files||{})[0]||null;switchAgentState();render();editorSet(file?project.files[file]:"");if(file&&monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(file));activateSection(section);if(section==="preview")run();save();toast("Switched to "+project.name)}
 function newFile(){let n=prompt("Relative file path","src/app.js");if(n===null)return;n=safeProjectPath(n);if(!n)return toast("Use a valid relative path, e.g. src/app.js.");if(own(project.files,n))return toast("File already exists");if(Object.keys(project.files).length>=300)return toast("Project file limit reached.");save();project.files[n]="";openFile(n);save();toast("File created")}
 function renameFile(){if(!file)return toast("No file selected");let n=prompt("New relative file path",file);if(n===null)return;n=safeProjectPath(n);if(!n)return toast("Use a valid relative path.");if(n===file)return;if(own(project.files,n))return toast("File already exists");save();const next={...project.files,[n]:project.files[file]};delete next[file];try{commitFiles(next);file=n;openFile(n);toast("File renamed. Update any references to the old path.")}catch(e){toast("Rename failed: "+e.message)}}
+
+// Preview storage is tab-local and isolated by project object; never bridge host localStorage.
+const PREVIEW_STORAGE_LIMIT=32768,PREVIEW_STORAGE_ENTRIES=128,PREVIEW_STORAGE_PROJECT_LIMIT=32;
+const previewStorage=new Map();
+let activePreview=null;
+function resetPreview(){activePreview=null;$("frame").removeAttribute("srcdoc")}
+function previewStorageNonce(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("")}
+function safePreviewJSON(value){return JSON.stringify(value).replace(/</g,"\\u003c").replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029")}
+function previewStorageSnapshot(entries){
+  if(!Array.isArray(entries)||entries.length>PREVIEW_STORAGE_ENTRIES)return null;
+  const data=new Map();let size=0;
+  for(const pair of entries){
+    if(!Array.isArray(pair)||pair.length!==2||typeof pair[0]!=="string"||typeof pair[1]!=="string"||data.has(pair[0]))return null;
+    size+=pair[0].length+pair[1].length;if(size>PREVIEW_STORAGE_LIMIT)return null;
+    data.set(pair[0],pair[1]);
+  }
+  return data;
+}
+function installPreviewStorage(nonce,entries,limit,maxEntries,allowWrites){
+  const data=new Map(entries),send=parent.postMessage.bind(parent);
+  const sync=()=>send({kind:"qc-preview-storage",nonce,entries:Array.from(data)},"*");
+  const storage={
+    getItem(key){key=String(key);return data.has(key)?data.get(key):null;},
+    setItem(key,value){
+      if(arguments.length<2)throw new TypeError("setItem requires a key and value");
+      key=String(key);value=String(value);
+      let size=key.length+value.length;
+      for(const [k,v] of data)if(k!==key)size+=k.length+v.length;
+      if(!allowWrites||size>limit||(!data.has(key)&&data.size>=maxEntries))throw new DOMException("Preview storage limit reached","QuotaExceededError");
+      data.set(key,value);sync();
+    },
+    removeItem(key){if(data.delete(String(key)))sync();},
+    clear(){if(data.size){data.clear();sync();}},
+    key(index){index=Number(index)>>>0;return Array.from(data.keys())[index]??null;}
+  };
+  Object.defineProperty(storage,"length",{get:()=>data.size,enumerable:true});
+  Object.defineProperty(window,"localStorage",{get:()=>storage,configurable:false,enumerable:true});
+}
 
 function resolvePreviewPath(ref){
   if(!ref||/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(ref))return null;
@@ -280,9 +318,14 @@ function run(){
   const jsPath=["script.js","app.js","main.js"].find(p=>own(project.files,p));
   if(jsPath&&!used.has(jsPath)&&!doc.querySelector('script[src]')){const node=doc.createElement("script");inlineScript(node,jsPath);doc.body.append(node)}
   const monitorNode=doc.createElement("script");monitorNode.textContent=monitor.slice("<script>".length,-closeScript.length);doc.head.prepend(monitorNode);
+  const nonce=previewStorageNonce(),entries=Array.from(previewStorage.get(project)||[]),allowWrites=previewStorage.has(project)||previewStorage.size<PREVIEW_STORAGE_PROJECT_LIMIT;
+  activePreview={project,nonce};
+  const storageNode=doc.createElement("script");
+  storageNode.textContent="("+installPreviewStorage.toString()+")("+safePreviewJSON(nonce)+","+safePreviewJSON(entries)+","+PREVIEW_STORAGE_LIMIT+","+PREVIEW_STORAGE_ENTRIES+","+allowWrites+");";
+  doc.head.prepend(storageNode);
   // Enable client-side submit handlers without permitting native form navigation/submission.
   const formPolicy=doc.createElement("meta");formPolicy.httpEquiv="Content-Security-Policy";formPolicy.content="form-action 'none'";doc.head.prepend(formPolicy);
-  $("consoleLog").textContent="Preview started. Sandboxed browser preview; host localStorage and backend runtimes are unavailable.";
+  $("consoleLog").textContent="Preview started. Sandboxed browser preview; localStorage is project-scoped, temporary browser-tab memory (32K characters). Host storage and backend runtimes are unavailable.";
   warnings.forEach(w=>consoleWrite("[WARN] "+w));
   $("frame").srcdoc="<!doctype html>"+doc.documentElement.outerHTML;
   activateSection("preview");
@@ -290,7 +333,16 @@ function run(){
 }
 
 window.addEventListener("message",e=>{
-  if(e.source!==$("frame").contentWindow||!e.data||e.data.kind!=="qc-preview")return;
+  if(e.source!==$("frame").contentWindow||e.origin!=="null"||!e.data||!activePreview||activePreview.project!==project)return;
+  if(e.data.kind==="qc-preview-storage"){
+    if(e.data.nonce!==activePreview.nonce)return;
+    const storage=previewStorageSnapshot(e.data.entries);
+    if(!storage)return;
+    if(!storage.size){previewStorage.delete(project);return;}
+    if(!previewStorage.has(project)&&previewStorage.size>=PREVIEW_STORAGE_PROJECT_LIMIT){consoleWrite("[WARN] Preview storage project limit reached. This project's data will not survive a preview refresh.");return;}
+    previewStorage.set(project,storage);return;
+  }
+  if(e.data.kind!=="qc-preview")return;
   const prefix=e.data.type==="error"?"ERROR":e.data.type==="warn"?"WARN":"LOG";
   consoleWrite("["+prefix+"] "+(e.data.message||""));
   if(e.data.type==="error")toast("Preview error: "+(e.data.message||"Check project console"));
@@ -437,7 +489,7 @@ async function importProject(f){
     if(!Object.keys(files).length)throw Error("No valid project files found.");
     if(project.id!==origin)throw Error("Project changed while importing. Retry the import.");
     save();const imported={id:"p"+Date.now()+"_"+Math.random().toString(36).slice(2,7),name:projectName,files:{...files},updated:Date.now()};
-    persistProjects([imported,...projects]);projects.unshift(imported);project=imported;file=Object.keys(files)[0];switchAgentState();render();openFile(file);save();toast("Project imported successfully.");
+    persistProjects([imported,...projects]);resetPreview();projects.unshift(imported);project=imported;file=Object.keys(files)[0];switchAgentState();render();openFile(file);save();toast("Project imported successfully.");
   }catch(e){toast("Import failed: "+(e.message||"Invalid project file"))}
 }
 function downloadBlob(blob,filename){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
@@ -477,6 +529,6 @@ async function ask(){
 
 function initMonaco(){const loader=document.createElement("script");loader.src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js";loader.onload=()=>{try{window.require.config({paths:{vs:"https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs"}});window.require(["vs/editor/editor.main"],()=>{try{monacoEditor=window.monaco.editor.create($("monacoEditor"),{value:editorGet(),language:languageId(file),theme:"vs-dark",automaticLayout:true,fontSize:13,lineNumbersMinChars:4,glyphMargin:false,lineDecorationsWidth:12,minimap:{enabled:false},wordWrap:"on",scrollBeyondLastLine:false,renderLineHighlight:"line",padding:{top:14,bottom:14},fontFamily:"Consolas, 'Courier New', monospace"});monacoEditor.onDidChangeModelContent(()=>{$("code").value=monacoEditor.getValue();schedule()});$("monacoEditor").style.display="block";$("code").style.display="none"}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block";toast("Editor fallback enabled: "+e.message)}},()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco unavailable. Basic editor enabled.")})}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block"}};loader.onerror=()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco could not load. Basic editor enabled.")};document.head.appendChild(loader)}
 function load(){try{projects=JSON.parse(localStorage.getItem(STORE)||"[]")}catch(e){projects=[]}if(!Array.isArray(projects)||!projects.length)projects=[{id:"p"+Date.now(),name:"My First Website",files:{...starter},updated:Date.now()}];project=projects.find(p=>p.id===localStorage.getItem(ACTIVE))||projects[0];if(!project.files)project.files={...starter};file=Object.keys(project.files)[0]||null;render();if(file)editorSet(project.files[file]);save()}
-$("back").onclick=()=>location.href="/";$("projectSelect").onchange=e=>switchProject(e.target.value);$("closeFiles").onclick=()=>activateSection("code");$("closeAI").onclick=()=>activateSection("code");$("newProject").onclick=newProject;$("newFile").onclick=newFile;$("deleteFile").onclick=()=>{if(!file)return toast("No file selected");if(Object.keys(project.files).length<2)return toast("Keep at least one project file");if(!confirm("Delete "+file+"?"))return;delete project.files[file];file=Object.keys(project.files)[0];editorSet(project.files[file]||"");if(monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(file));render();save();toast("File deleted")};$("run").onclick=run;$("consoleToggle").onclick=()=>{$("console").classList.toggle("show");if($("console").classList.contains("show"))$("consoleInput").focus()};$("consoleInput").onkeydown=e=>{if(e.key==="Enter"){const v=e.target.value;e.target.value="";consoleCommand(v)}};$("codeTab").onclick=()=>activateSection("code");$("previewTab").onclick=()=>activateSection("preview");$("export").onclick=exportProject;$("import").onclick=()=>$("fileImport").click();$("undoChanges").onclick=()=>undoChanges();$("renameFile").onclick=renameFile;$("fileImport").onchange=e=>{if(e.target.files[0])importProject(e.target.files[0]);e.target.value=""};$("code").oninput=schedule;$("ask").onclick=ask;$("prompt").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask()}};$("rename").onclick=()=>{let n=prompt("Rename project",project.name);if(n){project.name=name(n);save();render()}};$("delete").onclick=()=>{if(projects.length<2)return toast("Keep at least one project");if(!confirm("Delete this project from this browser?"))return;save();agentStates.delete(project.id);projects=projects.filter(p=>p.id!==project.id);project=projects[0];switchAgentState();file=Object.keys(project.files)[0];render();openFile(file);save()};$("clearAI").onclick=()=>{if(activeJob){activeJob.controller.abort();activeJob=null;$("ask").disabled=false;}history.splice(0);$("log").innerHTML="";bubble("ai","Conversation cleared.")};document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>activateSection(b.dataset.tab));load();activateSection((()=>{try{return localStorage.getItem(ACTIVE_SECTION_KEY)||"files"}catch(e){return "files"}})(),false);switchAgentState();if(activeSection==="preview")run();initMonaco();window.addEventListener("resize",()=>activateSection(activeSection,false));window.addEventListener("beforeunload",save);
+$("back").onclick=()=>location.href="/";$("projectSelect").onchange=e=>switchProject(e.target.value);$("closeFiles").onclick=()=>activateSection("code");$("closeAI").onclick=()=>activateSection("code");$("newProject").onclick=newProject;$("newFile").onclick=newFile;$("deleteFile").onclick=()=>{if(!file)return toast("No file selected");if(Object.keys(project.files).length<2)return toast("Keep at least one project file");if(!confirm("Delete "+file+"?"))return;delete project.files[file];file=Object.keys(project.files)[0];editorSet(project.files[file]||"");if(monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(file));render();save();toast("File deleted")};$("run").onclick=run;$("consoleToggle").onclick=()=>{$("console").classList.toggle("show");if($("console").classList.contains("show"))$("consoleInput").focus()};$("consoleInput").onkeydown=e=>{if(e.key==="Enter"){const v=e.target.value;e.target.value="";consoleCommand(v)}};$("codeTab").onclick=()=>activateSection("code");$("previewTab").onclick=()=>activateSection("preview");$("export").onclick=exportProject;$("import").onclick=()=>$("fileImport").click();$("undoChanges").onclick=()=>undoChanges();$("renameFile").onclick=renameFile;$("fileImport").onchange=e=>{if(e.target.files[0])importProject(e.target.files[0]);e.target.value=""};$("code").oninput=schedule;$("ask").onclick=ask;$("prompt").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask()}};$("rename").onclick=()=>{let n=prompt("Rename project",project.name);if(n){project.name=name(n);save();render()}};$("delete").onclick=()=>{if(projects.length<2)return toast("Keep at least one project");if(!confirm("Delete this project from this browser?"))return;save();resetPreview();previewStorage.delete(project);agentStates.delete(project.id);projects=projects.filter(p=>p.id!==project.id);project=projects[0];switchAgentState();file=Object.keys(project.files)[0];render();openFile(file);save()};$("clearAI").onclick=()=>{if(activeJob){activeJob.controller.abort();activeJob=null;$("ask").disabled=false;}history.splice(0);$("log").innerHTML="";bubble("ai","Conversation cleared.")};document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>activateSection(b.dataset.tab));load();activateSection((()=>{try{return localStorage.getItem(ACTIVE_SECTION_KEY)||"files"}catch(e){return "files"}})(),false);switchAgentState();if(activeSection==="preview")run();initMonaco();window.addEventListener("resize",()=>activateSection(activeSection,false));window.addEventListener("beforeunload",save);
 })();
 </script></body></html>

@@ -15,7 +15,7 @@ const body={studioAgent:true,studioTask:'make it',mode:'fast',guestId:'guest_TES
 const req=(payload=body,auth=false,ip='192.0.2.1')=>new Request('https://mock.invalid/api/chat',{method:'POST',headers:{...(auth?{authorization:'Bearer mock'}:{}),'x-vercel-forwarded-for':ip},body:JSON.stringify(payload)});
 function mockChat(mock,verify=()=>false) {
  const sec=Function('fetch','process','createHmac','timingSafeEqual',secSrc+'\nreturn {consumeRateLimit,safeError,validGuestId};')(mock,{env},createHmac,timingSafeEqual);
- return Function('fetch','process','get','verifyPdfReference','consumeRateLimit','safeError','validGuestId','parseJavaScript',chatSrc+'\nreturn {handler,studioPayload,safeSearchQuery,verifyStudioSyntax};')(mock,{env},()=>{throw Error('Blob may not be called');},verify,sec.consumeRateLimit,sec.safeError,sec.validGuestId,parseJavaScript);
+ return Function('fetch','process','get','verifyPdfReference','consumeRateLimit','safeError','validGuestId','parseJavaScript',chatSrc+'\nreturn {handler,studioPayload,safeSearchQuery,verifyStudioSyntax,studioDiagnostic};')(mock,{env},()=>{throw Error('Blob may not be called');},verify,sec.consumeRateLimit,sec.safeError,sec.validGuestId,parseJavaScript);
 }
 let calls=[];
 let api=mockChat(async (url,opt)=>{
@@ -29,6 +29,18 @@ let out=await (await api.handler.fetch(req())).text();
 assert.match(out,/"type":"done"/); assert.match(out,/src\/a.js/);
 assert(!out.includes('not output')); assert(calls.every(([url])=>!url.includes('radox')&&!url.includes('conversation_events')));
 assert.equal(calls.filter(([url])=>url.includes('generativelanguage')).length,2);
+// Safe diagnosis never exposes arbitrary provider fields, paths, JSON or code.
+const diagnose=payload=>{try{api.studioPayload(payload);assert.fail('Invalid payload unexpectedly accepted');}catch(error){return api.studioDiagnostic(error);}};
+assert.deepEqual(diagnose(candidate(valid,'MAX_TOKENS')),{category:'incomplete_finish',finishReason:'MAX_TOKENS'});
+assert.deepEqual(diagnose(candidate(valid,'PRIVATE_PROMPT_OR_KEY')),{category:'incomplete_finish',finishReason:'unknown'});
+assert.deepEqual(diagnose({promptFeedback:{blockReason:'SAFETY',blockReasonMessage:'PRIVATE'}}),{category:'prompt_blocked',blockReason:'SAFETY'});
+assert.deepEqual(diagnose({candidates:[{finishReason:'STOP',content:{parts:[{thought:true,text:'PRIVATE'}]}}]}),{category:'empty_output'});
+assert.deepEqual(diagnose({candidates:[{finishReason:'STOP',content:{parts:[{text:'PRIVATE broken JSON'}]}}]}),{category:'malformed_json'});
+assert.deepEqual(diagnose(candidate({summary:'x',operations:[{type:'write',path:'../PRIVATE',content:'PRIVATE'}]})),{category:'path_invalid'});
+assert.deepEqual(diagnose(candidate({summary:'x',operations:[{type:'write',path:'valid.js'}]})),{category:'content_invalid'});
+assert.deepEqual(diagnose(candidate({summary:'x',operations:[{type:'bad',path:'valid.js'}]})),{category:'operation_invalid'});
+assert.deepEqual(diagnose(candidate({summary:'x',operations:[valid.operations[0],valid.operations[0]]})),{category:'path_duplicate'});
+
 for(const payload of [{summary:'ok',operations:[{type:'write',path:'../bad',content:'x'}]},{summary:'ok',operations:[...valid.operations,...valid.operations]}, {summary:'ok',operations:[{type:'write',path:'x',content:3}]}])assert.throws(()=>api.studioPayload(candidate(payload)));
 assert.throws(()=>api.studioPayload(candidate(valid,'MAX_TOKENS')));
 assert.equal(api.safeSearchQuery('my email is x@example.com',[],false),'');
@@ -76,6 +88,14 @@ api=mockChat(async(url,opt)=>{
 out=await(await api.handler.fetch(req())).text();
 assert.match(out,/"type":"done"/);assert.match(out,/Static syntax checked: 3/);assert.match(out,/Repairing syntax errors/);assert(!out.includes('value = ;'));
 assert.equal(modelRequests.length,2);assert.equal(quotaRequests.length,2);
+for(const request of modelRequests){
+ const config=request.body.generationConfig;
+ assert.equal(config.responseMimeType,'application/json');assert.equal(config.maxOutputTokens,24576);assert.equal(config.candidateCount,1);
+ assert.deepEqual(config.responseJsonSchema.required,['summary','operations']);
+ assert.deepEqual(config.responseJsonSchema.properties.operations.items.properties.type.enum,['write','delete']);
+ assert.deepEqual(config.responseJsonSchema.properties.operations.items.required,['type','path']);
+ assert.equal(config.responseSchema,undefined);
+}
 assert.equal(modelRequests[0].url,modelRequests[1].url);assert.match(JSON.stringify(modelRequests[1].body.contents),/Invalid plain JavaScript syntax/);
 assert.match(JSON.stringify(modelRequests[1].body.contents),/Invalid JSON syntax/);
 assert.equal(api.verifyStudioSyntax(JSON.stringify(repaired)).diagnostics.length,0);
@@ -92,6 +112,28 @@ for(const second of [broken,{summary:'dropped',operations:[]},{...repaired,opera
  assert.match(out,/"type":"error"/);assert(!out.includes('"type":"chunk"'));assert(!out.includes('"type":"done"'));
  assert.equal(modelRequests.length,2);assert.equal(quotaRequests.length,2);
 }
+// Provider capacity diagnostic, bounded retries, no data leakage in warnings.
+const warningLog=[];const beforeWarn=console.warn;console.warn=(...args)=>warningLog.push(args);
+let modelCount=0;
+try {
+ api=mockChat(async (url,opt)=>{
+  if(url.includes('consume_guest_message'))return j(1);
+  if(url.includes('generativelanguage')){modelCount++;return j({error:{message:'PRIVATE_PROVIDER_BODY'}},503);}
+  throw Error('PRIVATE_NETWORK_EXCEPTION');
+ });
+ out=await(await api.handler.fetch(req())).text();
+ assert.match(out,/temporarily unavailable or overloaded/);assert(!out.includes('"type":"chunk"'));assert(!out.includes('"type":"done"'));assert.equal(modelCount,3);
+ assert.equal(warningLog.filter(x=>x[1]?.category==='provider_http'&&x[1]?.status===503).length,3);
+ assert(!JSON.stringify(warningLog).includes('PRIVATE'));
+ warningLog.length=0;modelCount=0;
+ api=mockChat(async url=>{
+  if(url.includes('consume_guest_message'))return j(1);
+  modelCount++;return j(candidate(valid,'MAX_TOKENS'));
+ });
+ out=await(await api.handler.fetch(req())).text();assert.match(out,/reached its output limit/);assert.equal(modelCount,2);
+ assert.equal(warningLog.filter(x=>x[1]?.finishReason==='MAX_TOKENS').length,2);
+} finally {console.warn=beforeWarn;}
+console.log('Structured output contract and safe provider diagnostics PASS');
 console.log('Studio syntax repair tests PASS (ESM/JS/JSON, one repair only, no invalid patch or unrelated edits applied)');
 console.log('Chat tests PASS (Gemini-only core fallback, strict validation, no Studio memory, private search filtering, fail-closed quota, PDF ref precheck)');
 let dreamCalls=[];

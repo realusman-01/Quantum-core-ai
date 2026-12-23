@@ -372,23 +372,74 @@ function extractModelText(data) {
   return typeof data.text === 'string' ? data.text : '';
 }
 
+// Official Gemini generateContent structured-output fields: responseMimeType
+// and responseJsonSchema. Keep grammar small; conditional content, safe paths,
+// duplicate detection, sizes and syntax are still enforced in application code.
+const STUDIO_RESPONSE_SCHEMA = {
+  type:'object',
+  properties:{
+    summary:{type:'string',description:'Accurate summary of the complete proposed implementation, not a claim of execution.'},
+    operations:{
+      type:'array',
+      items:{type:'object',properties:{
+        type:{type:'string',enum:['write','delete']},
+        path:{type:'string',description:'One safe project-relative file path, without prefixes or traversal.'},
+        content:{type:'string',description:'Required for write: complete file content. Omit for delete.'}
+      },required:['type','path']}
+    }
+  },
+  required:['summary','operations']
+};
+const STUDIO_FINISH_REASONS = new Set(['FINISH_REASON_UNSPECIFIED','STOP','MAX_TOKENS','SAFETY','RECITATION','LANGUAGE','OTHER','BLOCKLIST','PROHIBITED_CONTENT','SPII','MALFORMED_FUNCTION_CALL','IMAGE_SAFETY','IMAGE_PROHIBITED_CONTENT','IMAGE_OTHER','NO_IMAGE','IMAGE_RECITATION','UNEXPECTED_TOOL_CALL','TOO_MANY_TOOL_CALLS','MISSING_THOUGHT_SIGNATURE','MALFORMED_RESPONSE','ESCALATION','PUP_LIMITED_DISABLED','CONTINUATION']);
+const STUDIO_BLOCK_REASONS = new Set(['BLOCK_REASON_UNSPECIFIED','SAFETY','OTHER','BLOCKLIST','PROHIBITED_CONTENT','IMAGE_SAFETY']);
+class StudioFailure extends Error {
+  constructor(category, details={}) {
+    super(category);
+    this.category=category;
+    if (Number.isInteger(details.status) && details.status>=100 && details.status<=599) this.status=details.status;
+    if (details.finishReason) this.finishReason=STUDIO_FINISH_REASONS.has(details.finishReason)?details.finishReason:'unknown';
+    if (details.blockReason) this.blockReason=STUDIO_BLOCK_REASONS.has(details.blockReason)?details.blockReason:'unknown';
+    if (details.repairFailed) this.repairFailed=true;
+  }
+}
+function studioDiagnostic(error) {
+  // Only application-assigned category and allowlisted provider metadata;
+  // never serialize an Error, URL, response body, path, prompt or file content.
+  if (!(error instanceof StudioFailure)) return {category:'unexpected'};
+  return {category:error.category,...(error.status?{status:error.status}:{}),...(error.finishReason?{finishReason:error.finishReason}:{}),...(error.blockReason?{blockReason:error.blockReason}:{}),...(error.repairFailed?{repairFailed:true}:{})};
+}
 function studioPayload(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new StudioFailure('provider_envelope');
   const candidate = data?.candidates?.[0];
-  if (!candidate || candidate.finishReason !== 'STOP') throw new Error('Incomplete Gemini Studio response');
-  const parsed = JSON.parse(extractModelText(data));
-  if (!parsed || typeof parsed.summary !== 'string' || parsed.summary.length > 12000 || !Array.isArray(parsed.operations) || parsed.operations.length > 80) throw new Error('Invalid Studio response');
+  if (!candidate) {
+    throw new StudioFailure(data.promptFeedback?.blockReason?'prompt_blocked':'candidate_missing',
+      {blockReason:data.promptFeedback?.blockReason});
+  }
+  if (candidate.finishReason !== 'STOP') throw new StudioFailure('incomplete_finish',{finishReason:candidate.finishReason || 'unknown'});
+  const parts = candidate?.content?.parts;
+  if (!Array.isArray(parts)) throw new StudioFailure('parts_invalid');
+  const finalParts=parts.filter(p=>p&&!p.thought);
+  if (finalParts.some(p=>typeof p.text!=='string')) throw new StudioFailure('parts_invalid');
+  const text=finalParts.map(p=>p.text).join('');
+  if (!text.trim()) throw new StudioFailure('empty_output');
+  let parsed;
+  try { parsed=JSON.parse(text); } catch { throw new StudioFailure('malformed_json'); }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || typeof parsed.summary !== 'string' || !Array.isArray(parsed.operations)) throw new StudioFailure('patch_shape_invalid');
+  if (parsed.summary.length > 12000 || parsed.operations.length > 80) throw new StudioFailure('patch_limit');
   const paths = new Set();
   let size = 0;
   for (const op of parsed.operations) {
     const path = op?.path;
-    if (typeof path !== 'string' || !path || path.length > 180 || /[\x00-\x1f\\%:]/.test(path) || path.startsWith('/') || path.split('/').some(x => !x || x === '.' || x === '..' || ['__proto__','constructor','prototype'].includes(x)) || paths.has(path)) throw new Error('Invalid Studio operation path');
+    if (typeof path !== 'string' || !path || path.length > 180 || /[\x00-\x1f\\%:]/.test(path) || path.startsWith('/') || path.split('/').some(x => !x || x === '.' || x === '..' || ['__proto__','constructor','prototype'].includes(x))) throw new StudioFailure('path_invalid');
+    if (paths.has(path)) throw new StudioFailure('path_duplicate');
     paths.add(path);
-    if (op.type !== 'write' && op.type !== 'delete') throw new Error('Invalid Studio operation');
+    if (op.type !== 'write' && op.type !== 'delete') throw new StudioFailure('operation_invalid');
     if (op.type === 'write') {
-      if (typeof op.content !== 'string' || op.content.length > 1000000) throw new Error('Invalid Studio file contents');
+      if (typeof op.content !== 'string') throw new StudioFailure('content_invalid');
+      if (op.content.length > 1000000) throw new StudioFailure('patch_limit');
       size += op.content.length;
     }
-    if (size > 10000000) throw new Error('Studio patch too large');
+    if (size > 10000000) throw new StudioFailure('patch_limit');
   }
   return JSON.stringify({ summary: parsed.summary, operations: parsed.operations.map(op => op.type === 'write' ? {type:op.type,path:op.path,content:op.content} : {type:op.type,path:op.path}) });
 }
@@ -1132,7 +1183,7 @@ export default {
   const requestedTemperature = Number(suppliedGenerationConfig.temperature);
   const requestedTokens = Number(suppliedGenerationConfig.maxOutputTokens);
   const generationConfig = isStudioAgentRequest
-    ? {temperature:0.15, maxOutputTokens:24576, responseMimeType:'application/json', candidateCount:1}
+    ? {temperature:0.15, maxOutputTokens:24576, responseMimeType:'application/json', responseJsonSchema:STUDIO_RESPONSE_SCHEMA, candidateCount:1}
     : {temperature:Number.isFinite(requestedTemperature)?Math.max(0,Math.min(2,requestedTemperature)):0.7,maxOutputTokens:Math.min(24576,Math.max(Number.isFinite(requestedTokens)?Math.floor(requestedTokens):0,12288))};
   const encoder = new TextEncoder();
 
@@ -1212,9 +1263,9 @@ export default {
             let transientModel = null;
             const runStudio = async (model, requestContents = contents) => {
               const remaining = deadline - Date.now();
-              if (remaining < 1000) throw new Error('Studio timed out');
+              if (remaining < 1000) throw new StudioFailure('deadline');
               const key = process.env.GEMINI_API_KEY;
-              if (!key) throw new Error('Gemini unavailable');
+              if (!key) throw new StudioFailure('provider_unconfigured');
               const abort = new AbortController();
               const timer = setTimeout(()=>abort.abort(),Math.min(60000,remaining));
               try {
@@ -1222,8 +1273,14 @@ export default {
                   method:'POST', headers:{'Content-Type':'application/json'},signal:abort.signal,
                   body:JSON.stringify({contents:requestContents,systemInstruction:{parts:[{text:finalInstruction}]},generationConfig})
                 });
-                if (!response.ok) { const err = new Error('Gemini unavailable');err.status=response.status;throw err; }
-                return studioPayload(await response.json());
+                if (!response.ok) throw new StudioFailure('provider_http',{status:response.status});
+                let data;
+                try { data=await response.json(); }
+                catch (error) { throw new StudioFailure(abort.signal.aborted||error?.name==='AbortError'?'timeout':'provider_envelope'); }
+                return studioPayload(data);
+              } catch (error) {
+                if (error instanceof StudioFailure) throw error;
+                throw new StudioFailure(abort.signal.aborted||error?.name==='AbortError'?'timeout':'provider_network');
               } finally { clearTimeout(timer); }
             };
             // A syntactically invalid but otherwise well-formed patch gets
@@ -1234,7 +1291,7 @@ export default {
               let verification = verifyStudioSyntax(result);
               if (verification.diagnostics.length) {
                 if (repairAttempted || deadline-Date.now()<4000 || result.length>350000) {
-                  const error = new Error('Studio syntax validation failed');error.repairFailed=true;throw error;
+                  throw new StudioFailure('repair_not_possible',{repairFailed:true});
                 }
                 repairAttempted = true;
                 send({type:'status',status:'Repairing syntax errors...',stage:'writing'});
@@ -1251,11 +1308,13 @@ export default {
                   if (repairedOps.length !== priorOps.size || repairedOps.some(op => {
                     const previous=priorOps.get(op.path);
                     return !previous || previous.type!==op.type || (!invalidPaths.has(op.path) && previous.content!==op.content);
-                  })) throw new Error('Repair changed unrelated operations');
+                  })) throw new StudioFailure('repair_changed_operations');
                   verification = verifyStudioSyntax(result);
-                  if (verification.diagnostics.length) throw new Error('Repaired patch failed syntax validation');
-                } catch {
-                  const error = new Error('Studio syntax repair failed');error.repairFailed=true;throw error;
+                  if (verification.diagnostics.length) throw new StudioFailure('repair_syntax_invalid');
+                } catch (error) {
+                  const failure = error instanceof StudioFailure?error:new StudioFailure('repair_unexpected');
+                  failure.repairFailed=true;
+                  throw failure;
                 }
               }
               // Report only what was actually checked, never claim a build/run.
@@ -1267,6 +1326,12 @@ export default {
               return JSON.stringify(patch);
             };
             let repairFailed = false;
+            const failures = [];
+            const reportFailure = (model,error,phase) => {
+              const diagnostic=studioDiagnostic(error);
+              failures.push(diagnostic);
+              console.warn('[Studio Agent] Gemini completion rejected',{model,phase,...diagnostic});
+            };
             for (const model of agentChain) {
               try {
                 const result = await validatedStudio(model);
@@ -1276,19 +1341,28 @@ export default {
                 controller.close();
                 return;
               } catch (error) {
+                reportFailure(model,error,'initial');
                 if (error.repairFailed) {repairFailed=true;break;}
-                if ([429,500,502,503,504].includes(error.status) || error.name === 'AbortError') transientModel = model;
-                console.warn('[Studio Agent] Gemini completion rejected',{model,status:error.status || 'invalid'});
+                if ([429,500,502,503,504].includes(error.status) || ['timeout','provider_network'].includes(error.category)) transientModel = model;
               }
             }
             if (!repairFailed && transientModel && deadline-Date.now()>4000) {
               try {
                 await new Promise(resolve=>setTimeout(resolve,1200));
                 const result = await validatedStudio(transientModel);
+                console.info('[Studio Agent] Gemini completion validated',{model:transientModel,phase:'retry'});
                 send({type:'chunk',text:result}); send({type:'done'}); controller.close(); return;
-              } catch (error) { repairFailed = Boolean(error.repairFailed); }
+              } catch (error) { reportFailure(transientModel,error,'retry'); repairFailed = Boolean(error.repairFailed); }
             }
-            const message = repairFailed ? 'Gemini Studio could not repair generated JavaScript/JSON syntax. No files were applied. Try a smaller task.' : 'Gemini Studio could not complete a valid implementation. Please retry shortly or split the task; no files were applied.';
+            const capacityOnly = failures.length && failures.every(f=>['timeout','deadline','provider_network'].includes(f.category)||(f.category==='provider_http'&&[429,500,502,503,504].includes(f.status)));
+            const truncated = failures.some(f=>f.finishReason==='MAX_TOKENS'||f.finishReason==='CONTINUATION');
+            const message = repairFailed
+              ? 'Gemini Studio could not repair generated JavaScript/JSON syntax. No files were applied. Try a smaller task.'
+              : capacityOnly
+                ? 'Gemini is temporarily unavailable or overloaded. Please retry shortly. No files were applied.'
+                : truncated
+                  ? 'Gemini reached its output limit. Split the task into smaller steps. No files were applied.'
+                  : 'Gemini Studio could not complete a valid implementation. Please retry shortly or split the task; no files were applied.';
             send({type:'error',message,error:message});
             controller.close();
             return;
