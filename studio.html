@@ -196,12 +196,66 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
  .monaco-editor .suggest-widget,.monaco-editor .parameter-hints-widget{z-index:1000!important;max-width:calc(100vw - 24px)!important}
  .monaco-editor .overflowingContentWidgets{overflow:visible!important}
 }
+
+/* Accessible project/file management dialog and touch controls */
+.workspace-dialog{width:min(420px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);overflow:auto;padding:0;border:1px solid #494064;border-radius:16px;background:#151b2a;color:var(--text);box-shadow:0 24px 84px #000b;overscroll-behavior:contain}
+.workspace-dialog::backdrop{background:#060910b8;backdrop-filter:blur(3px)}
+.workspace-dialog form{padding:20px;display:grid;gap:13px}
+.workspace-dialog h2{margin:0;font-size:19px;line-height:1.3}
+.workspace-dialog p{margin:0;color:#bbc4d9;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.workspace-dialog label{display:grid;gap:7px;font-size:13px;font-weight:650}
+.workspace-dialog label[hidden],.workspace-dialog p[hidden]{display:none}
+.workspace-dialog input{box-sizing:border-box;min-width:0;width:100%;min-height:46px;padding:10px 12px;background:#0c111c;color:#f3f4fa;border:1px solid #57617c;border-radius:10px;font-size:16px;outline:none}
+.workspace-dialog input:focus-visible{border-color:#a78bfa;outline:2px solid #a78bfa;outline-offset:2px}
+.workspace-dialog .dialog-error{color:#ffb4be;font-size:12px}
+.dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:6px}
+.dialog-actions .btn{min-height:44px;font-size:13px}
+.btn.danger{background:#8c283b;border-color:#be4e62;color:#fff}
+.btn.danger:hover{background:#a7374d;border-color:#f0a2af}
+#delete,#deleteFile{color:#ffb1bd}
+.top>.actions .btn svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.file span{min-width:0;overflow-wrap:anywhere;white-space:normal}
+.file i{flex:none}
+.mobile-tabs button[aria-pressed="true"]{color:#fff}
+@media(max-width:900px){
+ .side-foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .side-foot .btn,.head .btn,.file{min-height:44px}
+ .head{flex-shrink:0;gap:5px;padding:0 10px;letter-spacing:.8px}
+ .head>span{display:flex;align-items:center;gap:5px;flex:none}
+ .head .mobile-only{display:inline-flex;align-items:center;justify-content:center;min-width:44px}
+ .mobile-tabs{display:flex}
+ .mobile-tabs button{min-height:44px}
+ .toolbar{height:50px;flex-shrink:0;overflow:hidden}
+ .toolbar #codeTab,.toolbar #previewTab{display:none}
+ .toolbar .btn{min-height:44px;font-size:12px;padding:8px 10px}
+ .toolbar .tabs{min-width:0;flex:1;max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .agent-foot .btn{min-height:44px}
+}
+@media(max-width:620px){
+ .workspace-dialog form{padding:16px}
+ .top>.actions .btn{height:38px;min-height:38px}
+ .app{grid-template-rows:110px minmax(0,1fr)!important}
+ .top{grid-template-rows:40px 44px}
+}
+@media(max-width:380px){
+ .app{grid-template-rows:106px minmax(0,1fr)!important}
+ .top{grid-template-rows:38px 44px}
+ .top>.brand .brand-title{font-size:10px}
+}
 </style></head><body><div class="app">
-<header class="top"><div class="brand"><span class="mark"><i class="fa-solid fa-code"></i></span><span class="brand-copy"><span class="brand-title">QUANTUM STUDIO</span><small>BUILD · CODE · CREATE</small></span></div><label class="project-switcher" for="projectSelect"><span class="project-label">PROJECT</span><span class="project-control"><select id="projectSelect" class="project-select" aria-label="Switch project"></select></span></label><div class="actions"><button class="btn" id="back">← <span class="hide-mobile">Quantum Core</span></button><button class="btn" id="import" aria-label="Import project"><i class="fa-solid fa-file-import"></i><span class="hide-mobile"> Import</span></button><button class="btn" id="undoChanges" aria-label="Undo agent changes"><i class="fa-solid fa-rotate-left"></i><span class="hide-mobile"> Undo</span></button><button class="btn" id="export" aria-label="Export project"><i class="fa-solid fa-file-export"></i><span class="hide-mobile"> Export</span></button><button class="btn primary" id="newProject">+ <span class="hide-mobile">New project</span></button></div></header>
-<main class="main"><aside class="side" id="side"><div class="head">PROJECT EXPLORER <span><button class="btn" id="newFile">+ File</button> <button class="btn mobile-only" id="closeFiles" aria-label="Close files">×</button></span></div><div class="project-name" id="projectName">My Project</div><div class="tree" id="tree"></div><div class="side-foot"><button class="btn" id="rename" title="Rename project">Rename project</button><button class="btn" id="renameFile">Rename file</button><button class="btn" id="deleteFile">Delete file</button><button class="btn" id="delete">Delete project</button></div></aside>
-<section class="center"><div class="mobile-tabs"><button class="active" data-tab="files">Files</button><button data-tab="code">Code</button><button data-tab="preview">Preview</button><button data-tab="ai">AI</button></div><div class="toolbar"><div class="tabs" id="activeFile">index.html</div><button class="btn" id="codeTab">Code</button><button class="btn" id="previewTab">Preview</button><button class="btn" id="consoleToggle">Console</button><button class="btn primary" id="run">▶ Run</button></div><div class="work"><div class="editor" id="editor"><div id="monacoEditor" style="width:100%;height:100%"></div><textarea id="code" spellcheck="false" style="display:none"></textarea></div><div class="preview" id="preview"><iframe id="frame" title="Project preview" sandbox="allow-scripts allow-forms"></iframe></div><div class="console" id="console"><div class="console-log" id="consoleLog">Quantum Studio Project Console\nType help to see available project commands. This is a restricted project console, not a system shell.</div><div class="console-entry"><span>qc $</span><input id="consoleInput" autocomplete="off" spellcheck="false" placeholder="help, ls, cat index.html, preview, status, clear"></div></div></div></section>
-<aside class="right" id="right"><div class="head">✦ AI DEVELOPER <span><button class="btn" id="clearAI">Clear</button> <button class="btn mobile-only" id="closeAI" aria-label="Close AI">×</button></span></div><div class="intro"><div class="agent-connected"><span class="live-dot"></span> PROJECT CONNECTED</div><strong>Autonomous Coding Agent</strong><p>Tell the agent what to build, fix or improve. It scans your project and applies file changes automatically.</p><div class="agent-capabilities"><span><i class="fa-solid fa-folder-tree"></i> Multi-file</span><span><i class="fa-solid fa-wand-magic-sparkles"></i> Auto-implement</span><span><i class="fa-solid fa-clock-rotate-left"></i> Undo</span></div></div><div class="log" id="log"><div class="bubble">Welcome to Quantum Studio. Select a file and tell me what you want to build.</div></div><div class="agent"><textarea id="prompt" placeholder="Ask Quantum AI to build or debug something..."></textarea><div class="agent-foot"><span><i class="fa-solid fa-shield-halved"></i> Changes are reversible</span><button class="btn primary" id="ask"><i class="fa-solid fa-wand-magic-sparkles"></i> Implement</button></div></div></aside></main>
-<footer class="bottom"><span id="save">● Saved locally</span><span id="lang">HTML · UTF-8</span></footer></div><input type="file" id="fileImport" accept=".zip,.json,.qstudio.json,application/zip" hidden><div id="toast"></div>
+<header class="top"><div class="brand"><span class="mark"><i class="fa-solid fa-code"></i></span><span class="brand-copy"><span class="brand-title">QUANTUM STUDIO</span><small>BUILD · CODE · CREATE</small></span></div><label class="project-switcher" for="projectSelect"><span class="project-label">PROJECT</span><span class="project-control"><select id="projectSelect" class="project-select" aria-label="Switch project"></select></span></label><div class="actions"><button class="btn" id="back" aria-label="Back to Quantum Core AI" title="Back to Quantum Core AI">← <span class="hide-mobile">Quantum Core</span></button><button class="btn" id="import" aria-label="Import project" title="Import project"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3h6l3 3v15H9v-5M18 3v4h3M3 12h11m-4-4 4 4-4 4"/></svg><span class="hide-mobile"> Import</span></button><button class="btn" id="undoChanges" aria-label="Undo agent changes" title="Undo agent changes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10h10a7 7 0 1 1 0 14" transform="translate(0 -3)"/><path d="m3 7 5-5M3 7l5 5"/></svg><span class="hide-mobile"> Undo</span></button><button class="btn" id="export" aria-label="Export project" title="Export project"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v4M12 3v4h3M6 3v18h9v-4m-4-4h11m-4-4 4 4-4 4"/></svg><span class="hide-mobile"> Export</span></button><button class="btn primary" id="newProject" aria-label="Create project" title="Create project">+ <span class="hide-mobile">New project</span></button></div></header>
+<main class="main"><aside class="side" id="side"><div class="head">PROJECT EXPLORER <span><button class="btn" id="newFile" aria-label="Create file">+ File</button> <button class="btn mobile-only" id="closeFiles" aria-label="Close files">×</button></span></div><div class="project-name" id="projectName">My Project</div><div class="tree" id="tree"></div><div class="side-foot"><button class="btn" id="rename" title="Rename project">Rename project</button><button class="btn" id="renameFile">Rename file</button><button class="btn" id="deleteFile">Delete file</button><button class="btn" id="delete">Delete project</button></div></aside>
+<section class="center"><div class="mobile-tabs"><button class="active" data-tab="files">Files</button><button data-tab="code">Code</button><button data-tab="preview">Preview</button><button data-tab="ai">AI</button></div><div class="toolbar"><div class="tabs" id="activeFile">index.html</div><button class="btn" id="codeTab">Code</button><button class="btn" id="previewTab">Preview</button><button class="btn" id="consoleToggle">Console</button><button class="btn primary" id="run">▶ Run</button></div><div class="work"><div class="editor" id="editor"><div id="monacoEditor" style="width:100%;height:100%"></div><textarea id="code" aria-label="Source code editor" spellcheck="false" style="display:none"></textarea></div><div class="preview" id="preview"><iframe id="frame" title="Project preview" sandbox="allow-scripts allow-forms"></iframe></div><div class="console" id="console"><div class="console-log" id="consoleLog">Quantum Studio Project Console\nType help to see available project commands. This is a restricted project console, not a system shell.</div><div class="console-entry"><span>qc $</span><input id="consoleInput" aria-label="Project console command" autocomplete="off" spellcheck="false" placeholder="help, ls, cat index.html, preview, status, clear"></div></div></div></section>
+<aside class="right" id="right"><div class="head">✦ AI DEVELOPER <span><button class="btn" id="clearAI">Clear</button> <button class="btn mobile-only" id="closeAI" aria-label="Close AI">×</button></span></div><div class="intro"><div class="agent-connected"><span class="live-dot"></span> PROJECT CONNECTED</div><strong>Autonomous Coding Agent</strong><p>Tell the agent what to build, fix or improve. It scans your project and applies file changes automatically.</p><div class="agent-capabilities"><span><i class="fa-solid fa-folder-tree"></i> Multi-file</span><span><i class="fa-solid fa-wand-magic-sparkles"></i> Auto-implement</span><span><i class="fa-solid fa-clock-rotate-left"></i> Undo</span></div></div><div class="log" id="log"><div class="bubble">Welcome to Quantum Studio. Select a file and tell me what you want to build.</div></div><div class="agent"><textarea id="prompt" aria-label="Coding agent request" placeholder="Ask Quantum AI to build or debug something..."></textarea><div class="agent-foot"><span><i class="fa-solid fa-shield-halved"></i> Changes are reversible</span><button class="btn primary" id="ask"><i class="fa-solid fa-wand-magic-sparkles"></i> Implement</button></div></div></aside></main>
+<footer class="bottom"><span id="save">● Saved locally</span><span id="lang">HTML · UTF-8</span></footer></div><input type="file" id="fileImport" accept=".zip,.json,.qstudio.json,application/zip" hidden><div id="toast" role="status" aria-live="polite"></div>
+<dialog id="workspaceDialog" class="workspace-dialog" aria-labelledby="dialogTitle" aria-describedby="dialogDescription">
+ <form id="workspaceDialogForm" novalidate>
+  <h2 id="dialogTitle"></h2><p id="dialogDescription"></p>
+  <label id="dialogField" for="dialogInput"><span id="dialogLabel"></span><input id="dialogInput" type="text" autocomplete="off" spellcheck="false" aria-describedby="dialogError"></label>
+  <p id="dialogError" class="dialog-error" role="alert" hidden></p>
+  <div class="dialog-actions"><button type="button" class="btn" id="dialogCancel">Cancel</button><button type="submit" class="btn primary" id="dialogSubmit">Save</button></div>
+ </form>
+</dialog>
 <script>
 (function(){
 "use strict";
@@ -242,16 +296,75 @@ const ACTIVE_SECTION_KEY="quantum_studio_active_section_v1";
 function activateSection(section,persist=true){
   const valid=["files","code","preview","ai"];if(!valid.includes(section))section="files";
   activeSection=section;
-  document.querySelectorAll("[data-tab]").forEach(button=>button.classList.toggle("active",button.dataset.tab===section));
+  document.querySelectorAll("[data-tab]").forEach(button=>{const selected=button.dataset.tab===section;button.classList.toggle("active",selected);button.setAttribute("aria-pressed",String(selected));});
   $("side").classList.toggle("open",section==="files"&&window.innerWidth<=900);
   $("right").classList.toggle("mobile-show",section==="ai"&&window.innerWidth<=900);
   if(section==="preview")showPreview();else showCode();
   if(persist){try{localStorage.setItem(ACTIVE_SECTION_KEY,section)}catch(e){}}
 }
-function newProject(){let n=prompt("Project name","New Project");if(!n)return;save();resetPreview();project={id:"p"+Date.now()+"_"+Math.random().toString(36).slice(2,7),name:name(n),files:{...starter},updated:Date.now()};projects.unshift(project);file="index.html";switchAgentState();render();openFile(file);save();toast("Project created")}
+let dialogAction=null,dialogTrigger=null;
+function dialogFailure(message){$("dialogError").textContent=message;$("dialogError").hidden=false;$("dialogInput").setAttribute("aria-invalid","true")}
+function openWorkspaceDialog(options){
+  const dialog=$("workspaceDialog"),field=$("dialogField"),input=$("dialogInput");
+  if(dialog.open)return;
+  dialogTrigger=document.activeElement;dialogAction=options;
+  $("dialogTitle").textContent=options.title;$("dialogDescription").textContent=options.description;
+  field.hidden=!options.label;input.disabled=!options.label;input.value=options.value||"";input.maxLength=options.maxLength||180;$("dialogLabel").textContent=options.label||"";
+  $("dialogError").textContent="";$("dialogError").hidden=true;input.removeAttribute("aria-invalid");
+  $("dialogSubmit").textContent=options.submit||"Save";$("dialogSubmit").className="btn "+(options.danger?"danger":"primary");
+  dialog.showModal();
+  if(options.label){input.focus();if(options.value)input.select();}else $("dialogCancel").focus();
+}
+function closeWorkspaceDialog(){const trigger=dialogTrigger;dialogAction=null;dialogTrigger=null;$("workspaceDialog").close();requestAnimationFrame(()=>{const fallback=document.querySelector("[data-tab].active");if(trigger&&trigger.isConnected&&trigger.getClientRects().length)trigger.focus();else if(fallback&&fallback.getClientRects().length)fallback.focus();else $("projectSelect").focus();})}
+$("dialogCancel").onclick=closeWorkspaceDialog;
+$("workspaceDialog").addEventListener("cancel",event=>{event.preventDefault();closeWorkspaceDialog()});
+$("dialogInput").oninput=()=>{$("dialogError").hidden=true;$("dialogInput").removeAttribute("aria-invalid")};
+$("workspaceDialogForm").onsubmit=event=>{
+  event.preventDefault();if(!dialogAction)return;
+  try{const options=dialogAction,value=options.label?$("dialogInput").value:"";const validated=options.validate?options.validate(value):value;options.action(validated);closeWorkspaceDialog()}catch(error){dialogFailure(error.message||"Unable to complete this action.")}
+};
+function validProjectName(raw,target=null){const value=String(raw||"").trim();if(!value||value.length>60||/[\\/:*?"<>|\x00-\x1f]/.test(value))throw Error("Enter a project name of 1–60 valid characters.");if(projects.some(p=>p!==target&&p.name.toLowerCase()===value.toLowerCase()))throw Error("A project with this name already exists.");return value;}
+function validManagedPath(raw,target,existing=null){if(project!==target)throw Error("Project changed. Cancel and try again.");const path=safeProjectPath(raw);if(!path)throw Error("Enter a valid relative path, e.g. src/app.js.");if(path!==existing&&own(target.files,path))throw Error("A file with this path already exists.");return path;}
+function newProject(){
+  openWorkspaceDialog({title:"Create project",description:"Start a new workspace with separate files and agent history.",label:"Project name",value:"New Project",maxLength:60,submit:"Create project",validate:raw=>validProjectName(raw),action:n=>{
+    save();const created={id:"p"+Date.now()+"_"+Math.random().toString(36).slice(2,7),name:n,files:{...starter},updated:Date.now()};
+    persistProjects([created,...projects]);resetPreview();project=created;projects.unshift(project);file="index.html";switchAgentState();render();openFile(file);save();toast("Project created");
+  }});
+}
+function renameProject(){
+  const target=project;openWorkspaceDialog({title:"Rename project",description:"Change the display name of this workspace. Its files will stay unchanged.",label:"Project name",value:target.name,maxLength:60,submit:"Rename project",validate:raw=>validProjectName(raw,target),action:n=>{
+    if(project!==target)throw Error("Project changed. Cancel and try again.");save();persistProjects(projects.map(p=>p===target?{...p,name:n}:p));target.name=n;render();toast("Project renamed");
+  }});
+}
+function deleteCurrentProject(){
+  if(projects.length<2)return toast("Keep at least one project");const target=project;
+  openWorkspaceDialog({title:"Delete project?",description:'Delete "'+target.name+'" and all '+Object.keys(target.files).length+' files from this browser? This cannot be undone. Export a backup first if needed.',submit:"Delete project",danger:true,action:()=>{
+    if(project!==target||projects.length<2)throw Error("Project changed. Cancel and try again.");save();const remaining=projects.filter(p=>p!==target);persistProjects(remaining);
+    resetPreview();previewStorage.delete(target);agentStates.delete(target.id);projects=remaining;project=projects[0];switchAgentState();file=Object.keys(project.files)[0];render();openFile(file);save();toast("Project deleted");
+  }});
+}
 function switchProject(id){if(!id||id===project.id||!projects.some(p=>p.id===id))return;const section=activeSection;save();resetPreview();project=projects.find(p=>p.id===id);file=Object.keys(project.files||{})[0]||null;switchAgentState();render();editorSet(file?project.files[file]:"");if(file&&monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(file));activateSection(section);if(section==="preview")run();save();toast("Switched to "+project.name)}
-function newFile(){let n=prompt("Relative file path","src/app.js");if(n===null)return;n=safeProjectPath(n);if(!n)return toast("Use a valid relative path, e.g. src/app.js.");if(own(project.files,n))return toast("File already exists");if(Object.keys(project.files).length>=300)return toast("Project file limit reached.");save();project.files[n]="";openFile(n);save();toast("File created")}
-function renameFile(){if(!file)return toast("No file selected");let n=prompt("New relative file path",file);if(n===null)return;n=safeProjectPath(n);if(!n)return toast("Use a valid relative path.");if(n===file)return;if(own(project.files,n))return toast("File already exists");save();const next={...project.files,[n]:project.files[file]};delete next[file];try{commitFiles(next);file=n;openFile(n);toast("File renamed. Update any references to the old path.")}catch(e){toast("Rename failed: "+e.message)}}
+function newFile(){
+  const target=project;if(Object.keys(target.files).length>=300)return toast("Project file limit reached.");
+  openWorkspaceDialog({title:"Create file",description:"Use a project-relative path. Nested folders are supported.",label:"File path",value:"",submit:"Create file",validate:raw=>validManagedPath(raw,target),action:path=>{
+    if(Object.keys(target.files).length>=300)throw Error("Project file limit reached.");save();commitFiles({...target.files,[path]:""});openFile(path);save();toast("File created");
+  }});
+}
+function renameFile(){
+  if(!file)return toast("No file selected");const target=project,original=file;
+  openWorkspaceDialog({title:"Rename file",description:"Change the relative file path. Update references to the old path if needed.",label:"New file path",value:original,submit:"Rename file",validate:raw=>validManagedPath(raw,target,original),action:path=>{
+    if(project!==target||file!==original||!own(target.files,original))throw Error("File changed. Cancel and try again.");if(path===original)return;
+    save();const next={...target.files,[path]:target.files[original]};delete next[original];commitFiles(next);file=path;openFile(path);toast("File renamed. Update any references to the old path.");
+  }});
+}
+function deleteCurrentFile(){
+  if(!file)return toast("No file selected");if(Object.keys(project.files).length<2)return toast("Keep at least one project file");
+  save();const target=project,original=file,content=target.files[original];
+  openWorkspaceDialog({title:"Delete file?",description:'Delete "'+original+'" from '+target.name+'? This cannot be undone.',submit:"Delete file",danger:true,action:()=>{
+    if(project!==target||file!==original||!own(target.files,original)||Object.keys(target.files).length<2||target.files[original]!==content)throw Error("File or project changed. Cancel and try again.");
+    save();const next={...target.files};delete next[original];commitFiles(next);file=Object.keys(next)[0];openFile(file);save();toast("File deleted");
+  }});
+}
 
 // Preview storage is tab-local and isolated by project object; never bridge host localStorage.
 const PREVIEW_STORAGE_LIMIT=32768,PREVIEW_STORAGE_ENTRIES=128,PREVIEW_STORAGE_PROJECT_LIMIT=32;
@@ -527,8 +640,8 @@ async function ask(){
   finally{clearTimeout(timeout);if(activeJob===job){activeJob=null;$("ask").disabled=false}}
 }
 
-function initMonaco(){const loader=document.createElement("script");loader.src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js";loader.onload=()=>{try{window.require.config({paths:{vs:"https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs"}});window.require(["vs/editor/editor.main"],()=>{try{monacoEditor=window.monaco.editor.create($("monacoEditor"),{value:editorGet(),language:languageId(file),theme:"vs-dark",automaticLayout:true,fontSize:13,lineNumbersMinChars:4,glyphMargin:false,lineDecorationsWidth:12,minimap:{enabled:false},wordWrap:"on",scrollBeyondLastLine:false,renderLineHighlight:"line",padding:{top:14,bottom:14},fontFamily:"Consolas, 'Courier New', monospace"});monacoEditor.onDidChangeModelContent(()=>{$("code").value=monacoEditor.getValue();schedule()});$("monacoEditor").style.display="block";$("code").style.display="none"}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block";toast("Editor fallback enabled: "+e.message)}},()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco unavailable. Basic editor enabled.")})}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block"}};loader.onerror=()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco could not load. Basic editor enabled.")};document.head.appendChild(loader)}
+function initMonaco(){const loader=document.createElement("script");loader.src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js";loader.onload=()=>{try{window.require.config({paths:{vs:"https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs"}});window.require(["vs/editor/editor.main"],()=>{try{monacoEditor=window.monaco.editor.create($("monacoEditor"),{value:editorGet(),language:languageId(file),ariaLabel:"Source code editor",theme:"vs-dark",automaticLayout:true,fontSize:13,lineNumbersMinChars:4,glyphMargin:false,lineDecorationsWidth:12,minimap:{enabled:false},wordWrap:"on",scrollBeyondLastLine:false,renderLineHighlight:"line",padding:{top:14,bottom:14},fontFamily:"Consolas, 'Courier New', monospace"});monacoEditor.onDidChangeModelContent(()=>{$("code").value=monacoEditor.getValue();schedule()});$("monacoEditor").style.display="block";$("code").style.display="none"}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block";toast("Editor fallback enabled: "+e.message)}},()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco unavailable. Basic editor enabled.")})}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block"}};loader.onerror=()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco could not load. Basic editor enabled.")};document.head.appendChild(loader)}
 function load(){try{projects=JSON.parse(localStorage.getItem(STORE)||"[]")}catch(e){projects=[]}if(!Array.isArray(projects)||!projects.length)projects=[{id:"p"+Date.now(),name:"My First Website",files:{...starter},updated:Date.now()}];project=projects.find(p=>p.id===localStorage.getItem(ACTIVE))||projects[0];if(!project.files)project.files={...starter};file=Object.keys(project.files)[0]||null;render();if(file)editorSet(project.files[file]);save()}
-$("back").onclick=()=>location.href="/";$("projectSelect").onchange=e=>switchProject(e.target.value);$("closeFiles").onclick=()=>activateSection("code");$("closeAI").onclick=()=>activateSection("code");$("newProject").onclick=newProject;$("newFile").onclick=newFile;$("deleteFile").onclick=()=>{if(!file)return toast("No file selected");if(Object.keys(project.files).length<2)return toast("Keep at least one project file");if(!confirm("Delete "+file+"?"))return;delete project.files[file];file=Object.keys(project.files)[0];editorSet(project.files[file]||"");if(monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(file));render();save();toast("File deleted")};$("run").onclick=run;$("consoleToggle").onclick=()=>{$("console").classList.toggle("show");if($("console").classList.contains("show"))$("consoleInput").focus()};$("consoleInput").onkeydown=e=>{if(e.key==="Enter"){const v=e.target.value;e.target.value="";consoleCommand(v)}};$("codeTab").onclick=()=>activateSection("code");$("previewTab").onclick=()=>activateSection("preview");$("export").onclick=exportProject;$("import").onclick=()=>$("fileImport").click();$("undoChanges").onclick=()=>undoChanges();$("renameFile").onclick=renameFile;$("fileImport").onchange=e=>{if(e.target.files[0])importProject(e.target.files[0]);e.target.value=""};$("code").oninput=schedule;$("ask").onclick=ask;$("prompt").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask()}};$("rename").onclick=()=>{let n=prompt("Rename project",project.name);if(n){project.name=name(n);save();render()}};$("delete").onclick=()=>{if(projects.length<2)return toast("Keep at least one project");if(!confirm("Delete this project from this browser?"))return;save();resetPreview();previewStorage.delete(project);agentStates.delete(project.id);projects=projects.filter(p=>p.id!==project.id);project=projects[0];switchAgentState();file=Object.keys(project.files)[0];render();openFile(file);save()};$("clearAI").onclick=()=>{if(activeJob){activeJob.controller.abort();activeJob=null;$("ask").disabled=false;}history.splice(0);$("log").innerHTML="";bubble("ai","Conversation cleared.")};document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>activateSection(b.dataset.tab));load();activateSection((()=>{try{return localStorage.getItem(ACTIVE_SECTION_KEY)||"files"}catch(e){return "files"}})(),false);switchAgentState();if(activeSection==="preview")run();initMonaco();window.addEventListener("resize",()=>activateSection(activeSection,false));window.addEventListener("beforeunload",save);
+$("back").onclick=()=>location.href="/";$("projectSelect").onchange=e=>switchProject(e.target.value);$("closeFiles").onclick=()=>activateSection("code");$("closeAI").onclick=()=>activateSection("code");$("newProject").onclick=newProject;$("newFile").onclick=newFile;$("deleteFile").onclick=deleteCurrentFile;$("run").onclick=run;$("consoleToggle").onclick=()=>{$("console").classList.toggle("show");if($("console").classList.contains("show"))$("consoleInput").focus()};$("consoleInput").onkeydown=e=>{if(e.key==="Enter"){const v=e.target.value;e.target.value="";consoleCommand(v)}};$("codeTab").onclick=()=>activateSection("code");$("previewTab").onclick=()=>activateSection("preview");$("export").onclick=exportProject;$("import").onclick=()=>$("fileImport").click();$("undoChanges").onclick=()=>undoChanges();$("renameFile").onclick=renameFile;$("fileImport").onchange=e=>{if(e.target.files[0])importProject(e.target.files[0]);e.target.value=""};$("code").oninput=schedule;$("ask").onclick=ask;$("prompt").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask()}};$("rename").onclick=renameProject;$("delete").onclick=deleteCurrentProject;$("clearAI").onclick=()=>{if(activeJob){activeJob.controller.abort();activeJob=null;$("ask").disabled=false;}history.splice(0);$("log").innerHTML="";bubble("ai","Conversation cleared.")};document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>activateSection(b.dataset.tab));load();activateSection((()=>{try{return localStorage.getItem(ACTIVE_SECTION_KEY)||"files"}catch(e){return "files"}})(),false);switchAgentState();if(activeSection==="preview")run();initMonaco();window.addEventListener("resize",()=>activateSection(activeSection,false));window.addEventListener("beforeunload",save);
 })();
 </script></body></html>

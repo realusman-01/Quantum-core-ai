@@ -858,6 +858,24 @@ html[data-theme="light"] .danger{background:transparent!important;color:#d43d54!
 /* Accessibility and mobile touch targets; preserve the existing dark-first theme. */
 button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
 @media(max-width:640px){.tools-left{flex-wrap:wrap!important;gap:6px!important;}.tool-btn,.live-btn{min-height:40px!important;height:40px!important}.tool-btn{min-width:40px!important;width:40px!important}#action-btn{min-width:44px!important;min-height:44px!important}.msg-wrap .action-btn{min-width:36px;min-height:36px}.code-btn{min-height:36px}}
+
+.qc-sr-only{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+:where(button,a,input,textarea,select,[tabindex]):focus-visible{outline:2px solid var(--primary)!important;outline-offset:3px}
+.chat-item-main:focus-visible{border-radius:6px}
+#sources-sheet .sheet-close{margin-left:auto;flex-shrink:0;min-width:44px;min-height:44px}
+#settings{max-width:100vw}
+@media(max-width:640px){
+ header .icon-btn,.drawer .icon-btn,.chat-menu-btn,.preview-btn,.inapp-btn{min-width:40px!important;min-height:40px!important}
+ .chat-menu-btn{flex-basis:40px}
+ .modal-card{max-height:calc(100dvh - 32px)}
+ .tools-left{min-width:0;flex:1 1 auto}
+ .token-counter{flex-shrink:0;white-space:nowrap}
+ #call-controls{gap:clamp(4px,2vw,16px);padding-inline:8px}
+ .call-ctrl{width:clamp(44px,15vw,58px);height:clamp(44px,15vw,58px)}
+ .call-ctrl.end-call{width:clamp(48px,17vw,66px);height:clamp(48px,17vw,66px)}
+}
+@media(max-width:360px){header{padding-inline:8px!important}.header-left,.header-right{gap:4px!important}.header-title{letter-spacing:.5px!important}.tools{flex-wrap:wrap}.token-counter{margin-left:auto}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 
@@ -890,7 +908,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
   <span id="conversation-count" class="conversation-count">0</span>
   <button class="icon-btn sidebar-close" onclick="toggleSidebar()" aria-label="Close conversations"><i class="fa-solid fa-xmark"></i></button>
 </div>
-<div class="sidebar-search-wrap"><i class="fa-solid fa-magnifying-glass"></i><input id="chat-search" class="search-box" placeholder="Search chats & messages..." data-i18n-ph="search-ph" oninput="searchChats(this.value)"></div>
+<div class="sidebar-search-wrap"><i class="fa-solid fa-magnifying-glass"></i><input id="chat-search" class="search-box" placeholder="Search chats & messages..." data-i18n-ph="search-ph" oninput="searchChats(this.value)" aria-label="Search conversations"></div>
 <div class="sidebar-section-head"><span>YOUR LIBRARY</span><span class="sidebar-section-line"></span></div>
 <div class="folder-row" id="folder-row"></div>
 <div class="sidebar-actions">
@@ -903,7 +921,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 </aside>
 
 <aside id="settings" class="drawer">
-<div class="drawer-header"><span class="drawer-title" data-i18n="settings">Settings</span><button class="icon-btn" onclick="toggleSettings()"><i class="fa-solid fa-xmark"></i></button></div>
+<div class="drawer-header"><span class="drawer-title" data-i18n="settings">Settings</span><button class="icon-btn" onclick="toggleSettings()" aria-label="Close settings"><i class="fa-solid fa-xmark"></i></button></div>
 <div class="settings-body">
 <div class="settings-section-title">Account & Security</div>
 <div class="setting-group" id="quantum-account-card">
@@ -915,8 +933,8 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 <div class="setting-group"><label class="setting-label" data-i18n="api_key_status">API Key Status</label><div class="info-box"><i class="fa-solid fa-shield-halved"></i> <span data-i18n="api_secure">Your API key is fully secured on the server side.</span></div></div>
 <div class="settings-section-title">AI Preferences</div>
 <div class="setting-group"><label class="setting-label" data-i18n="ai_mode">AI Performance Mode</label><div class="segment"><button id="fast-mode" class="active" onclick="setMode('fast')" data-i18n="fast">Fast</button><button id="core-mode" onclick="setMode('core')" data-i18n="core">Core</button></div></div>
-<div class="setting-group"><label class="setting-label" data-i18n="math_level">Math Depth (<span id="math-level-val">5</span>/10)</label><input type="range" id="math-level-slider" class="range-slider" min="1" max="10" step="1" value="5" oninput="updateMathLevel(this.value)"></div>
-<div class="setting-group"><label class="setting-label" data-i18n="temperature">Creativity (<span id="temp-val">0.7</span>)</label><input type="range" id="temp-slider" class="range-slider" min="0" max="1" step="0.1" value="0.7" oninput="updateTemperature(this.value)"></div>
+<div class="setting-group"><label class="setting-label" data-i18n="math_level">Math Depth (<span id="math-level-val">5</span>/10)</label><input type="range" id="math-level-slider" class="range-slider" min="1" max="10" step="1" value="5" oninput="updateMathLevel(this.value)" aria-label="Math depth"></div>
+<div class="setting-group"><label class="setting-label" data-i18n="temperature">Creativity (<span id="temp-val">0.7</span>)</label><input type="range" id="temp-slider" class="range-slider" min="0" max="1" step="0.1" value="0.7" oninput="updateTemperature(this.value)" aria-label="Creativity"></div>
 <div class="settings-section-title">Appearance</div>
 <div class="setting-group"><label class="setting-label" data-i18n="theme">Theme</label><div class="segment"><button id="light-theme" onclick="setTheme('light')" data-i18n="light">Light</button><button id="dark-theme" class="active" onclick="setTheme('dark')" data-i18n="dark">Dark</button><button id="auto-theme" onclick="setTheme('auto')" data-i18n="auto">Auto</button></div></div>
 <div class="setting-group"><label class="setting-label" data-i18n="reply_style">Reply Style</label>
@@ -950,13 +968,13 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 <button type="button" class="custom-dropdown-btn" onclick="togglePromptDropdown(event)"><span id="prompt-dropdown-label" data-i18n="select_prompt">Select a prompt</span><i class="fa-solid fa-chevron-down"></i></button>
 <div class="custom-dropdown-menu" id="prompt-dropdown-menu"></div>
 </div>
-<textarea id="custom-prompt" class="prompt-area" placeholder="Write your own system prompt..."></textarea>
+<textarea id="custom-prompt" class="prompt-area" placeholder="Write your own system prompt..." aria-label="Custom system prompt"></textarea>
 <button class="save-prompt" onclick="saveCustomPrompt()"><i class="fa-solid fa-check"></i> <span data-i18n="save_prompt">Save Prompt</span></button>
 </div>
 <div class="settings-section-title">Voice & Accessibility</div>
-<div class="setting-group"><label class="setting-label" data-i18n="voice">Voice & Engine</label><div class="segment" style="margin-bottom:8px;"><button id="voice-male" class="active" onclick="setVoiceGender('male')" data-i18n="male">Male</button><button id="voice-female" onclick="setVoiceGender('female')" data-i18n="female">Female</button></div><label class="setting-label" for="tts-language-select" style="margin:10px 0 6px;">Speech language</label><select id="tts-language-select" onchange="setTtsLanguage(this.value)" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;"><option value="auto">Auto detect</option><option value="ur">Urdu</option><option value="en">English</option><option value="hi">Hindi</option><option value="ar">Arabic</option><option value="ja">Japanese</option></select><div style="font-size:11px;color:var(--muted);margin-top:7px;"><label for="tts-engine-select" class="setting-label" style="display:block;margin:10px 0 6px;">Speech engine</label><select id="tts-engine-select" onchange="setTtsEngine(this.value)" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;"><option value="device">Device voice (default)</option><option value="cloud">Cloud voice (requires connection)</option></select><div style="margin-top:7px;">Cloud voice sends spoken text to the speech service. If unavailable, your device voice is used.</div></div></div>
+<div class="setting-group"><label class="setting-label" data-i18n="voice">Voice & Engine</label><div class="segment" style="margin-bottom:8px;"><button id="voice-male" class="active" onclick="setVoiceGender('male')" data-i18n="male">Male</button><button id="voice-female" onclick="setVoiceGender('female')" data-i18n="female">Female</button></div><label class="setting-label" for="tts-language-select" style="margin:10px 0 6px;">Speech language</label><select id="tts-language-select" onchange="setTtsLanguage(this.value)" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;"><option value="auto">Auto detect</option><option value="ur">Urdu</option><option value="en">English</option><option value="hi">Hindi</option><option value="ar">Arabic</option><option value="ja">Japanese</option></select><div style="font-size:11px;color:var(--muted);margin-top:7px;"><label for="tts-engine-select" class="setting-label" style="display:block;margin:10px 0 6px;">Speech engine</label><select id="tts-engine-select" onchange="setTtsEngine(this.value)" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;"><option value="device">Device voice (default)</option><option value="cloud">Cloud voice (if available)</option></select><div style="margin-top:7px;">Cloud voice sends spoken text to the speech service. If unavailable, your device voice is used.</div></div></div>
 <div class="settings-section-title">Data & Privacy</div>
-<div class="setting-row"><span data-i18n="auto_scroll">Auto-Scroll</span><label class="switch"><input type="checkbox" id="auto-scroll-toggle" checked onchange="setAutoScroll(this.checked)"><span class="slider"></span></label></div>
+<div class="setting-row"><span data-i18n="auto_scroll">Auto-Scroll</span><label class="switch"><input type="checkbox" id="auto-scroll-toggle" checked onchange="setAutoScroll(this.checked)" aria-label="Auto-scroll"><span class="slider"></span></label></div>
 <div class="setting-group"><label class="setting-label" data-i18n="stats">Chat Statistics</label><div class="info-box"><span data-i18n="messages">Messages:</span> <strong id="message-count">0</strong><br><span data-i18n="characters">Characters:</span> <strong id="character-count">0</strong></div></div>
 <div class="setting-group"><label class="setting-label" data-i18n="backup">Backup & Export</label>
 <button class="export-btn" onclick="exportJSON()"><i class="fa-solid fa-file-code"></i> <span data-i18n="export_json">Export JSON</span></button>
@@ -972,54 +990,54 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 </aside>
 
 <header>
-<div class="header-left"><button class="icon-btn" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button><span class="header-title">QUANTUM CORE</span><span id="mode-label" class="mode-badge">FAST</span></div>
+<div class="header-left"><button class="icon-btn" onclick="toggleSidebar()" aria-label="Open conversations"><i class="fa-solid fa-bars"></i></button><span class="header-title">QUANTUM CORE</span><span id="mode-label" class="mode-badge">FAST</span></div>
 <div class="header-right"><button class="icon-btn" onclick="window.location.href='/studio.html'" title="Quantum Studio" aria-label="Open Quantum Studio"><i class="fa-solid fa-code"></i></button><button class="icon-btn settings-menu-trigger" onclick="toggleSettings()" title="Settings" aria-label="Open settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></button></div>
 </header>
 
-<div class="chat-wrapper"><div id="chat-box"></div><button id="scroll-btn" onclick="smoothScrollToBottom(600)" title="Scroll down"><i class="fa-solid fa-arrow-down"></i></button></div>
+<div class="chat-wrapper"><div id="chat-box"></div><button id="scroll-btn" onclick="smoothScrollToBottom(600)" title="Scroll down" aria-label="Scroll down"><i class="fa-solid fa-arrow-down"></i></button></div>
 
 <div id="preview">
-<div class="preview-wrap" id="image-preview-wrap" style="display:none;"><img id="preview-img" class="preview-img"><button class="remove-img" onclick="removeImage()">×</button></div>
-<div class="pdf-preview-chip" id="pdf-preview-chip" style="display:none;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M14 2v6h6M8 14h8M8 17h6"/></svg><div class="pdf-meta"><span class="pdf-name" id="pdf-name">document.pdf</span><span class="pdf-size" id="pdf-size">0 KB</span></div><button class="remove-img" style="position:static;margin-left:8px;" onclick="removePdf()">×</button></div>
+<div class="preview-wrap" id="image-preview-wrap" style="display:none;"><img id="preview-img" class="preview-img" alt="Attached image"><button class="remove-img" onclick="removeImage()" aria-label="Remove attached image">×</button></div>
+<div class="pdf-preview-chip" id="pdf-preview-chip" style="display:none;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M14 2v6h6M8 14h8M8 17h6"/></svg><div class="pdf-meta"><span class="pdf-name" id="pdf-name">document.pdf</span><span class="pdf-size" id="pdf-size">0 KB</span></div><button class="remove-img" style="position:static;margin-left:8px;" onclick="removePdf()" aria-label="Remove attached PDF">×</button></div>
 </div>
 
-<div id="speech-transcript-box"><div class="speech-panel-head"><span class="speech-live-dot"></span><span id="speech-state-label">Listening to your voice</span><span class="speech-live-tag">VOICE INPUT</span></div><div class="speech-orb"><i class="fa-solid fa-microphone"></i><span></span></div><div id="transcript-text">Start speaking…</div><div class="speech-panel-foot">Your words will appear here. Tap the microphone again to finish.</div></div>
+<div id="speech-transcript-box"><div class="speech-panel-head"><span class="speech-live-dot"></span><span id="speech-state-label" role="status" aria-live="polite">Listening to your voice</span><span class="speech-live-tag">VOICE INPUT</span></div><div class="speech-orb"><i class="fa-solid fa-microphone"></i><span></span></div><div id="transcript-text">Start speaking…</div><div class="speech-panel-foot">Your words will appear here. Tap the microphone again to finish.</div></div>
 
 <div class="input-area">
 <div class="composer-shell">
-<div class="input-row"><textarea id="user-input" rows="1" placeholder="Message Quantum Core..." oninput="resizeInput(this)" enterkeyhint="enter" inputmode="text"></textarea><button id="action-btn" onclick="mainAction()" title="Send" aria-label="Send message"><svg id="action-icon" viewBox="0 0 24 24"><path d="m21 3-7.2 18-3.7-7.1L3 10.2 21 3Z"/><path d="M10.1 13.9 21 3"/></svg></button></div>
+<div class="input-row"><textarea id="user-input" rows="1" placeholder="Message Quantum Core..." oninput="resizeInput(this)" enterkeyhint="enter" inputmode="text" aria-label="Message Quantum Core"></textarea><button id="action-btn" onclick="mainAction()" title="Send" aria-label="Send message"><svg id="action-icon" viewBox="0 0 24 24"><path d="m21 3-7.2 18-3.7-7.1L3 10.2 21 3Z"/><path d="M10.1 13.9 21 3"/></svg></button></div>
 <div class="tools"><div class="tools-left">
-<button class="tool-btn" onclick="document.getElementById('file-input').click()" title="Attach image"><svg viewBox="0 0 24 24"><path d="m8 12.5 7.2-7.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2"/></svg></button>
+<button class="tool-btn" onclick="document.getElementById('file-input').click()" title="Attach image" aria-label="Attach image"><svg viewBox="0 0 24 24"><path d="m8 12.5 7.2-7.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2"/></svg></button>
 <input id="file-input" type="file" accept="image/*" style="display:none" onchange="handleImage(event)">
-<button class="tool-btn" onclick="document.getElementById('camera-input').click()" title="Take photo"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10H2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+<button class="tool-btn" onclick="document.getElementById('camera-input').click()" title="Take photo" aria-label="Take photo"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10H2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
 <input id="camera-input" type="file" accept="image/*" capture="environment" style="display:none" onchange="handleImage(event)">
-<button class="tool-btn" onclick="document.getElementById('pdf-input').click()" title="Attach PDF"><svg viewBox="0 0 24 24"><path d="M6 2h8l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M14 2v6h6M8 14h8M8 17h6"/></svg></button>
+<button class="tool-btn" onclick="document.getElementById('pdf-input').click()" title="Attach PDF" aria-label="Attach PDF"><svg viewBox="0 0 24 24"><path d="M6 2h8l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M14 2v6h6M8 14h8M8 17h6"/></svg></button>
 <input id="pdf-input" type="file" accept="application/pdf" style="display:none" onchange="handlePdf(event)">
-<button id="mic-btn" class="tool-btn" onclick="toggleVoiceInput()" title="Voice input"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></button>
-<button id="gen-img-btn" class="tool-btn" onclick="openImageGenModal()" title="Generate image"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m4 16 5-5 4 4 3-3 4 4M15 7h.01"/></svg></button>
+<button id="mic-btn" class="tool-btn" onclick="toggleVoiceInput()" title="Voice input" aria-label="Voice input"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></button>
+<button id="gen-img-btn" class="tool-btn" onclick="openImageGenModal()" title="Generate image" aria-label="Generate image"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m4 16 5-5 4 4 3-3 4 4M15 7h.01"/></svg></button>
 <button id="live-btn" class="live-btn" onclick="toggleLiveVoice()"><i class="fa-solid fa-tower-broadcast"></i> <span id="live-label">Go Live with AI</span></button>
 </div><div class="token-counter" id="token-counter">Tokens: ~0</div></div>
 </div>
 </div>
 
-<div id="monaco-modal" class="modal"><div class="modal-card"><div class="drawer-header" style="margin-bottom:0;"><span class="modal-title" style="margin:0;font-size:15px;">Monaco Sandbox</span><button class="icon-btn" onclick="closeMonacoModal()"><i class="fa-solid fa-xmark"></i></button></div><div style="display:flex;gap:10px;margin-top:10px;"><select id="monaco-lang" class="search-box" style="width:130px;margin-bottom:0;" onchange="changeMonacoLanguage(this.value)"><option value="python">Python</option><option value="javascript">JavaScript</option></select><button class="new-chat" style="margin-bottom:0;flex:1;" onclick="runMonacoCode()"><i class="fa-solid fa-play"></i> Run</button></div><div id="monaco-editor-container"></div><div id="monaco-output">Output appears here...</div></div></div>
+<div id="monaco-modal" class="modal"><div class="modal-card"><div class="drawer-header" style="margin-bottom:0;"><span class="modal-title" style="margin:0;font-size:15px;">Monaco Sandbox</span><button class="icon-btn" onclick="closeMonacoModal()" aria-label="Close code sandbox"><i class="fa-solid fa-xmark"></i></button></div><div style="display:flex;gap:10px;margin-top:10px;"><select id="monaco-lang" class="search-box" style="width:130px;margin-bottom:0;" onchange="changeMonacoLanguage(this.value)"><option value="python">Python</option><option value="javascript">JavaScript</option></select><button class="new-chat" style="margin-bottom:0;flex:1;" onclick="runMonacoCode()"><i class="fa-solid fa-play"></i> Run</button></div><div id="monaco-editor-container"></div><div id="monaco-output">Output appears here...</div></div></div>
 
-<div id="image-gen-modal" class="modal"><div class="modal-card"><div class="drawer-header" style="margin-bottom:0;"><span class="modal-title" style="margin:0;font-size:15px;">Generate Image</span><button class="icon-btn" onclick="closeImageGenModal()"><i class="fa-solid fa-xmark"></i></button></div><div class="modal-desc" style="margin-top:10px;">Describe the image you want to create.</div><input id="image-prompt-input" class="modal-input" placeholder="A sunset over mountains, cinematic..."><div class="modal-actions"><button class="cancel" onclick="closeImageGenModal()">Cancel</button><button class="confirm" onclick="generateImage()"><i class="fa-solid fa-wand-magic-sparkles"></i> Generate</button></div></div></div>
+<div id="image-gen-modal" class="modal"><div class="modal-card"><div class="drawer-header" style="margin-bottom:0;"><span class="modal-title" style="margin:0;font-size:15px;">Generate Image</span><button class="icon-btn" onclick="closeImageGenModal()" aria-label="Close image generation"><i class="fa-solid fa-xmark"></i></button></div><div class="modal-desc" style="margin-top:10px;">Describe the image you want to create.</div><input id="image-prompt-input" class="modal-input" placeholder="A sunset over mountains, cinematic..." aria-label="Image description"><div class="modal-actions"><button class="cancel" onclick="closeImageGenModal()" aria-label="Close image generation">Cancel</button><button class="confirm" onclick="generateImage()"><i class="fa-solid fa-wand-magic-sparkles"></i> Generate</button></div></div></div>
 
 <div id="clear-modal" class="modal"><div class="modal-card"><div class="modal-title">Clear All Conversations</div><div class="modal-desc">This will permanently remove all saved conversations from this device.</div><div class="modal-actions"><button class="cancel" onclick="closeClearModal()">Cancel</button><button class="confirm danger-confirm" onclick="clearAllChats()">Delete</button></div></div></div>
 
-<div id="rename-modal" class="modal"><div class="modal-card"><div class="modal-title">Rename Conversation</div><input id="rename-input" class="modal-input" placeholder="Conversation name" maxlength="80"><div class="modal-actions"><button class="cancel" onclick="closeRenameModal()">Cancel</button><button class="confirm" onclick="confirmRename()">Save</button></div></div></div>
+<div id="rename-modal" class="modal"><div class="modal-card"><div class="modal-title">Rename Conversation</div><input id="rename-input" class="modal-input" placeholder="Conversation name" maxlength="80" aria-label="Conversation name"><div class="modal-actions"><button class="cancel" onclick="closeRenameModal()">Cancel</button><button class="confirm" onclick="confirmRename()">Save</button></div></div></div>
 
-<div id="new-folder-modal" class="modal"><div class="modal-card"><div class="modal-title">New Folder</div><input id="new-folder-input" class="modal-input" placeholder="Folder name" maxlength="30"><div class="modal-actions"><button class="cancel" onclick="closeNewFolderModal()">Cancel</button><button class="confirm" onclick="createNewFolder()">Create</button></div></div></div>
+<div id="new-folder-modal" class="modal"><div class="modal-card"><div class="modal-title">New Folder</div><input id="new-folder-input" class="modal-input" placeholder="Folder name" maxlength="30" aria-label="Folder name"><div class="modal-actions"><button class="cancel" onclick="closeNewFolderModal()">Cancel</button><button class="confirm" onclick="createNewFolder()">Create</button></div></div></div>
 
 <div id="confirm-modal" class="modal"><div class="modal-card"><div class="modal-title" id="confirm-title">Confirm</div><div class="modal-desc" id="confirm-desc">Are you sure?</div><div class="modal-actions"><button class="cancel" id="confirm-cancel-btn">Cancel</button><button class="confirm" id="confirm-ok-btn">Confirm</button></div></div></div>
 
-<div id="persona-modal" class="modal"><div class="modal-card"><div class="modal-title">New AI Persona</div><div class="modal-desc">Create your own AI assistant with a custom personality.</div><input id="persona-name-input" class="modal-input" placeholder="Persona name" maxlength="30"><input id="persona-icon-input" class="modal-input" placeholder="Emoji icon" maxlength="4" value="🤖"><textarea id="persona-prompt-input" class="prompt-area" placeholder="System prompt..." style="min-height:80px;"></textarea><div class="modal-actions" style="margin-top:12px;"><button class="cancel" onclick="closePersonaModal()">Cancel</button><button class="confirm" onclick="savePersona()">Save</button></div></div></div>
+<div id="persona-modal" class="modal"><div class="modal-card"><div class="modal-title">New AI Persona</div><div class="modal-desc">Create your own AI assistant with a custom personality.</div><input id="persona-name-input" class="modal-input" placeholder="Persona name" maxlength="30" aria-label="Persona name"><input id="persona-icon-input" class="modal-input" placeholder="Emoji icon" maxlength="4" value="🤖" aria-label="Persona icon"><textarea id="persona-prompt-input" class="prompt-area" placeholder="System prompt..." style="min-height:80px;" aria-label="Persona system prompt"></textarea><div class="modal-actions" style="margin-top:12px;"><button class="cancel" onclick="closePersonaModal()">Cancel</button><button class="confirm" onclick="savePersona()">Save</button></div></div></div>
 
 <div id="edit-message-modal" class="modal">
 <div class="modal-card">
 <div class="modal-title">Edit Message</div>
-<textarea id="edit-message-input" class="prompt-area" style="min-height:100px;margin-bottom:14px;"></textarea>
+<textarea id="edit-message-input" class="prompt-area" style="min-height:100px;margin-bottom:14px;" aria-label="Edit message"></textarea>
 <div class="modal-actions">
 <button class="cancel" onclick="closeEditMessageModal()">Cancel</button>
 <button class="confirm" onclick="saveEditMessage()">Save & Regenerate</button>
@@ -1027,14 +1045,14 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 </div>
 </div>
 
-<div id="image-preview-modal" class="modal"><div class="image-preview-card"><div class="image-preview-topbar"><button class="preview-btn" onclick="previewZoomOut()"><i class="fa-solid fa-magnifying-glass-minus"></i></button><span class="image-zoom-label" id="zoom-label">100%</span><button class="preview-btn" onclick="previewZoomIn()"><i class="fa-solid fa-magnifying-glass-plus"></i></button><button class="preview-btn" onclick="previewResetZoom()"><i class="fa-solid fa-arrows-rotate"></i></button><div style="flex:1;"></div><button class="preview-btn" onclick="downloadPreviewImage()"><i class="fa-solid fa-download"></i></button><button class="preview-btn" onclick="closeImagePreview()"><i class="fa-solid fa-xmark"></i></button></div><div class="image-preview-container" id="image-preview-container"><img id="image-preview-img" src="" alt="Preview"></div></div></div>
+<div id="image-preview-modal" class="modal"><div class="image-preview-card"><div class="image-preview-topbar"><button class="preview-btn" onclick="previewZoomOut()" aria-label="Zoom out"><i class="fa-solid fa-magnifying-glass-minus"></i></button><span class="image-zoom-label" id="zoom-label">100%</span><button class="preview-btn" onclick="previewZoomIn()" aria-label="Zoom in"><i class="fa-solid fa-magnifying-glass-plus"></i></button><button class="preview-btn" onclick="previewResetZoom()" aria-label="Reset zoom"><i class="fa-solid fa-arrows-rotate"></i></button><div style="flex:1;"></div><button class="preview-btn" onclick="downloadPreviewImage()" aria-label="Download image"><i class="fa-solid fa-download"></i></button><button class="preview-btn" onclick="closeImagePreview()" aria-label="Close image preview"><i class="fa-solid fa-xmark"></i></button></div><div class="image-preview-container" id="image-preview-container"><img id="image-preview-img" src="" alt="Preview"></div></div></div>
 
-<div id="inapp-browser" class="inapp-browser"><div class="inapp-topbar"><button class="inapp-btn" onclick="inappBack()"><i class="fa-solid fa-arrow-left"></i></button><button class="inapp-btn" onclick="inappForward()"><i class="fa-solid fa-arrow-right"></i></button><button class="inapp-btn" onclick="inappRefresh()"><i class="fa-solid fa-rotate-right"></i></button><div class="inapp-url" id="inapp-url">about:blank</div><button class="inapp-btn" onclick="inappOpenExternal()"><i class="fa-solid fa-arrow-up-right-from-square"></i></button><button class="inapp-btn" onclick="closeInappBrowser()"><i class="fa-solid fa-xmark"></i></button></div><div class="inapp-frame-wrap"><div class="inapp-loader" id="inapp-loader"><div class="spinner"></div><span>Loading...</span></div><iframe id="inapp-frame" class="inapp-frame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads" referrerpolicy="no-referrer" onload="if(typeof inappFrameLoaded === 'function') inappFrameLoaded();"></iframe><div class="inapp-blocked" id="inapp-blocked"><i class="fa-solid fa-triangle-exclamation"></i><p>This website blocks in-app view.</p><button class="inapp-external-btn" onclick="inappOpenExternal()"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open in Browser</button></div></div></div>
+<div id="inapp-browser" class="inapp-browser"><div class="inapp-topbar"><button class="inapp-btn" onclick="inappBack()" aria-label="Go back"><i class="fa-solid fa-arrow-left"></i></button><button class="inapp-btn" onclick="inappForward()" aria-label="Go forward"><i class="fa-solid fa-arrow-right"></i></button><button class="inapp-btn" onclick="inappRefresh()" aria-label="Refresh page"><i class="fa-solid fa-rotate-right"></i></button><div class="inapp-url" id="inapp-url">about:blank</div><button class="inapp-btn" onclick="inappOpenExternal()" aria-label="Open in external browser"><i class="fa-solid fa-arrow-up-right-from-square"></i></button><button class="inapp-btn" onclick="closeInappBrowser()" aria-label="Close browser"><i class="fa-solid fa-xmark"></i></button></div><div class="inapp-frame-wrap"><div class="inapp-loader" id="inapp-loader"><div class="spinner"></div><span>Loading...</span></div><iframe id="inapp-frame" title="Web page preview" class="inapp-frame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads" referrerpolicy="no-referrer" onload="if(typeof inappFrameLoaded === 'function') inappFrameLoaded();"></iframe><div class="inapp-blocked" id="inapp-blocked"><i class="fa-solid fa-triangle-exclamation"></i><p>This website blocks in-app view.</p><button class="inapp-external-btn" onclick="inappOpenExternal()" aria-label="Open in external browser"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open in Browser</button></div></div></div>
 
 <div id="call-overlay" class="no-camera">
 <video id="call-video" autoplay playsinline muted></video>
 <div id="call-header">
-<div id="call-status"><div id="call-status-dot"></div><span id="call-status-text">Connecting...</span></div>
+<div id="call-status"><div id="call-status-dot"></div><span id="call-status-text" role="status" aria-live="polite">Connecting...</span></div>
 <div id="call-timer">00:00</div>
 </div>
 <div id="call-selfview"><video id="call-selfvideo" autoplay playsinline muted></video></div>
@@ -1046,11 +1064,11 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 </div>
 <div id="call-reconnect"><div class="spinner"></div><div>Reconnecting...</div></div>
 <div id="call-controls">
-<button class="call-ctrl" id="call-mic-btn" onclick="callToggleMic()" title="Mute"><i class="fa-solid fa-microphone"></i></button>
-<button class="call-ctrl snapshot" id="call-snap-btn" onclick="callTakeSnapshot()" title="Send photo to AI"><i class="fa-solid fa-camera"></i></button>
-<button class="call-ctrl end-call" id="call-end-btn" onclick="endCall()" title="End"><i class="fa-solid fa-phone-slash"></i></button>
-<button class="call-ctrl" id="call-cam-btn" onclick="callToggleCamera()" title="Camera"><i class="fa-solid fa-video"></i></button>
-<button class="call-ctrl" id="call-flip-btn" onclick="callFlipCamera()" title="Flip"><i class="fa-solid fa-camera-rotate"></i></button>
+<button class="call-ctrl" id="call-mic-btn" onclick="callToggleMic()" title="Mute" aria-label="Mute"><i class="fa-solid fa-microphone"></i></button>
+<button class="call-ctrl snapshot" id="call-snap-btn" onclick="callTakeSnapshot()" title="Send photo to AI" aria-label="Send photo to AI"><i class="fa-solid fa-camera"></i></button>
+<button class="call-ctrl end-call" id="call-end-btn" onclick="endCall()" title="End" aria-label="End"><i class="fa-solid fa-phone-slash"></i></button>
+<button class="call-ctrl" id="call-cam-btn" onclick="callToggleCamera()" title="Camera" aria-label="Camera"><i class="fa-solid fa-video"></i></button>
+<button class="call-ctrl" id="call-flip-btn" onclick="callFlipCamera()" title="Flip" aria-label="Flip"><i class="fa-solid fa-camera-rotate"></i></button>
 </div>
 </div>
 <div id="call-flash"></div>
@@ -1059,7 +1077,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 <div class="sheet-backdrop" onclick="closeSourcesSheet()"></div>
 <div class="sheet-body">
 <div class="sheet-handle"></div>
-<div class="sheet-title"><i class="fa-solid fa-link"></i> Sources</div>
+<div class="sheet-title"><i class="fa-solid fa-link"></i><span id="sources-title">Sources</span><button class="icon-btn sheet-close" onclick="closeSourcesSheet()" aria-label="Close sources"><i class="fa-solid fa-xmark"></i></button></div>
 <div id="sources-sheet-list"></div>
 </div>
 </div>
@@ -1070,11 +1088,11 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;"><strong style="font-size:17px;">Sign in to Quantum Core</strong><button class="icon-btn" onclick="closeQuantumAuth()" aria-label="Close sign in"><i class="fa-solid fa-xmark"></i></button></div>
     <p style="color:var(--muted);font-size:13px;line-height:1.6;margin-bottom:20px;">Sign in with Google to unlock your account features and image generation.</p>
     <button id="quantum-google-signin" class="save-prompt" style="height:48px;margin:0;display:flex;align-items:center;justify-content:center;gap:10px;" onclick="signInWithGoogle()"><i class="fa-brands fa-google"></i> Continue with Google</button>
-    <p id="quantum-auth-error" style="display:none;color:var(--danger);font-size:12px;line-height:1.5;margin-top:12px;"></p>
+    <p id="quantum-auth-error" role="alert" style="display:none;color:var(--danger);font-size:12px;line-height:1.5;margin-top:12px;"></p>
     <p style="color:var(--muted);font-size:10px;line-height:1.5;text-align:center;margin-top:16px;">Secure sign-in powered by Google and Supabase Auth.</p>
   </div>
 </div>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite" aria-atomic="true"></div><div id="chat-status" class="qc-sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const LOCAL_TEST_API_KEY = "";
@@ -1405,13 +1423,14 @@ function applyLanguage(lang){
   safeSet("qc_lang",lang);
 }
 
+function activateWithKeyboard(e){if(e.target===this&&(e.key==="Enter"||e.key===" ")){e.preventDefault();this.click();}}
 function buildUiLangMenu(){
   const menu = document.getElementById("ui-lang-menu");
   if(!menu) return;
   menu.innerHTML = "";
   UI_LANGUAGES.forEach(function(l){
     const item = document.createElement("div");
-    item.className = "custom-dropdown-item";
+    item.className = "custom-dropdown-item";item.tabIndex=0;item.setAttribute("role","button");item.onkeydown=activateWithKeyboard;
     item.innerHTML = l.flag + " " + escapeHTML(l.name);
     item.onclick = function(){ selectUiLanguage(l.code, l.flag + " " + l.name); };
     menu.appendChild(item);
@@ -1422,6 +1441,7 @@ function selectUiLanguage(code, label){
   applyLanguage(code);
   document.getElementById("ui-lang-label").innerText = label;
   document.getElementById("ui-lang-menu").classList.remove("show");
+  document.querySelector("[onclick='toggleUiLangDropdown(event)']")?.focus({preventScroll:true});
   showToast("Language changed");
 }
 function buildAiLangMenu(){
@@ -1430,7 +1450,7 @@ function buildAiLangMenu(){
   menu.innerHTML = "";
   AI_LANGUAGES.forEach(function(l){
     const item = document.createElement("div");
-    item.className = "custom-dropdown-item";
+    item.className = "custom-dropdown-item";item.tabIndex=0;item.setAttribute("role","button");item.onkeydown=activateWithKeyboard;
     item.innerHTML = l.flag + " " + escapeHTML(l.name);
     item.onclick = function(){ selectAiLanguage(l.code, l.flag + " " + l.name); };
     menu.appendChild(item);
@@ -1442,6 +1462,7 @@ function selectAiLanguage(code, label){
   safeSet("qc_ai_lang", code);
   document.getElementById("ai-lang-label").innerText = label;
   document.getElementById("ai-lang-menu").classList.remove("show");
+  document.querySelector("[onclick='toggleAiLangDropdown(event)']")?.focus({preventScroll:true});
   showToast("AI will respond in: " + label);
 }
 
@@ -1537,7 +1558,7 @@ function buildPromptLibrary(){
     container.appendChild(catEl);
     PROMPT_LIBRARY.filter(function(p){return p.category===cat;}).forEach(function(item){
       const div=document.createElement("div");
-      div.className="custom-dropdown-item";
+      div.className="custom-dropdown-item";div.tabIndex=0;div.setAttribute("role","button");div.onkeydown=activateWithKeyboard;
       div.innerText=item.name;
       div.onclick=function(){selectPromptTemplate(item.prompt,item.name);};
       container.appendChild(div);
@@ -1580,7 +1601,7 @@ function setupSystemThemeWatcher(){window.matchMedia("(prefers-color-scheme: dar
 function setAccent(color){document.documentElement.style.setProperty("--primary",color);safeSet("qc_accent",color);showToast("Accent updated");}
 function saveCustomPrompt(){customSystemPrompt=document.getElementById("custom-prompt").value.trim();safeSet("qc_system_prompt",customSystemPrompt);showToast(customSystemPrompt?"Prompt saved":"Cleared");}
 function togglePromptDropdown(event){event.stopPropagation();document.getElementById("prompt-dropdown-menu").classList.toggle("show");}
-function selectPromptTemplate(value,label){document.getElementById("prompt-dropdown-label").innerText=label;document.getElementById("prompt-dropdown-menu").classList.remove("show");if(!value)return;document.getElementById("custom-prompt").value=value;saveCustomPrompt();}
+function selectPromptTemplate(value,label){document.getElementById("prompt-dropdown-label").innerText=label;document.getElementById("prompt-dropdown-menu").classList.remove("show");document.querySelector("[onclick='togglePromptDropdown(event)']")?.focus({preventScroll:true});if(!value)return;document.getElementById("custom-prompt").value=value;saveCustomPrompt();}
 
 document.addEventListener("DOMContentLoaded",function(){initSpeechFloat();},{once:true});
 document.addEventListener("click",function(e){
@@ -1593,7 +1614,7 @@ document.addEventListener("click",function(e){
 });
 
 function setVoiceGender(g){voiceGender=g;safeSet("qc_voice_gender",g);document.getElementById("voice-male").classList.toggle("active",g==="male");document.getElementById("voice-female").classList.toggle("active",g==="female");showToast(g==="male"?"Male voice":"Female voice");stopAllSpeech();}
-function setTtsEngine(engine){ttsEngine=engine==="cloud"?"cloud":"device";safeSet("qc_tts_engine",ttsEngine);stopAllSpeech();showToast(ttsEngine==="cloud"?"Cloud voice enabled":"Device voice enabled");}
+function setTtsEngine(engine){ttsEngine=engine==="cloud"?"cloud":"device";safeSet("qc_tts_engine",ttsEngine);stopAllSpeech();showToast(ttsEngine==="cloud"?"Cloud voice selected; falls back to device if unavailable":"Device voice selected");}
 function setTtsLanguage(lang){const allowed=["auto","ur","en","hi","ar","ja"];ttsLanguageMode=allowed.includes(lang)?lang:"auto";safeSet("qc_tts_language",ttsLanguageMode);stopAllSpeech();showToast("Speech language: "+({auto:"Auto detect",ur:"Urdu",en:"English",hi:"Hindi",ar:"Arabic",ja:"Japanese"}[ttsLanguageMode]));}
 function setAutoScroll(v){autoScrollEnabled=v;safeSet("qc_auto_scroll",String(v));if(v)scrollToBottom(false);}
 function loadVoices(){
@@ -1737,6 +1758,7 @@ function renderFolders(){
     chip.className="folder-chip "+(currentFolderFilter===f.id?"active":"");
     const count=Object.values(chatHistories).filter(function(c){return c.folder===f.id;}).length;
     chip.innerHTML='📁 '+escapeHTML(f.name)+' <span class="count">'+count+'</span>' + '<span class="folder-del-x" title="Delete folder"><i class="fa-solid fa-xmark"></i></span>';
+    chip.setAttribute("aria-keyshortcuts","Delete");chip.title="Press Delete to remove folder";chip.onkeydown=function(e){if(e.key==="Delete"){e.preventDefault();confirmDeleteFolder(f.id,f.name);}};
     chip.onclick=function(e){
       if(e.target.closest(".folder-del-x")){e.stopPropagation();confirmDeleteFolder(f.id, f.name);return;}
       setFolderFilter(f.id);
@@ -1778,6 +1800,8 @@ function renderPersonas(){
     const card=document.createElement("div");
     card.className="persona-card "+(activePersonaId===p.id?"active":"");
     card.innerHTML='<button class="persona-card-delete" onclick="deletePersona(event,\''+p.id+'\')"><i class="fa-solid fa-xmark"></i></button>'+'<div class="persona-card-icon">'+escapeHTML(p.icon||"🤖")+'</div>'+'<div class="persona-card-title">'+escapeHTML(p.name)+'</div>';
+    const selector=card.querySelector(".persona-card-title");selector.tabIndex=0;selector.setAttribute("role","button");selector.setAttribute("aria-label","Select "+p.name+" persona");selector.setAttribute("aria-pressed",String(activePersonaId===p.id));selector.onkeydown=activateWithKeyboard;
+    card.querySelector(".persona-card-delete")?.setAttribute("aria-label","Delete "+p.name+" persona");
     card.onclick=function(e){if(!e.target.closest(".persona-card-delete"))activatePersona(p.id);};
     grid.appendChild(card);
   });
@@ -1829,7 +1853,7 @@ function renderChatList(){
     const item=document.createElement("div");
     item.className="chat-item "+(id===currentChatId?"active":"");
     const main=document.createElement("div");
-    main.className="chat-item-main";
+    main.className="chat-item-main";main.tabIndex=0;main.setAttribute("role","button");main.setAttribute("aria-label","Open "+(chat.title||"Conversation"));if(id===currentChatId)main.setAttribute("aria-current","true");main.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();loadChat(id);}};
     const titleRow=document.createElement("div");
     titleRow.style.display="flex";titleRow.style.alignItems="center";titleRow.style.gap="6px";
     const title=document.createElement("div");
@@ -1845,7 +1869,7 @@ function renderChatList(){
     preview.textContent=previewText.slice(0,70);
     main.appendChild(titleRow);main.appendChild(preview);
     const menuButton=document.createElement("button");
-    menuButton.className="chat-menu-btn";menuButton.innerHTML='<i class="fa-solid fa-ellipsis-vertical"></i>';
+    menuButton.className="chat-menu-btn";menuButton.setAttribute("aria-label","Options for "+(chat.title||"Conversation"));menuButton.setAttribute("aria-expanded","false");menuButton.innerHTML='<i class="fa-solid fa-ellipsis-vertical"></i>';
     menuButton.onclick=function(e){e.stopPropagation();toggleChatMenu(item,id);};
     item.onclick=function(){loadChat(id);};
     item.appendChild(main);item.appendChild(menuButton);
@@ -1869,9 +1893,9 @@ function renderChatList(){
 }
 
 function toggleChatMenu(item,id){
-  document.querySelectorAll(".chat-menu.show").forEach(function(m){if(m.id!=="menu-"+id){m.classList.remove("show");if(m.parentElement)m.parentElement.classList.remove("menu-open");}});
+  document.querySelectorAll(".chat-menu.show").forEach(function(m){if(m.id!=="menu-"+id){m.classList.remove("show");if(m.parentElement){m.parentElement.classList.remove("menu-open");m.parentElement.querySelector(".chat-menu-btn")?.setAttribute("aria-expanded","false");}}});
   const menu=document.getElementById("menu-"+id);
-  if(menu){menu.classList.toggle("show");if(menu.classList.contains("show"))item.classList.add("menu-open");else item.classList.remove("menu-open");}
+  if(menu){menu.classList.toggle("show");item.querySelector(".chat-menu-btn")?.setAttribute("aria-expanded",String(menu.classList.contains("show")));if(menu.classList.contains("show"))item.classList.add("menu-open");else item.classList.remove("menu-open");}
 }
 function openFolderAssign(e,id){
   e.stopPropagation();
@@ -1913,7 +1937,7 @@ function renderCurrentChat(){
     return;
   }
   const frag = document.createDocumentFragment();
-  chat.messages.forEach(function(message,index){const el=createMessageElement(message.role,message.content,message.image,index);if(message.role==="bot"&&Array.isArray(message.sources)&&message.sources.length)appendSourcesButton(el.message,message.sources);if(message.feedback==="like")el.actions.querySelector('[title="Good response"]')?.classList.add("liked");if(message.feedback==="dislike")el.actions.querySelector('[title="Bad response"]')?.classList.add("disliked");frag.appendChild(el.wrapper);});
+  chat.messages.forEach(function(message,index){const el=createMessageElement(message.role,message.content,message.image,index);if(message.role==="bot"&&Array.isArray(message.sources)&&message.sources.length)appendSourcesButton(el.message,message.sources);if(message.feedback==="like"){const feedback=el.actions.querySelector('[title="Good response"]');feedback?.classList.add("liked");feedback?.setAttribute("aria-pressed","true");}if(message.feedback==="dislike"){const feedback=el.actions.querySelector('[title="Bad response"]');feedback?.classList.add("disliked");feedback?.setAttribute("aria-pressed","true");}frag.appendChild(el.wrapper);});
   chatBox.appendChild(frag);
   if(window.renderMathInElement){try{renderMathInElement(chatBox,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});}catch(e){}}
   if(!window.renderMathInElement&&/\$\$?|\\\\\(|\\\\\[/.test(chatBox.textContent||""))ensureMathRenderer().then(function(){try{renderMathInElement(chatBox,{delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}],throwOnError:false});}catch(e){}}).catch(function(e){console.warn(e);});
@@ -1948,10 +1972,10 @@ function createMessageElement(role,text,image,index){
     const regen=document.createElement("button");regen.className="action-btn";regen.title="Regenerate response";regen.innerHTML='<i class="fa-solid fa-rotate"></i>';
     regen.onclick=function(){regenerateResponse(index);};
     actions.appendChild(regen);
-    const like=document.createElement("button");like.className="action-btn";like.title="Good response";like.innerHTML='<i class="fa-solid fa-thumbs-up"></i>';
+    const like=document.createElement("button");like.className="action-btn";like.title="Good response";like.setAttribute("aria-pressed","false");like.innerHTML='<i class="fa-solid fa-thumbs-up"></i>';
     like.onclick=function(){handleFeedback(index,"like",like);};
     actions.appendChild(like);
-    const dislike=document.createElement("button");dislike.className="action-btn";dislike.title="Bad response";dislike.innerHTML='<i class="fa-solid fa-thumbs-down"></i>';
+    const dislike=document.createElement("button");dislike.className="action-btn";dislike.title="Bad response";dislike.setAttribute("aria-pressed","false");dislike.innerHTML='<i class="fa-solid fa-thumbs-down"></i>';
     dislike.onclick=function(){handleFeedback(index,"dislike",dislike);};
     actions.appendChild(dislike);
   }
@@ -1970,10 +1994,10 @@ function handleFeedback(msgIndex,type,btn){
   scheduleSave();
   const wrapper=btn.parentElement;
   wrapper.querySelectorAll(".action-btn").forEach(function(b){
-    if(b.title==="Good response"||b.title==="Bad response"){b.classList.remove("liked","disliked");}
+    if(b.title==="Good response"||b.title==="Bad response"){b.classList.remove("liked","disliked");b.setAttribute("aria-pressed","false");}
   });
-  if(m.feedback==="like"){btn.classList.add("liked");showToast("👍 Thanks for the feedback!");}
-  else if(m.feedback==="dislike"){btn.classList.add("disliked");showToast("👎 Noted. Feedback saved on this device.");}
+  if(m.feedback==="like"){btn.setAttribute("aria-pressed","true");btn.classList.add("liked");showToast("👍 Thanks for the feedback!");}
+  else if(m.feedback==="dislike"){btn.setAttribute("aria-pressed","true");btn.classList.add("disliked");showToast("👎 Noted. Feedback saved on this device.");}
 }
 
 function createImageHtml(url,messageIndex){
@@ -1981,7 +2005,7 @@ function createImageHtml(url,messageIndex){
   const safeUrl=escapeHTML(url);
   const isDataUri=url.startsWith("data:");
   const srcAttr=safeUrl;
-  const buttons='<button class="action-btn" onclick="openImagePreviewFromEl(this.closest(\'.gen-image-wrapper\').querySelector(\'img\'))" title="Preview"><i class="fa-solid fa-expand"></i></button><button class="action-btn" onclick="downloadImageFromEl(this)" title="Download"><i class="fa-solid fa-download"></i></button><button class="action-btn" onclick="retryImageAt('+Number(messageIndex)+')" title="Retry"><i class="fa-solid fa-rotate"></i></button>';
+  const buttons='<button class="action-btn" onclick="openImagePreviewFromEl(this.closest(\'.gen-image-wrapper\').querySelector(\'img\'))" title="Preview" aria-label="Preview"><i class="fa-solid fa-expand"></i></button><button class="action-btn" onclick="downloadImageFromEl(this)" title="Download" aria-label="Download"><i class="fa-solid fa-download"></i></button><button class="action-btn" onclick="retryImageAt('+Number(messageIndex)+')" title="Retry" aria-label="Retry"><i class="fa-solid fa-rotate"></i></button>';
   return '<div class="gen-image-wrapper">'+'<img src="'+srcAttr+'" alt="Image" loading="lazy" onclick="openImagePreviewFromEl(this)" onerror="this.style.opacity=0.3;this.alt=\'Image failed to load\';this.onclick=null;">'+'<div class="gen-image-actions">'+buttons+'</div>'+'</div>';
 }
 function openImagePreviewFromEl(imgEl){if(!imgEl)return;const src=imgEl.getAttribute("src");if(!src)return;openImagePreview(src);}
@@ -2518,7 +2542,7 @@ function copyCodeFromButton(button){try{const code=decodeURIComponent(button.get
 async function copyText(text){try{await navigator.clipboard.writeText(text);showToast("Copied");}catch(e){const a=document.createElement("textarea");a.value=text;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();showToast("Copied");}}
 function sendQuick(text){userInput.value=text;resizeInput(userInput);mainAction();}
 function mainAction(){if(isGenerating)stopGeneration();else sendMessage();}
-function setGenerating(v){isGenerating=v;if(v)streamFollowEnabled=true;if(v){actionBtn.classList.add("stop");actionIcon.innerHTML='<rect x="6" y="6" width="12" height="12" rx="2"/>';}else{actionBtn.classList.remove("stop");actionIcon.innerHTML='<path d="m21 3-7.2 18-3.7-7.1L3 10.2 21 3Z"/><path d="M10.1 13.9 21 3"/>';}}
+function setGenerating(v){isGenerating=v;actionBtn.setAttribute("aria-label",v?"Stop generation":"Send message");actionBtn.title=v?"Stop generation":"Send";document.getElementById("chat-status").textContent=v?"Generating response":"Ready";if(v)streamFollowEnabled=true;if(v){actionBtn.classList.add("stop");actionIcon.innerHTML='<rect x="6" y="6" width="12" height="12" rx="2"/>';}else{actionBtn.classList.remove("stop");actionIcon.innerHTML='<path d="m21 3-7.2 18-3.7-7.1L3 10.2 21 3Z"/><path d="M10.1 13.9 21 3"/>';}}
 
 async function sendMessage(overrideText){
   if(isGenerating||backupRestoreInProgress){showToast("Please wait for the current request.");return;}
@@ -2544,6 +2568,7 @@ async function sendMessage(overrideText){
 }
 
 function showErrorInMessage(msgEl,error){
+  msgEl.setAttribute("role","alert");
   const errStr=String(error.message||error);
   let errMsg="⚠️ Something went wrong. ";
   
@@ -2979,10 +3004,10 @@ botElement.innerHTML = renderMarkdown(displayText, finalElapsed);
       const regen=document.createElement("button");regen.className="action-btn";regen.title="Regenerate response";regen.innerHTML='<i class="fa-solid fa-rotate"></i>';
       regen.onclick=function(){const idx=latestChat?latestChat.messages.indexOf(savedReply):-1;regenerateResponse(idx);};
       botRef.actions.appendChild(regen);
-      const like=document.createElement("button");like.className="action-btn";like.title="Good response";like.innerHTML='<i class="fa-solid fa-thumbs-up"></i>';
+      const like=document.createElement("button");like.className="action-btn";like.title="Good response";like.setAttribute("aria-pressed","false");like.innerHTML='<i class="fa-solid fa-thumbs-up"></i>';
       like.onclick=function(){const idx=latestChat?latestChat.messages.indexOf(savedReply):-1;handleFeedback(idx,"like",like);};
       botRef.actions.appendChild(like);
-      const dislike=document.createElement("button");dislike.className="action-btn";dislike.title="Bad response";dislike.innerHTML='<i class="fa-solid fa-thumbs-down"></i>';
+      const dislike=document.createElement("button");dislike.className="action-btn";dislike.title="Bad response";dislike.setAttribute("aria-pressed","false");dislike.innerHTML='<i class="fa-solid fa-thumbs-down"></i>';
       dislike.onclick=function(){const idx=latestChat?latestChat.messages.indexOf(savedReply):-1;handleFeedback(idx,"dislike",dislike);};
       botRef.actions.appendChild(dislike);
       botRef.actions.style.opacity="1";
@@ -3027,8 +3052,8 @@ function openSourcesSheet(sources){
   if(!src.length) return;
   const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
   const list = document.getElementById("sources-sheet-list");
-  const titleEl = document.querySelector("#sources-sheet .sheet-title");
-  if(titleEl) titleEl.innerHTML = '<i class="fa-solid fa-link"></i> ' + (t.sources || "Sources");
+  const titleEl = document.getElementById("sources-title");
+  if(titleEl) titleEl.textContent = t.sources || "Sources";
   list.innerHTML = src.map(function(s, i){
     if(!s||!safeWebURL(s.url))return "";
     const domain = (function(){
@@ -3380,7 +3405,7 @@ function toggleSpeech(text,button,onEnd){
   // Keep one utterance for continuous playback; do not create audible gaps at fixed character limits.
   speechState.chunksQueue=cloudRequested?splitTextForSpeech(cleanText,1700):[cleanText];speechState.chunkIndex=0;
   speechState.currentChunkText="";speechState.currentCharIndex=0;
-  if(button){button.classList.add("voice-stop");button.innerHTML='<i class="fa-solid fa-stop"></i>';currentlySpeakingButton=button;}
+  if(button){button.classList.add("voice-stop");button.setAttribute("aria-label","Stop reading aloud");button.innerHTML='<i class="fa-solid fa-stop"></i>';currentlySpeakingButton=button;}
   if(browserAvailable)window.speechSynthesis.cancel();showSpeechFloat();requestSpeechWakeLock();
   if(callActive){
     const avatar=document.getElementById("call-avatar"),wf=document.getElementById("call-waveform");
@@ -3510,7 +3535,7 @@ function splitTextForSpeech(text,maxLen){
   return chunks;
 }
 function resetSpeechButton(b){
-  if(b){b.classList.remove("voice-stop");b.innerHTML='<i class="fa-solid fa-volume-high"></i>';}
+  if(b){b.classList.remove("voice-stop");b.setAttribute("aria-label","Read aloud");b.innerHTML='<i class="fa-solid fa-volume-high"></i>';}
   if(currentlySpeakingButton===b) currentlySpeakingButton=null;
 }
 function releaseTtsAudio(){
@@ -3849,8 +3874,8 @@ function handleKeyDown(e){
 chatBox.addEventListener("scroll",function(){const distance=chatBox.scrollHeight-chatBox.scrollTop-chatBox.clientHeight;const isBottom=distance<100;scrollBtn.classList.toggle("show",!isBottom);if(isGenerating){if(distance>180)streamFollowEnabled=false;else if(distance<90)streamFollowEnabled=true;}},{passive:true});
 
 /* ============ DRAWERS ============ */
-function toggleSidebar(){const o=document.getElementById("sidebar").classList.toggle("open");document.getElementById("overlay").classList.toggle("active",o);}
-function toggleSettings(){const o=document.getElementById("settings").classList.toggle("open");document.getElementById("overlay").classList.toggle("active",o);}
+function toggleSidebar(){document.getElementById("settings").classList.remove("open");const o=document.getElementById("sidebar").classList.toggle("open");document.getElementById("overlay").classList.toggle("active",o);}
+function toggleSettings(){document.getElementById("sidebar").classList.remove("open");const o=document.getElementById("settings").classList.toggle("open");document.getElementById("overlay").classList.toggle("active",o);}
 function closeDrawers(){document.getElementById("sidebar").classList.remove("open");document.getElementById("settings").classList.remove("open");document.getElementById("overlay").classList.remove("active");}
 
 function updateStats(){
@@ -3971,6 +3996,7 @@ function openInappBrowser(url){
     const u=new URL(url);
     if(blockers.some(function(b){return u.hostname.includes(b);})){ window.open(url,"_blank","noopener,noreferrer"); return; }
   }catch(e){}
+  if(document.getElementById("sources-sheet").classList.contains("active"))closeSourcesSheet();
   inappHistory=[url];inappHistoryIndex=0;
   document.getElementById("inapp-browser").classList.add("open");
   loadInappUrl(url);
@@ -4007,11 +4033,97 @@ document.addEventListener("click",function(e){
   e.preventDefault();e.stopPropagation();
   openInappBrowser(href);
 },true);
+
+/* Keep focus and interaction inside the top visible dialog, including nested dialogs. */
+function initAccessibleOverlays(){
+  const configs=[
+    ["sidebar","Conversations","open",closeDrawers],["settings","Settings","open",closeDrawers],
+    ["monaco-modal","Monaco Sandbox","active",closeMonacoModal],["image-gen-modal","Generate image","active",closeImageGenModal],
+    ["clear-modal","Clear all conversations","active",closeClearModal],["rename-modal","Rename conversation","active",closeRenameModal],
+    ["new-folder-modal","New folder","active",closeNewFolderModal],["confirm-modal","Confirm","active",()=>document.getElementById("confirm-cancel-btn").click()],
+    ["persona-modal","New AI persona","active",closePersonaModal],["edit-message-modal","Edit message","active",closeEditMessageModal],
+    ["image-preview-modal","Image preview","active",closeImagePreview],["inapp-browser","Web page preview","open",closeInappBrowser],
+    ["call-overlay","Live voice call","active",endCall],["sources-sheet","Sources","active",closeSourcesSheet],
+    ["quantum-auth-modal","Sign in to Quantum Core",null,closeQuantumAuth]
+  ].map(([id,label,cls,close])=>({el:document.getElementById(id),label,cls,close,opener:null})).filter(c=>c.el);
+  const visible=c=>c.cls?c.el.classList.contains(c.cls):c.el.style.display!=="none";
+  const candidates="button:not([disabled]),a[href],input:not([disabled]):not([type=hidden]),textarea:not([disabled]),select:not([disabled]),iframe,[tabindex]:not([tabindex='-1'])";
+  const float=document.getElementById("qc-speech-float");
+  const roots=Array.from(document.body.children).filter(el=>!["SCRIPT","STYLE"].includes(el.tagName)&&el.id!=="toast"&&el.id!=="chat-status");
+  let top=null;
+  const available=el=>!!(el&&el.isConnected&&el.getClientRects().length&&!el.closest("[inert]")&&getComputedStyle(el).visibility!=="hidden");
+  const focusables=c=>Array.from(c.el.querySelectorAll(candidates)).concat(c.el.id==="call-overlay"&&float?.classList.contains("show")?Array.from(float.querySelectorAll(candidates)):[]).filter(available);
+  function sync(){
+    const next=configs.filter(visible).sort((a,b)=>(parseInt(getComputedStyle(a.el).zIndex)||0)-(parseInt(getComputedStyle(b.el).zIndex)||0)).at(-1)||null;
+    const previous=top;
+    if(next!==previous&&next&&!next.opener)next.opener=document.activeElement;
+    top=next;
+    roots.forEach(el=>{
+      const config=configs.find(c=>c.el===el);
+      const enabled=config?config===top:!top||(el===float&&top.el.id==="call-overlay")||el.id==="overlay";
+      el.inert=!enabled;
+      if(config)el.setAttribute("aria-hidden",String(!enabled));
+    });
+    document.querySelectorAll("header button[onclick='toggleSidebar()'],header button[onclick='toggleSettings()']").forEach(b=>{
+      const id=b.getAttribute("onclick").includes("Sidebar")?"sidebar":"settings";
+      b.setAttribute("aria-expanded",String(document.getElementById(id).classList.contains("open")));
+      b.setAttribute("aria-controls",id);
+    });
+    if(next!==previous){
+      if(previous&&!visible(previous)){
+        const opener=previous.opener;previous.opener=null;
+        if(available(opener)&&(!next||next.el.contains(opener))){opener.focus({preventScroll:true});return;}
+      }
+      if(next){
+        const target=next.el.querySelector(".cancel")||focusables(next)[0]||next.el;
+        target.focus({preventScroll:true});
+      }else if(previous){
+        const fallback=previous.el.id==="settings"?document.querySelector("header button[onclick='toggleSettings()']"):previous.el.id==="sidebar"?document.querySelector("header button[onclick='toggleSidebar()']"):document.getElementById("user-input");
+        if(available(fallback))fallback.focus({preventScroll:true});
+      }
+    }
+  }
+  configs.forEach(c=>{
+    c.el.setAttribute("role","dialog");c.el.setAttribute("aria-modal","true");c.el.setAttribute("aria-label",c.label);c.el.tabIndex=-1;
+    new MutationObserver(sync).observe(c.el,{attributes:true,attributeFilter:["class","style"]});
+  });
+  document.querySelectorAll("#fast-mode,#core-mode,#light-theme,#dark-theme,#auto-theme,#voice-male,#voice-female,.reply-style-btn,#mic-btn,#call-mic-btn,#call-cam-btn").forEach(btn=>{
+    const update=()=>btn.setAttribute("aria-pressed",String(btn.classList.contains("active")||btn.classList.contains("listening")||btn.classList.contains("muted")));
+    new MutationObserver(update).observe(btn,{attributes:true,attributeFilter:["class"]});update();
+  });
+  document.querySelectorAll(".custom-dropdown-btn").forEach(btn=>{
+    const menu=btn.nextElementSibling;if(!menu?.classList.contains("custom-dropdown-menu"))return;
+    btn.setAttribute("aria-controls",menu.id);
+    const syncOpen=()=>btn.setAttribute("aria-expanded",String(menu.classList.contains("show")));
+    new MutationObserver(syncOpen).observe(menu,{attributes:true,attributeFilter:["class"]});syncOpen();
+  });
+  document.addEventListener("keydown",e=>{
+    if(e.key==="Escape"){
+      const dropdown=top?.el.querySelector(".custom-dropdown-menu.show");
+      if(dropdown){e.preventDefault();e.stopPropagation();dropdown.classList.remove("show");dropdown.previousElementSibling?.focus();return;}
+      const openMenu=document.querySelector(".chat-menu.show");
+      if(openMenu&&top?.el.id==="sidebar"){
+        e.preventDefault();e.stopPropagation();
+        const btn=openMenu.parentElement.querySelector(".chat-menu-btn");btn.click();btn.focus();return;
+      }
+      if(top){e.preventDefault();e.stopPropagation();top.close();return;}
+    }
+    if(e.key==="Tab"&&top){
+      const items=focusables(top);if(!items.length){e.preventDefault();top.el.focus();return;}
+      const i=items.indexOf(document.activeElement);
+      if(i===-1||(e.shiftKey&&i===0)||(!e.shiftKey&&i===items.length-1)){
+        e.preventDefault();items[e.shiftKey?items.length-1:0].focus();
+      }
+    }
+  },true);
+  sync();
+}
+document.addEventListener("DOMContentLoaded",initAccessibleOverlays,{once:true});
 </script>
 
 <div id="qc-speech-float" aria-label="Voice playback controls">
   <span class="qc-speech-grip" id="qc-speech-drag" aria-label="Move voice controls"><i class="fa-solid fa-grip-vertical"></i></span>
-  <span class="qc-speech-label" id="qc-speech-label">Speaking</span>
+  <span class="qc-speech-label" id="qc-speech-label" role="status" aria-live="polite">Speaking</span>
   <button type="button" id="qc-speech-toggle" aria-label="Pause voice"><i class="fa-solid fa-pause"></i></button>
   <button type="button" id="qc-speech-close" aria-label="Stop and close voice controls"><i class="fa-solid fa-xmark"></i></button>
 </div>
