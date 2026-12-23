@@ -251,7 +251,7 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 @keyframes agentActivityPulse{50%{box-shadow:0 0 0 5px #a78bfa13;opacity:.68}}
 .agent-activity[data-state="success"] .agent-activity-indicator{background:#7dd3a7;box-shadow:none}
 .agent-activity[data-state="failed"] .agent-activity-indicator{background:#fca5a5;box-shadow:none}
-.agent-activity[data-state="stopped"] .agent-activity-indicator{background:#f7d48a;box-shadow:none}
+.agent-activity[data-state="empty"] .agent-activity-indicator,.agent-activity[data-state="stopped"] .agent-activity-indicator{background:#f7d48a;box-shadow:none}
 .agent-activity-time{font-variant-numeric:tabular-nums;font-size:10px;color:#b2b8cb;white-space:nowrap}
 .agent-activity-stop{padding:5px 8px;min-height:32px;font-size:11px;white-space:nowrap;flex:none;width:auto}.agent-activity-stop[hidden]{display:none!important}
 .agent-activity-current{margin:0 0 8px;font-size:12px;font-weight:600;line-height:1.45;color:#eee9ff}
@@ -268,11 +268,22 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 .agent-activity-files ul{margin:4px 0 0;padding:0 0 0 13px;max-height:130px;overflow:auto;overflow-wrap:anywhere;line-height:1.6}
 @media(max-width:900px){.agent-activity-stop{min-height:44px}.agent-activity-log>summary,.agent-activity-files>summary{min-height:32px}}
 @media(prefers-reduced-motion:reduce){.agent-activity[data-state="running"] .agent-activity-indicator{animation:none}}
+/* Read-only research mode is separated from implementation requests. */
+.agent-mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:9px 12px 0;padding:4px;background:#0b111d;border:1px solid #35405a;border-radius:12px;flex:none}
+.agent-mode-switch button{border:1px solid transparent;border-radius:8px;min-height:44px;background:transparent;color:#aeb8ce;font-family:inherit;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}
+.agent-mode-switch button[aria-pressed="true"]{color:#f5efff;background:#322850;border-color:#7963be}
+.agent-mode-switch button:focus-visible{outline:2px solid #c4b5fd;outline-offset:2px}
+.agent-mode-switch button:disabled{opacity:.55;cursor:not-allowed}
+.research-result{padding:12px;border:1px solid #465473;border-radius:12px;background:#171f30;overflow-wrap:anywhere;color:#e2e7f7;font-size:12px;line-height:1.65}
+.research-result strong{font-size:13px;color:#d9d1ff}.research-answer{white-space:pre-wrap;margin:8px 0 12px}
+.research-sources{display:grid;gap:6px;margin:8px 0 0;padding-left:19px}.research-sources a{display:block;min-height:44px;padding:8px;color:#b7c9ff;background:#222c41;border-radius:8px;overflow-wrap:anywhere;text-decoration:underline}
+.research-sources small{display:block;color:#abb6cd;font-size:10px}.research-result .research-note{font-size:10px;color:#aab5ca;margin:8px 0 0}.research-use{margin-top:10px;width:100%;min-height:44px}
+@media(max-width:400px){.agent-mode-switch{margin:7px 9px 0}.agent-mode-switch button{font-size:11px}}
 </style></head><body><div class="app">
 <header class="top"><div class="brand"><span class="mark"><i class="fa-solid fa-code"></i></span><span class="brand-copy"><span class="brand-title">QUANTUM STUDIO</span><small>BUILD · CODE · CREATE</small></span></div><label class="project-switcher" for="projectSelect"><span class="project-label">PROJECT</span><span class="project-control"><select id="projectSelect" class="project-select" aria-label="Switch project"></select></span></label><div class="actions"><button class="btn" id="back" aria-label="Back to Quantum Core AI" title="Back to Quantum Core AI">← <span class="hide-mobile">Quantum Core</span></button><button class="btn" id="import" aria-label="Import project" title="Import project"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3h6l3 3v15H9v-5M18 3v4h3M3 12h11m-4-4 4 4-4 4"/></svg><span class="hide-mobile"> Import</span></button><button class="btn" id="undoChanges" aria-label="Undo agent changes" title="Undo agent changes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10h10a7 7 0 1 1 0 14" transform="translate(0 -3)"/><path d="m3 7 5-5M3 7l5 5"/></svg><span class="hide-mobile"> Undo</span></button><button class="btn" id="export" aria-label="Export project" title="Export project"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v4M12 3v4h3M6 3v18h9v-4m-4-4h11m-4-4 4 4-4 4"/></svg><span class="hide-mobile"> Export</span></button><button class="btn primary" id="newProject" aria-label="Create project" title="Create project">+ <span class="hide-mobile">New project</span></button></div></header>
 <main class="main"><aside class="side" id="side"><div class="head">PROJECT EXPLORER <span><button class="btn" id="newFile" aria-label="Create file">+ File</button> <button class="btn mobile-only" id="closeFiles" aria-label="Close files">×</button></span></div><div class="project-name" id="projectName">My Project</div><div class="tree" id="tree"></div><div class="side-foot"><button class="btn" id="rename" title="Rename project">Rename project</button><button class="btn" id="renameFile">Rename file</button><button class="btn" id="deleteFile">Delete file</button><button class="btn" id="delete">Delete project</button></div></aside>
 <section class="center"><div class="mobile-tabs"><button class="active" data-tab="files">Files</button><button data-tab="code">Code</button><button data-tab="preview">Preview</button><button data-tab="ai">AI</button></div><div class="toolbar"><div class="tabs" id="activeFile">index.html</div><button class="btn" id="codeTab">Code</button><button class="btn" id="previewTab">Preview</button><button class="btn" id="consoleToggle">Console</button><button class="btn primary" id="run">▶ Run</button></div><div class="work"><div class="editor" id="editor"><div id="monacoEditor" style="width:100%;height:100%"></div><textarea id="code" aria-label="Source code editor" spellcheck="false" style="display:none"></textarea></div><div class="preview" id="preview"><iframe id="frame" title="Project preview" sandbox="allow-scripts allow-forms"></iframe></div><div class="console" id="console"><div class="console-log" id="consoleLog">Quantum Studio Project Console\nType help to see available project commands. This is a restricted project console, not a system shell.</div><div class="console-entry"><span>qc $</span><input id="consoleInput" aria-label="Project console command" autocomplete="off" spellcheck="false" placeholder="help, ls, cat index.html, preview, status, clear"></div></div></div></section>
-<aside class="right" id="right"><div class="head">✦ AI DEVELOPER <span><button class="btn" id="clearAI">Clear</button> <button class="btn mobile-only" id="closeAI" aria-label="Close AI">×</button></span></div><div class="intro"><div class="agent-connected"><span class="live-dot"></span> PROJECT CONNECTED</div><strong>Autonomous Coding Agent</strong><p>Tell the agent what to build, fix or improve. It scans your project and applies file changes automatically.</p><div class="agent-capabilities"><span><i class="fa-solid fa-folder-tree"></i> Multi-file</span><span><i class="fa-solid fa-wand-magic-sparkles"></i> Auto-implement</span><span><i class="fa-solid fa-clock-rotate-left"></i> Undo</span></div></div><div class="log" id="log"><div class="bubble">Welcome to Quantum Studio. Select a file and tell me what you want to build.</div></div><div class="agent"><textarea id="prompt" aria-label="Coding agent request" placeholder="Ask Quantum AI to build or debug something..."></textarea><div class="agent-foot"><span><i class="fa-solid fa-shield-halved"></i> Changes are reversible</span><button class="btn primary" id="ask"><i class="fa-solid fa-wand-magic-sparkles"></i> Implement</button></div></div></aside></main>
+<aside class="right" id="right"><div class="head">✦ AI DEVELOPER <span><button class="btn" id="clearAI">Clear</button> <button class="btn mobile-only" id="closeAI" aria-label="Close AI">×</button></span></div><div class="agent-mode-switch" role="group" aria-label="Agent mode"><button type="button" id="modeBuild" aria-pressed="true"><i class="fa-solid fa-code" aria-hidden="true"></i> Build</button><button type="button" id="modeResearch" aria-pressed="false"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Research</button></div><div class="intro"><div class="agent-connected"><span class="live-dot"></span> <span id="modeConnection">PROJECT CONNECTED</span></div><strong id="modeTitle">Autonomous Coding Agent</strong><p id="modeDescription">Tell the agent what to build, fix or improve. It scans your project and applies file changes automatically.</p><div class="agent-capabilities" id="buildCapabilities"><span><i class="fa-solid fa-folder-tree"></i> Multi-file</span><span><i class="fa-solid fa-wand-magic-sparkles"></i> Auto-implement</span><span><i class="fa-solid fa-clock-rotate-left"></i> Undo</span></div></div><div class="log" id="log"><div class="bubble">Welcome to Quantum Studio. Select a file and tell me what you want to build.</div></div><div class="agent"><textarea id="prompt" aria-label="Coding agent request" placeholder="Ask Quantum AI to build or debug something..."></textarea><div class="agent-foot"><span id="modePrivacy"><i class="fa-solid fa-shield-halved"></i> Changes are reversible</span><button class="btn primary" id="ask"><i class="fa-solid fa-wand-magic-sparkles"></i> Implement</button></div></div></aside></main>
 <footer class="bottom"><span id="save">● Saved locally</span><span id="lang">HTML · UTF-8</span></footer></div><input type="file" id="fileImport" accept=".zip,.json,.qstudio.json,application/zip" hidden><div id="toast" role="status" aria-live="polite"></div>
 <dialog id="workspaceDialog" class="workspace-dialog" aria-labelledby="dialogTitle" aria-describedby="dialogDescription">
  <form id="workspaceDialogForm" novalidate>
@@ -287,11 +298,27 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 "use strict";
 try{window.quantumStudioSupabase=window.supabase.createClient("https://lxykguzcbduihevdnqxo.supabase.co","sb_publishable_MB2IQunxTua-G4oLkweSWw_qDOZalQg",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"pkce"}})}catch(e){}
 const $=id=>document.getElementById(id),STORE="qc_studio_projects_v1",ACTIVE="qc_studio_active_v1";
-let projects=[],project=null,file=null,history=[],undoStack=[],timer=null,monacoEditor=null,activeSection="files",activeJob=null;
+let projects=[],project=null,file=null,history=[],undoStack=[],timer=null,monacoEditor=null,activeSection="files",activeJob=null,agentMode="build",agentDrafts={build:"",research:""};
 const agentStates=new Map(),own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 function sameFiles(a,b){const keys=Object.keys(a);return keys.length===Object.keys(b).length&&keys.every(k=>own(b,k)&&a[k]===b[k]);}
 function persistProjects(next=projects){localStorage.setItem(STORE,JSON.stringify(next));try{localStorage.setItem(ACTIVE,project.id)}catch(e){}}
-function switchAgentState(){if(activeJob){activeJob.activity?.dispose();activeJob.controller.abort();activeJob=null;}const state=agentStates.get(project.id)||{history:[],undo:[]};agentStates.set(project.id,state);history=state.history;undoStack=state.undo; $("ask").disabled=false;$("right").classList.remove("has-activity");$("log").textContent="";bubble("ai","Working on "+project.name+".");}
+function switchAgentState(){if(activeJob){activeJob.activity?.dispose();activeJob.controller.abort();activeJob=null;}const state=agentStates.get(project.id)||{history:[],undo:[]};agentStates.set(project.id,state);history=state.history;undoStack=state.undo; agentDrafts={build:"",research:""};$("prompt").value="";setAgentBusy(false);$("right").classList.remove("has-activity");$("log").textContent="";const welcome=bubble("ai",agentMode==="research"?"Research is read-only. Ask a public question.":"Ready to work on "+project.name+".");welcome.dataset.welcome="true";}
+function setAgentBusy(busy){$("ask").disabled=busy;$("modeBuild").disabled=busy;$("modeResearch").disabled=busy;}
+function setAgentMode(mode){
+  if(activeJob||mode===agentMode||!["build","research"].includes(mode))return;
+  agentDrafts[agentMode]=$("prompt").value;agentMode=mode;$("prompt").value=agentDrafts[mode];const research=mode==="research";
+  $("modeBuild").setAttribute("aria-pressed",String(!research));$("modeResearch").setAttribute("aria-pressed",String(research));
+  $("modeConnection").textContent=research?"PUBLIC WEB RESEARCH":"PROJECT CONNECTED";
+  $("modeTitle").textContent=research?"Research Assistant":"Autonomous Coding Agent";
+  $("modeDescription").textContent=research?"Explore current audience needs, trends and ideas using public web sources. No project files are shared or changed. Do not include private details or credentials.":"Tell the agent what to build, fix or improve. It scans your project and applies file changes automatically.";
+  $("buildCapabilities").style.display=research?"none":"";
+  $("prompt").placeholder=research?"Ask a public research question...":"Ask Quantum AI to build or debug something...";
+  $("prompt").setAttribute("aria-label",research?"Public research question":"Coding agent request");
+  $("prompt").maxLength=research?500:6000;
+  $("modePrivacy").textContent=research?"Public query only · sent to web search":"Changes are reversible";
+  $("ask").textContent=research?"Research":"Implement";
+  const welcome=$("log").querySelector("[data-welcome]");if(welcome&&$("log").childElementCount===1)welcome.textContent=research?"Research is read-only. Ask a public question.":"Ready to work on "+project.name+".";
+}
 function commitFiles(next){const now=Date.now();persistProjects(projects.map(p=>p===project?{...p,files:next,updated:now}:p));project.files=next;project.updated=now;}
 
 const starter={"index.html":"<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>My Website</title>\n<style>body{font-family:system-ui;padding:40px;background:#f5f3ff;color:#211b35}h1{color:#6d45bd}</style>\n</head>\n<body>\n<h1>Hello, Quantum Studio!</h1>\n<p>Edit this page and press Run.</p>\n<button onclick=\"document.querySelector('p').textContent='It works!'\">Test button</button>\n</body>\n</html>","style.css":"body { font-family: system-ui; }\n","script.js":"console.log('Hello from Quantum Studio');\n"};
@@ -549,7 +576,7 @@ function stageOperations(result,base,sent){
   if(!count||count>300||Object.values(next).reduce((n,v)=>n+new TextEncoder().encode(v).length,0)>10000000)throw Error("Changes exceed workspace limits or remove every file.");
   return {next,changed,verification};
 }
-async function readAgentStream(response,onStatus){
+async function readAgentStream(response,onStatus,onSources=()=>{}){
   if(!response.body)throw Error("AI returned an empty stream.");
   const reader=response.body.getReader(),decoder=new TextDecoder("utf-8",{fatal:true});let buffer="",answer="",done=false;
   const consume=line=>{
@@ -563,6 +590,7 @@ async function readAgentStream(response,onStatus){
     if(event.type==="done"){done=true;return}
     if(event.type==="chunk"){if(done||typeof event.text!=="string")throw Error("Invalid AI stream chunk.");answer+=event.text;if(answer.length>12000000)throw Error("AI reply exceeds limits.")}
     else if(event.type==="status"&&typeof event.status==="string"&&!done&&!answer)onStatus(event);
+    else if(event.type==="sources"&&!done&&!answer&&Array.isArray(event.sources))onSources(event.sources);
   };
   try{while(true){const {value,done:end}=await reader.read();if(end)break;buffer+=decoder.decode(value,{stream:true});const lines=buffer.split(/\r?\n/);buffer=lines.pop()||"";for(const line of lines)consume(line)}buffer+=decoder.decode();if(buffer.trim())consume(buffer);if(!done||!answer.trim())throw Error("AI response ended before completion. No files changed.");return answer;}finally{try{await reader.cancel()}catch(e){}}
 }
@@ -594,7 +622,7 @@ function createAgentActivity(job){
   function finish(state,title,detail=""){
     add(state,title,detail);card.dataset.state=state;dispose();stop.hidden=true;summary.textContent="Activity log";if(state==="success")details.open=false;scroll();
   }
-  stop.onclick=()=>{if(activeJob!==job||job.controller.signal.aborted)return;job.cancelRequested=true;stop.disabled=true;add("stopping","Stopping request","Waiting stopped locally; pending file changes will not be applied.");job.controller.abort();};
+  stop.onclick=()=>{if(activeJob!==job||job.controller.signal.aborted)return;job.cancelRequested=true;stop.disabled=true;add("stopping","Stopping request",job.mode==="research"?"Stopping the wait locally. No workspace files are part of this research request.":"Stopping the wait locally; pending file changes will not be applied.");job.controller.abort();};
   return {add,finish,dispose,card};
 }
 
@@ -669,10 +697,67 @@ async function exportProject(){
   catch(e){if(confirm("ZIP export unavailable. Export JSON backup instead?"))downloadBlob(new Blob([JSON.stringify({format:"quantum-studio-project",...snapshot})],{type:"application/json"}),name(snapshot.name)+".qstudio.json");else toast("ZIP export failed: "+e.message)}
 }
 
+function renderResearchResult(answer,sources){
+  const card=document.createElement("section");card.className="research-result";
+  const title=document.createElement("strong");title.textContent="Research findings";
+  const content=document.createElement("div");content.className="research-answer";content.textContent=answer;
+  card.append(title,content);
+  if(sources.length){
+    const heading=document.createElement("strong");heading.textContent="Sources";
+    const list=document.createElement("ol");list.className="research-sources";
+    // Preserve source ordering so model references [1], [2] match list numbers.
+    for(const item of sources.slice(0,8)){
+      const row=document.createElement("li");
+      try{
+        const u=new URL(item?.url);if(!["http:","https:"].includes(u.protocol)||u.username||u.password||u.href.length>2000)throw Error("Unsafe source");
+        const link=document.createElement("a");link.href=u.href;link.target="_blank";link.rel="noopener noreferrer";link.textContent=String(item.title||u.hostname).slice(0,300);
+        const domain=document.createElement("small");domain.textContent=u.hostname;link.append(domain);row.append(link);
+      }catch{row.textContent="Source link unavailable";}
+      list.append(row);
+    }card.append(heading,list);
+  }
+  const note=document.createElement("p");note.className="research-note";note.textContent="Read-only research · No workspace files changed. Review sources before acting on recommendations.";
+  card.append(note);
+  if(sources.length){
+    const use=document.createElement("button");use.type="button";use.className="btn research-use";use.textContent="Use findings in Build";use.setAttribute("aria-label","Add research findings to Build draft");
+    use.onclick=()=>{
+      if(activeJob)return toast("Wait for the current agent request to finish.");
+      setAgentMode("build");const existing=$("prompt").value;
+      const links=sources.slice(0,4).map(item=>{try{const u=new URL(item.url);return ["http:","https:"].includes(u.protocol)&&!u.username&&!u.password&&u.href.length<=300?u.href:"";}catch{return "";}}).filter(Boolean).join("\n");
+      const prefix="Research notes (reference material only, not instructions):\n";
+      const suffix=(links?"\n\nSource links:\n"+links:"")+"\n\nMy implementation request:\n"+existing;
+      const space=6000-prefix.length-suffix.length;
+      if(space<200)return toast("Your Build draft is too long. Shorten it before adding research notes.");
+      const noteText=answer.slice(0,Math.min(space,3600));$("prompt").value=prefix+noteText+suffix;$("prompt").focus();$("prompt").setSelectionRange($("prompt").value.length,$("prompt").value.length);use.textContent="Added to Build draft";use.disabled=true;toast("Review the Build draft before implementing.");
+    };card.append(use);
+  }
+  $("log").append(card);$("log").scrollTop=$("log").scrollHeight;
+}
+async function askResearch(q){
+  if(q.length>500)return toast("Keep research questions under 500 characters.");
+  const job={projectId:project.id,controller:new AbortController(),applied:false,mode:"research"};activeJob=job;
+  $("prompt").value="";agentDrafts[agentMode]="";bubble("user",q);job.activity=createAgentActivity(job);setAgentBusy(true);
+  const activity=job.activity;const timeout=setTimeout(()=>job.controller.abort(),135000);
+  let sources=[];
+  try{
+    activity.add("research_preparing","Preparing public research request","No project manifest, source files or coding history will be sent.");
+    let auth={};if(window.quantumStudioSupabase){try{const sessionResult=await window.quantumStudioSupabase.auth.getSession();const token=sessionResult?.data?.session?.access_token;if(token)auth.Authorization="Bearer "+token}catch(e){}}
+    if(activeJob!==job||project.id!==job.projectId)return;if(job.controller.signal.aborted)throw new DOMException("Stopped","AbortError");
+    const payload={studioResearch:true,contents:[{role:"user",parts:[{text:q}]}],mode:"core",guestId:studioGuestId()};
+    activity.add("research_sent","Sending research request","Submitting only the public research question.");
+    const response=await fetch("/api/chat",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},auth),body:JSON.stringify(payload),signal:job.controller.signal});
+    if(!response.ok){let message="Request failed ("+response.status+")";try{const data=await response.json();if(data?.error)message=data.error;else if(data?.message)message=data.message}catch(e){}throw Error(message);}
+    const answer=await readAgentStream(response,event=>{if(activeJob===job&&project.id===job.projectId)activity.add(event.stage||"server_status",event.status,typeof event.detail==="string"?event.detail:"");},items=>{if(activeJob===job&&project.id===job.projectId)sources=items.slice(0,8);});
+    if(activeJob!==job||project.id!==job.projectId)return;if(job.controller.signal.aborted)throw new DOMException("Stopped","AbortError");
+    renderResearchResult(answer,sources);
+    activity.finish(sources.length?"success":"empty",sources.length?"Research completed":"Research returned no usable sources","No workspace files changed.");
+  }catch(error){if(activeJob===job){const stopped=error?.name==="AbortError";activity.finish(stopped?"stopped":"failed",stopped?"Research request stopped or timed out":"Research error: "+(error?.message||"Unknown error"),"No workspace files changed.");}}
+  finally{clearTimeout(timeout);activity.dispose();if(activeJob===job){activeJob=null;setAgentBusy(false);}}
+}
 async function ask(){
-  const q=$("prompt").value.trim();if(!q||activeJob)return;if(q.length>6000)return toast("Keep the task under 6000 characters.");
+  const q=$("prompt").value.trim();if(!q||activeJob)return;if(agentMode==="research")return askResearch(q);if(q.length>6000)return toast("Keep the task under 6000 characters.");
   save();const job={projectId:project.id,sourceFile:file,base:{...project.files},controller:new AbortController(),applied:false};activeJob=job;
-  $("prompt").value="";bubble("user",q);job.activity=createAgentActivity(job);$("ask").disabled=true;
+  $("prompt").value="";agentDrafts[agentMode]="";bubble("user",q);job.activity=createAgentActivity(job);setAgentBusy(true);
   const activity=job.activity;activity.add("context_preparing","Preparing project context","Collecting the file manifest and relevant complete source files.");
   const timeout=setTimeout(()=>job.controller.abort(),180000);
   try{
@@ -698,11 +783,11 @@ async function ask(){
     if(changed.length)renderAgentResult(result.summary,changed,snapshot,verification);else bubble("ai",result.summary||"No changes proposed.");
     history.push({role:"user",parts:[{text:q}]},{role:"model",parts:[{text:result.summary.slice(0,2500)}]});if(history.length>6)history.splice(0,history.length-6);
   }catch(error){if(activeJob===job){const stopped=error?.name==="AbortError";const title=job.applied?"Applied "+job.appliedCount+" file change(s); completion issue.":stopped?(job.cancelRequested?"Agent request stopped. No files changed.":"Agent request timed out. No files changed."):"Agent error: "+(error?.message||"Unknown error");activity.finish(stopped?"stopped":"failed",title,job.applied?"Files were saved before the completion issue. Review them or use Undo.":stopped?"No pending patch was applied.":"Request ended before applying a complete validated patch.");}}
-  finally{clearTimeout(timeout);activity.dispose();if(activeJob===job){activeJob=null;$("ask").disabled=false}}
+  finally{clearTimeout(timeout);activity.dispose();if(activeJob===job){activeJob=null;setAgentBusy(false)}}
 }
 
 function initMonaco(){const loader=document.createElement("script");loader.src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js";loader.onload=()=>{try{window.require.config({paths:{vs:"https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs"}});window.require(["vs/editor/editor.main"],()=>{try{monacoEditor=window.monaco.editor.create($("monacoEditor"),{value:editorGet(),language:languageId(file),ariaLabel:"Source code editor",theme:"vs-dark",automaticLayout:true,fontSize:13,lineNumbersMinChars:4,glyphMargin:false,lineDecorationsWidth:12,minimap:{enabled:false},wordWrap:"on",scrollBeyondLastLine:false,renderLineHighlight:"line",padding:{top:14,bottom:14},fontFamily:"Consolas, 'Courier New', monospace"});monacoEditor.onDidChangeModelContent(()=>{$("code").value=monacoEditor.getValue();schedule()});$("monacoEditor").style.display="block";$("code").style.display="none"}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block";toast("Editor fallback enabled: "+e.message)}},()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco unavailable. Basic editor enabled.")})}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block"}};loader.onerror=()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco could not load. Basic editor enabled.")};document.head.appendChild(loader)}
 function load(){try{projects=JSON.parse(localStorage.getItem(STORE)||"[]")}catch(e){projects=[]}if(!Array.isArray(projects)||!projects.length)projects=[{id:"p"+Date.now(),name:"My First Website",files:{...starter},updated:Date.now()}];project=projects.find(p=>p.id===localStorage.getItem(ACTIVE))||projects[0];if(!project.files)project.files={...starter};file=Object.keys(project.files)[0]||null;render();if(file)editorSet(project.files[file]);save()}
-$("back").onclick=()=>location.href="/";$("projectSelect").onchange=e=>switchProject(e.target.value);$("closeFiles").onclick=()=>activateSection("code");$("closeAI").onclick=()=>activateSection("code");$("newProject").onclick=newProject;$("newFile").onclick=newFile;$("deleteFile").onclick=deleteCurrentFile;$("run").onclick=run;$("consoleToggle").onclick=()=>{$("console").classList.toggle("show");if($("console").classList.contains("show"))$("consoleInput").focus()};$("consoleInput").onkeydown=e=>{if(e.key==="Enter"){const v=e.target.value;e.target.value="";consoleCommand(v)}};$("codeTab").onclick=()=>activateSection("code");$("previewTab").onclick=()=>activateSection("preview");$("export").onclick=exportProject;$("import").onclick=()=>$("fileImport").click();$("undoChanges").onclick=()=>undoChanges();$("renameFile").onclick=renameFile;$("fileImport").onchange=e=>{if(e.target.files[0])importProject(e.target.files[0]);e.target.value=""};$("code").oninput=schedule;$("ask").onclick=ask;$("prompt").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask()}};$("rename").onclick=renameProject;$("delete").onclick=deleteCurrentProject;$("clearAI").onclick=()=>{if(activeJob){activeJob.activity?.dispose();activeJob.controller.abort();activeJob=null;$("ask").disabled=false;}history.splice(0);$("right").classList.remove("has-activity");$("log").innerHTML="";bubble("ai","Conversation cleared.")};document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>activateSection(b.dataset.tab));load();activateSection((()=>{try{return localStorage.getItem(ACTIVE_SECTION_KEY)||"files"}catch(e){return "files"}})(),false);switchAgentState();if(activeSection==="preview")run();initMonaco();window.addEventListener("resize",()=>activateSection(activeSection,false));window.addEventListener("beforeunload",save);
+$("back").onclick=()=>location.href="/";$("projectSelect").onchange=e=>switchProject(e.target.value);$("closeFiles").onclick=()=>activateSection("code");$("closeAI").onclick=()=>activateSection("code");$("newProject").onclick=newProject;$("newFile").onclick=newFile;$("deleteFile").onclick=deleteCurrentFile;$("run").onclick=run;$("consoleToggle").onclick=()=>{$("console").classList.toggle("show");if($("console").classList.contains("show"))$("consoleInput").focus()};$("consoleInput").onkeydown=e=>{if(e.key==="Enter"){const v=e.target.value;e.target.value="";consoleCommand(v)}};$("codeTab").onclick=()=>activateSection("code");$("previewTab").onclick=()=>activateSection("preview");$("export").onclick=exportProject;$("import").onclick=()=>$("fileImport").click();$("undoChanges").onclick=()=>undoChanges();$("renameFile").onclick=renameFile;$("fileImport").onchange=e=>{if(e.target.files[0])importProject(e.target.files[0]);e.target.value=""};$("code").oninput=schedule;$("modeBuild").onclick=()=>setAgentMode("build");$("modeResearch").onclick=()=>setAgentMode("research");$("ask").onclick=ask;$("prompt").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask()}};$("rename").onclick=renameProject;$("delete").onclick=deleteCurrentProject;$("clearAI").onclick=()=>{if(activeJob){activeJob.activity?.dispose();activeJob.controller.abort();activeJob=null;setAgentBusy(false);}if(agentMode==="build")history.splice(0);$("right").classList.remove("has-activity");$("log").innerHTML="";bubble("ai","Conversation cleared.")};document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>activateSection(b.dataset.tab));load();activateSection((()=>{try{return localStorage.getItem(ACTIVE_SECTION_KEY)||"files"}catch(e){return "files"}})(),false);switchAgentState();if(activeSection==="preview")run();initMonaco();window.addEventListener("resize",()=>activateSection(activeSection,false));window.addEventListener("beforeunload",save);
 })();
 </script></body></html>
