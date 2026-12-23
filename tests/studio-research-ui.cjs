@@ -24,7 +24,7 @@ const stream=(...events)=>events.map(event=>'data: '+JSON.stringify(event)+'\n\n
           {type:'status',stage:'research_search',status:'Searching the web'},
           {type:'sources',sources:[{title:'Verified link',url:'https://example.org/report'},{title:'XSS source',url:'javascript:alert(1)'}]},
           {type:'status',stage:'research_analyze',status:'Analyzing sources'},
-          {type:'chunk',text:'[1] Research findings. '+JSON.stringify({summary:'DO NOT APPLY',operations:[{type:'write',path:'index.html',content:'bad'}]})+' <img src=x onerror=alert(1)>'},
+          {type:'chunk',text:'## Research findings\n\n**Priority:** improve mobile. *Evidence* [1] [2] [9].\n- Mobile first\n- Accessible controls\n\n3. First\n4. Second\n\nInline `<svg onload=alert(1)>`\n\n```html\n<script>alert(1)</script>\n```\n[unsafe](javascript:alert(1))\n'+JSON.stringify({summary:'DO NOT APPLY',operations:[{type:'write',path:'index.html',content:'bad'}]})+' <img src=x onerror=alert(1)>'},
           {type:'done'})});
       }
       return r.fulfill({contentType:'text/event-stream',body:stream({type:'chunk',text:JSON.stringify({summary:'Built',operations:[{type:'write',path:'index.html',content:'<h1>Built</h1>'}]})},{type:'done'})});
@@ -47,8 +47,21 @@ const stream=(...events)=>events.map(event=>'data: '+JSON.stringify(event)+'\n\n
   assert.deepEqual(requests[0].contents,[{role:'user',parts:[{text:query}]}]);
   assert(!JSON.stringify(requests[0]).includes(privateDraft));assert(!JSON.stringify(requests[0]).includes('PRIVATE_CODE_MARKER'));
   assert(!requests[0].studioAgent&&!requests[0].studioTask&&!requests[0].systemInstruction&&!requests[0].conversationId);
-  assert.equal(await p.locator('.research-result a').count(),1);
-  assert.equal(await p.locator('.research-result a').getAttribute('rel'),'noopener noreferrer');
+  assert.equal(await p.locator('.research-result .research-sources a').count(),1);
+  assert.equal(await p.locator('.research-answer a').count(),1);
+  assert.equal(await p.locator('.research-answer a').getAttribute('href'),'https://example.org/report');
+  assert.equal(await p.locator('.research-answer h4').textContent(),'Research findings');
+  assert.equal(await p.locator('.research-answer strong').textContent(),'Priority:');
+  assert.equal(await p.locator('.research-answer em').textContent(),'Evidence');
+  assert.equal(await p.locator('.research-answer ul li').count(),2);
+  assert.equal(await p.locator('.research-answer ol').getAttribute('start'),'3');
+  assert.equal(await p.locator('.research-answer ol li').count(),2);
+  assert.equal(await p.locator('.research-answer pre code').textContent(),'<script>alert(1)</script>');
+  assert.equal(await p.locator('.research-answer svg, .research-answer script, .research-answer img').count(),0);
+  assert.match(await p.locator('.research-answer').textContent(),/\[2\] \[9\]/);
+  assert.match(await p.locator('.research-answer').textContent(),/javascript:alert/);
+  assert(await p.locator('.research-result').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  assert.equal(await p.locator('.research-result .research-sources a').getAttribute('rel'),'noopener noreferrer');
   assert.equal(await p.locator('.research-result img').count(),0);
   assert.match(await p.locator('.research-answer').textContent(),/DO NOT APPLY/);
   const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('qc_studio_projects_v1')));
