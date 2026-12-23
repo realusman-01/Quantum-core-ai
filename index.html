@@ -2630,6 +2630,11 @@ function showErrorInMessage(msgEl,error){
     return;
   }
 
+  if(errStr.startsWith("YouTube video analysis:")){
+    const message=document.createElement("span");message.style.color="var(--danger)";message.textContent=errStr;
+    msgEl.replaceChildren(message);return;
+  }
+
   // 🚨 CUSTOM BACKEND ERRORS (BAN / LIMIT)
   if (errStr.includes("banned") || errStr.includes("limit") || errStr.includes("violating the rules")) {
     const cleanMsg = errStr.replace(/^API \d+: /, ''); // Remove "API 403:" if present
@@ -2873,6 +2878,7 @@ async function processStream(response,botElement,userPrompt,botRef,originId,orig
   const decoder=new TextDecoder("utf-8");
   let buffer="",fullText="",rafId=null,lastRenderTime=0;
   let sourcesList = [], sawDone=false, providerDone=false, streamFinished=false;
+  let isVideoResponse=false;
   let thinkStartTime = null;
   const MIN_RENDER_INTERVAL=78;
   const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
@@ -2884,10 +2890,13 @@ async function processStream(response,botElement,userPrompt,botRef,originId,orig
     if(stage==="searching") icon = '<i class="fa-solid fa-magnifying-glass" style="animation:pulseSearch 1.4s infinite;"></i>';
     if(stage==="analyzing") icon = '<i class="fa-solid fa-brain"></i>';
     if(stage==="writing") icon = '<i class="fa-solid fa-pen-fancy"></i>';
+    if(stage==="video") icon = '<i class="fa-brands fa-youtube"></i>';
+    if(stage==="video_verified") icon = '<i class="fa-solid fa-check"></i>';
+    const title=stage==="video"?"Analyzing YouTube video":stage==="video_verified"?"Video input verified":"Thinking";
     
     botElement.innerHTML = '<div class="thinking-stage">' +
       '<div class="stage-icon'+(stage==="searching"?" pulse":"")+'">'+icon+'</div>' +
-      '<div class="stage-text"><div class="stage-title">Thinking<span class="thinking-dots"><span>.</span><span>.</span><span>.</span></span></div></div>' +
+      '<div class="stage-text"><div class="stage-title">'+title+'<span class="thinking-dots"><span>.</span><span>.</span><span>.</span></span></div></div>' +
     '</div>';
     if(autoScrollEnabled)queueStreamFollow();
   }
@@ -2982,7 +2991,9 @@ async function processStream(response,botElement,userPrompt,botRef,originId,orig
         if(parsed.type==="status" && parsed.status){
           let stage = "thinking";
           const s = String(parsed.status).toLowerCase();
-          if(s.indexOf("search")!==-1) stage="searching";
+          if(parsed.stage==="youtube_video"){stage="video";isVideoResponse=true;}
+          else if(parsed.stage==="youtube_verified"){stage="video_verified";isVideoResponse=true;}
+          else if(s.indexOf("search")!==-1) stage="searching";
           else if(s.indexOf("analy")!==-1 || s.indexOf("verif")!==-1) stage="analyzing";
           else if(s.indexOf("writ")!==-1 || s.indexOf("answer")!==-1) stage="writing";
           else if(s.indexOf("think")!==-1) stage="thinking";
@@ -3019,7 +3030,8 @@ async function processStream(response,botElement,userPrompt,botRef,originId,orig
   
   if(fullText.trim()){
     let displayText = scrubClient(fullText);
-    const imagePrompt=extractImagePrompt(displayText);
+    // Video content is untrusted text, never an automatic image-generation command.
+    const imagePrompt=isVideoResponse?null:extractImagePrompt(displayText);
     
     if(imagePrompt){
       const latestChat=chatHistories[originId]===originChat?originChat:null;

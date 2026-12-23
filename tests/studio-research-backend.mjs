@@ -1,3 +1,4 @@
+import {findYouTubeVideos,analyzeYouTubeVideo,YouTubeVideoError} from '../lib/youtube-video.js';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHmac,timingSafeEqual} from 'node:crypto';
@@ -31,7 +32,7 @@ function mocked(options={}){
   throw Error('Unexpected external call: '+url);
  };
  const sec=Function('fetch','process','createHmac','timingSafeEqual',security+'\nreturn {verifyPdfReference,consumeRateLimit,safeError,validGuestId};')(fetch,{env},createHmac,timingSafeEqual);
- return Function('fetch','process','get','verifyPdfReference','consumeRateLimit','safeError','validGuestId','parseJavaScript',chat+'\nreturn handler;')(fetch,{env},()=>{throw Error('No Blob');},sec.verifyPdfReference,sec.consumeRateLimit,sec.safeError,sec.validGuestId,parseJavaScript);
+ return Function('fetch','process','get','verifyPdfReference','consumeRateLimit','safeError','validGuestId','parseJavaScript','findYouTubeVideos','analyzeYouTubeVideo','YouTubeVideoError',chat+'\nreturn handler;')(fetch,{env},()=>{throw Error('No Blob');},sec.verifyPdfReference,sec.consumeRateLimit,sec.safeError,sec.validGuestId,parseJavaScript,findYouTubeVideos,analyzeYouTubeVideo,YouTubeVideoError);
 }
 let api=mocked({failPrimary:true});
 let response=await api.fetch(req(body)),ev=await events(response);

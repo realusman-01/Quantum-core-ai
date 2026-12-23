@@ -1,3 +1,4 @@
+import {findYouTubeVideos,analyzeYouTubeVideo,YouTubeVideoError} from '../lib/youtube-video.js';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHmac,timingSafeEqual} from 'node:crypto';
@@ -15,7 +16,7 @@ const body={studioAgent:true,studioTask:'make it',mode:'fast',guestId:'guest_TES
 const req=(payload=body,auth=false,ip='192.0.2.1')=>new Request('https://mock.invalid/api/chat',{method:'POST',headers:{...(auth?{authorization:'Bearer mock'}:{}),'x-vercel-forwarded-for':ip},body:JSON.stringify(payload)});
 function mockChat(mock,verify=()=>false) {
  const sec=Function('fetch','process','createHmac','timingSafeEqual',secSrc+'\nreturn {consumeRateLimit,safeError,validGuestId};')(mock,{env},createHmac,timingSafeEqual);
- return Function('fetch','process','get','verifyPdfReference','consumeRateLimit','safeError','validGuestId','parseJavaScript',chatSrc+'\nreturn {handler,studioPayload,safeSearchQuery,verifyStudioSyntax,studioDiagnostic};')(mock,{env},()=>{throw Error('Blob may not be called');},verify,sec.consumeRateLimit,sec.safeError,sec.validGuestId,parseJavaScript);
+ return Function('fetch','process','get','verifyPdfReference','consumeRateLimit','safeError','validGuestId','parseJavaScript','findYouTubeVideos','analyzeYouTubeVideo','YouTubeVideoError',chatSrc+'\nreturn {handler,studioPayload,safeSearchQuery,verifyStudioSyntax,studioDiagnostic};')(mock,{env},()=>{throw Error('Blob may not be called');},verify,sec.consumeRateLimit,sec.safeError,sec.validGuestId,parseJavaScript,findYouTubeVideos,analyzeYouTubeVideo,YouTubeVideoError);
 }
 let calls=[];
 let api=mockChat(async (url,opt)=>{

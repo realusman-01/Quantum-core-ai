@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {canonicalYouTubeVideo as canonical,findYouTubeVideos as find} from '../lib/youtube-video.js';
+const id='ytjgy30Cono',v='https://www.youtube.com/watch?v='+id;
+for(const x of [v,'https://youtu.be/'+id+'?si=private_tracker','https://m.youtube.com/watch?v='+id+'&t=40','https://youtube.com/shorts/'+id+'?feature=share','https://www.youtube.com/embed/'+id,'http://youtube.com/live/'+id,'https://youtube.com/watch?v='+id+'&redirect=https://evil.invalid'])assert.equal(canonical(x),v,x);
+for(const x of ['https://youtube.com.evil.invalid/watch?v='+id,'https://youtube.com@evil.invalid/watch?v='+id,'https://evil.invalid@youtube.com/watch?v='+id,'https://youtube.com:8443/watch?v='+id,'https://127.0.0.1/watch?v='+id,'file:///etc/passwd','javascript:alert(1)','https://youtube.com/redirect?q=https://evil.invalid','https://youtube.com/playlist?list='+id,'https://youtube.com/watch?v='+id+'&v=aaaaaaaaaaa','https://youtu.be/../'+id+'/nested','https://youtube.com/watch?v=abc','https://www.youtube.com/watch?v='+id+'%2F','https://youtube.com/watch?v=bogus<script>'])assert.equal(canonical(x),null,x);
+assert.deepEqual(find('Analyze karein ('+v+').'),[v]);
+assert.deepEqual(find('URL '+v+' and https://youtu.be/'+id),[v]);
+assert.equal(find(v+' https://youtu.be/aaaaaaaaaaa').length,2);
+assert.deepEqual(find('Code example `'+v+'` is not input'),[]);
+assert.deepEqual(find('```js\nconst url="'+v+'"\n```'),[]);
+assert.deepEqual(find('https://youtube.com.evil.invalid/watch?v='+id),[]);
+console.log('YouTube URL safety PASS: canonical hosts, spoofing, credentials, port, nested path, cross-domain redirect, duplicate IDs, multi-video and code examples.');

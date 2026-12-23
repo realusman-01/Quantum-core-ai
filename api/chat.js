@@ -6,6 +6,7 @@ export const config = {
 import { get } from '@vercel/blob';
 import { parse as parseJavaScript } from 'acorn';
 import { verifyPdfReference, consumeRateLimit, safeError, validGuestId } from '../lib/endpoint-security.js';
+import { findYouTubeVideos, analyzeYouTubeVideo, YouTubeVideoError } from '../lib/youtube-video.js';
 
 const RADOX_API = 'https://radoxai.com/v1/chat/completions';
 
@@ -1091,6 +1092,19 @@ export default {
 
 
 
+  // Video references are constructed on the server; never accept a client-provided file URI.
+  if (contents.some(m=>m.parts.some(p=>Object.keys(p).some(k=>['filedata','file_data','videometadata','video_metadata'].includes(k.toLowerCase()))))) {
+    return json({ error: 'External media references must be supplied as an ordinary public YouTube link.' }, 400);
+  }
+  const videoLinks = !isStudioAgentRequest && !isStudioResearchRequest ? findYouTubeVideos(userText) : [];
+  if(videoLinks.length>1)return json({error:'YouTube video analysis: Send only one public video link at a time.'},400);
+  const videoUrl=videoLinks[0]||'';
+  if(videoUrl){
+    const lastUser=[...contents].reverse().find(m=>m.role==='user');
+    if(hasPdfAttachment||lastUser?.parts?.some(p=>p.inlineData||p.inline_data))return json({error:'YouTube video analysis: Send the video link separately from your file or image.'},400);
+    if(!authUser)return json({error:'Sign in required: continue with Google to analyze a YouTube video.'},401);
+  }
+
   if (hasPdfAttachment) {
     const pathname = typeof pdfAttachmentRef.pathname === 'string' ? pdfAttachmentRef.pathname : '';
     const identity = {kind:authUser?'user':'guest',id:authUser?.id || body.guestId};
@@ -1196,6 +1210,16 @@ export default {
     }
   }
 
+  if(videoUrl){
+    // Signed-in video requests have a separate conservative allowance and a project-wide ceiling.
+    try{
+      await consumeRateLimit(req,{kind:'user',id:userId},'youtube_video',2);
+      await consumeRateLimit(req,{kind:'user',id:'quantum-core-video-global-v1'},'youtube_global',8);
+    }catch(error){
+      const failure=safeError(error);return json({error:failure.status===429?'YouTube video analysis: Daily video request limit reached. Try again tomorrow.':'YouTube video analysis: Could not verify video request allowance. Please retry.'},failure.status);
+    }
+  }
+
   // Fetch the original PDF from private Blob storage on the server.
   // The browser sends only the opaque pathname, never the file bytes.
   if (hasPdfAttachment) {
@@ -1270,6 +1294,20 @@ export default {
 
       try {
         if(isStudioResearchRequest){await runStudioResearch(researchQuery,send,studioStatus);controller.close();return;}
+        if(videoUrl){
+          try{
+            const result=await analyzeYouTubeVideo({url:videoUrl,question:userText,signal:req.signal,notify:status=>send({type:'status',stage:status==='Video input verified'?'youtube_verified':'youtube_video',status})});
+            const answer=result.answer+'\n\n_Video analysis uses sampled content. For a new inspection, include the video link with your question._';
+            send({type:'sources',sources:[{title:'YouTube video',url:result.video,source:'YouTube'}]});
+            send({type:'chunk',text:answer});await saveConversationEvent(userId,conversationId,'assistant',answer);
+            console.info('[YouTube analysis] video input confirmed',{model:result.model});
+            send({type:'done'});
+          }catch(error){
+            const message=error instanceof YouTubeVideoError?error.message:'YouTube video analysis: The video request was interrupted. Please retry.';
+            send({type:'error',error:message,message});
+          }
+          controller.close();return;
+        }
         if (isStudioAgentRequest) studioStatus('accepted','Project request accepted','Request and account limits verified. Preparing the Gemini implementation request.');
         else send({ type: 'status', status: 'Thinking...', stage: 'thinking' });
 
@@ -1304,6 +1342,7 @@ export default {
           '- Cite sources as [1], [2].\n' +
           '=== GENERAL RULES ===\n' +
           '- Be accurate and helpful.\n' +
+          '- Do not claim to have directly watched or heard a linked video unless the conversation contains a verified video analysis. Without actual video input, explain that you can only discuss available text or prior analysis.\n' +
           '- For coding, debugging, research, and multi-step tasks, provide complete detailed answers. Do not stop at a short summary when implementation or explanation is requested.\n' +
           '- For code, include required files, preserve existing functionality, avoid placeholders, and explain setup and testing.\n' +
           '- Follow the user\'s requested language.\n' +
