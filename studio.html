@@ -286,9 +286,14 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 .research-sources{display:grid;gap:6px;margin:8px 0 0;padding-left:19px}.research-sources a{display:block;min-height:44px;padding:8px;color:#b7c9ff;background:#222c41;border-radius:8px;overflow-wrap:anywhere;text-decoration:underline}
 .research-sources small{display:block;color:#abb6cd;font-size:10px}.research-result .research-note{font-size:10px;color:#aab5ca;margin:8px 0 0}.research-use{margin-top:10px;width:100%;min-height:44px}
 @media(max-width:400px){.agent-mode-switch{margin:7px 9px 0}.agent-mode-switch button{font-size:11px}}
+/* GitHub is local-first; the dedicated panel never crowds the mobile header. */
+.github-project-badge{margin:0 12px 9px;padding:7px 9px;border:1px solid #465473;border-radius:9px;color:#cbd6ef;background:#161e2e;font-size:11px;overflow-wrap:anywhere}
+.github-project-badge[hidden]{display:none!important}.github-entry{color:#dbd5ff!important}
+#githubDialog{width:min(500px,calc(100vw - 24px));max-height:min(82vh,700px);overflow:auto;padding:0;border:1px solid #465473;border-radius:16px;background:#171e2e;color:#e8edff;box-shadow:0 20px 80px #0009}
+#githubDialog::backdrop{background:#080b13b8;backdrop-filter:blur(3px)}.github-dialog-inner{padding:18px;display:grid;gap:12px}.github-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.github-dialog-head h2{font-size:17px;margin:0}.github-dialog-inner p{font-size:12px;color:#aab7d1;margin:0;line-height:1.6}.github-dialog-inner label{display:grid;gap:5px;font-size:12px;color:#dce4fa}.github-dialog-inner input:not([type=checkbox]),.github-dialog-inner select{width:100%;min-height:44px;border:1px solid #475673;border-radius:9px;background:#0f1625;color:#edf1ff;padding:10px;font:inherit}.github-dialog-inner .btn{min-height:44px;white-space:normal}.github-buttons{display:grid;gap:8px;grid-template-columns:1fr 1fr}.github-dialog-inner a{color:#c1b3ff;overflow-wrap:anywhere}.github-notice{background:#101727;border:1px solid #394760;border-radius:9px;padding:10px;overflow-wrap:anywhere;font-size:12px;color:#c9d2e9;white-space:pre-wrap}.github-review{max-height:220px;overflow:auto;display:grid;gap:6px;font-size:12px}.github-review details{background:#111929;border-radius:7px;padding:8px;overflow-wrap:anywhere}.github-review summary{cursor:pointer}.github-review pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:120px;overflow:auto;font-size:11px;color:#abb9d8;margin:8px 0 0}.github-auto-label{display:flex!important;align-items:flex-start;gap:9px!important;line-height:1.5}.github-auto-label input{margin-top:4px}.agent-file-diff{border:1px solid #3a455e;border-radius:8px;padding:8px;margin:5px 0;background:#111827}.agent-file-diff summary{cursor:pointer;color:#cdd6ee;font-size:11px;overflow-wrap:anywhere}.agent-file-diff strong{display:block;font-size:11px;color:#c1b3ff;margin:8px 0 4px}.agent-file-diff pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;font-size:10px;margin:0}.github-dialog-inner [hidden]{display:none!important}
 </style></head><body><div class="app">
 <header class="top"><div class="brand"><span class="mark"><i class="fa-solid fa-code"></i></span><span class="brand-copy"><span class="brand-title">QUANTUM STUDIO</span><small>BUILD · CODE · CREATE</small></span></div><label class="project-switcher" for="projectSelect"><span class="project-label">PROJECT</span><span class="project-control"><select id="projectSelect" class="project-select" aria-label="Switch project"></select></span></label><div class="actions"><button class="btn" id="back" aria-label="Back to Quantum Core AI" title="Back to Quantum Core AI">← <span class="hide-mobile">Quantum Core</span></button><button class="btn" id="import" aria-label="Import project" title="Import project"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3h6l3 3v15H9v-5M18 3v4h3M3 12h11m-4-4 4 4-4 4"/></svg><span class="hide-mobile"> Import</span></button><button class="btn" id="undoChanges" aria-label="Undo agent changes" title="Undo agent changes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10h10a7 7 0 1 1 0 14" transform="translate(0 -3)"/><path d="m3 7 5-5M3 7l5 5"/></svg><span class="hide-mobile"> Undo</span></button><button class="btn" id="export" aria-label="Export project" title="Export project"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v4M12 3v4h3M6 3v18h9v-4m-4-4h11m-4-4 4 4-4 4"/></svg><span class="hide-mobile"> Export</span></button><button class="btn primary" id="newProject" aria-label="Create project" title="Create project">+ <span class="hide-mobile">New project</span></button></div></header>
-<main class="main"><aside class="side" id="side"><div class="head">PROJECT EXPLORER <span><button class="btn" id="newFile" aria-label="Create file">+ File</button> <button class="btn mobile-only" id="closeFiles" aria-label="Close files">×</button></span></div><div class="project-name" id="projectName">My Project</div><div class="tree" id="tree"></div><div class="side-foot"><button class="btn" id="rename" title="Rename project">Rename project</button><button class="btn" id="renameFile">Rename file</button><button class="btn" id="deleteFile">Delete file</button><button class="btn" id="delete">Delete project</button></div></aside>
+<main class="main"><aside class="side" id="side"><div class="head">PROJECT EXPLORER <span><button class="btn" id="newFile" aria-label="Create file">+ File</button> <button class="btn mobile-only" id="closeFiles" aria-label="Close files">×</button></span></div><div class="project-name" id="projectName">My Project</div><div id="githubBadge" class="github-project-badge" hidden></div><div class="tree" id="tree"></div><div class="side-foot"><button class="btn github-entry" id="githubOpen" aria-label="GitHub repository"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub</button><button class="btn" id="rename" title="Rename project">Rename project</button><button class="btn" id="renameFile">Rename file</button><button class="btn" id="deleteFile">Delete file</button><button class="btn" id="delete">Delete project</button></div></aside>
 <section class="center"><div class="mobile-tabs"><button class="active" data-tab="files">Files</button><button data-tab="code">Code</button><button data-tab="preview">Preview</button><button data-tab="ai">AI</button></div><div class="toolbar"><div class="tabs" id="activeFile">index.html</div><button class="btn" id="codeTab">Code</button><button class="btn" id="previewTab">Preview</button><button class="btn" id="consoleToggle">Console</button><button class="btn primary" id="run">▶ Run</button></div><div class="work"><div class="editor" id="editor"><div id="monacoEditor" style="width:100%;height:100%"></div><textarea id="code" aria-label="Source code editor" spellcheck="false" style="display:none"></textarea></div><div class="preview" id="preview"><iframe id="frame" title="Project preview" sandbox="allow-scripts allow-forms"></iframe></div><div class="console" id="console"><div class="console-log" id="consoleLog">Quantum Studio Project Console\nType help to see available project commands. This is a restricted project console, not a system shell.</div><div class="console-entry"><span>qc $</span><input id="consoleInput" aria-label="Project console command" autocomplete="off" spellcheck="false" placeholder="help, ls, cat index.html, preview, status, clear"></div></div></div></section>
 <aside class="right" id="right"><div class="head">✦ AI DEVELOPER <span><button class="btn" id="clearAI">Clear</button> <button class="btn mobile-only" id="closeAI" aria-label="Close AI">×</button></span></div><div class="agent-mode-switch" role="group" aria-label="Agent mode"><button type="button" id="modeBuild" aria-pressed="true"><i class="fa-solid fa-code" aria-hidden="true"></i> Build</button><button type="button" id="modeResearch" aria-pressed="false"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Research</button></div><div class="intro"><div class="agent-connected"><span class="live-dot"></span> <span id="modeConnection">PROJECT CONNECTED</span></div><strong id="modeTitle">Autonomous Coding Agent</strong><p id="modeDescription">Tell the agent what to build, fix or improve. It scans your project and applies file changes automatically.</p><div class="agent-capabilities" id="buildCapabilities"><span><i class="fa-solid fa-folder-tree"></i> Multi-file</span><span><i class="fa-solid fa-wand-magic-sparkles"></i> Auto-implement</span><span><i class="fa-solid fa-clock-rotate-left"></i> Undo</span></div></div><div class="log" id="log"><div class="bubble">Welcome to Quantum Studio. Select a file and tell me what you want to build.</div></div><div class="agent"><textarea id="prompt" aria-label="Coding agent request" placeholder="Ask Quantum AI to build or debug something..."></textarea><div class="agent-foot"><span id="modePrivacy"><i class="fa-solid fa-shield-halved"></i> Changes are reversible</span><button class="btn primary" id="ask"><i class="fa-solid fa-wand-magic-sparkles"></i> Implement</button></div></div></aside></main>
 <footer class="bottom"><span id="save">● Saved locally</span><span id="lang">HTML · UTF-8</span></footer></div><input type="file" id="fileImport" accept=".zip,.json,.qstudio.json,application/zip" hidden><div id="toast" role="status" aria-live="polite"></div>
@@ -300,6 +305,18 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
   <div class="dialog-actions"><button type="button" class="btn" id="dialogCancel">Cancel</button><button type="submit" class="btn primary" id="dialogSubmit">Save</button></div>
  </form>
 </dialog>
+<dialog id="githubDialog" aria-labelledby="githubTitle"><div class="github-dialog-inner">
+<div class="github-dialog-head"><h2 id="githubTitle">GitHub connection</h2><button type="button" class="btn" id="githubClose" aria-label="Close GitHub dialog">×</button></div>
+<p>Projects always save locally. GitHub imports create a separate local project. Only explicitly enabled work branches receive commits; your main branch stays untouched. Repository automation may run when a work branch is pushed. Build requests send relevant non-protected project code to Gemini for analysis.</p>
+<div class="github-notice" id="githubStatus" role="status" aria-live="polite">Checking connection…</div>
+<div class="github-buttons"><button class="btn" id="githubConnect" hidden>Connect GitHub</button><a href="#" id="githubInstall" class="btn" target="_blank" rel="noopener noreferrer" hidden>Select repository access</a><button class="btn" id="githubList" hidden>List my repositories</button><button class="btn" id="githubDisconnect" hidden>Disconnect GitHub</button></div>
+<label id="githubRepoListLabel" hidden>Connected repositories<select id="githubRepoList"><option value="">Select a repository</option></select></label>
+<label>Repository URL or owner/repository<input id="githubRepo" placeholder="https://github.com/owner/repository" maxlength="180" spellcheck="false"></label>
+<label>Branch (optional)<input id="githubBranch" placeholder="Default branch" maxlength="120" spellcheck="false"></label>
+<button class="btn primary" id="githubImport">Import repository</button>
+<p>Limits: 300 editable files, 10 MB text project, 2.7 MB compressed transfer and 10 imports/day. Protected, binary and oversized files are not edited or deleted on GitHub.</p>
+<div id="githubLinked" hidden><div class="github-notice" id="githubLinkedInfo"></div><label class="github-auto-label"><input type="checkbox" id="githubAuto"> Automatically commit validated agent changes to a dedicated work branch. Local changes remain saved even if GitHub fails.</label><div class="github-buttons"><button class="btn" id="githubReview">Review local changes</button><button class="btn primary" id="githubCommit" hidden>Commit reviewed changes</button><button class="btn" id="githubResume" hidden>Resume pending sync</button></div><div class="github-review" id="githubReviewList"></div><a id="githubCompare" hidden target="_blank" rel="noopener noreferrer">View GitHub diff</a></div>
+</div></dialog>
 <script>
 (function(){
 "use strict";
@@ -309,7 +326,7 @@ let projects=[],project=null,file=null,history=[],undoStack=[],timer=null,monaco
 const agentStates=new Map(),own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 function sameFiles(a,b){const keys=Object.keys(a);return keys.length===Object.keys(b).length&&keys.every(k=>own(b,k)&&a[k]===b[k]);}
 function persistProjects(next=projects){localStorage.setItem(STORE,JSON.stringify(next));try{localStorage.setItem(ACTIVE,project.id)}catch(e){}}
-function switchAgentState(){if(activeJob){activeJob.activity?.dispose();activeJob.controller.abort();activeJob=null;}const state=agentStates.get(project.id)||{history:[],undo:[]};agentStates.set(project.id,state);history=state.history;undoStack=state.undo; agentDrafts={build:"",research:""};$("prompt").value="";setAgentBusy(false);$("right").classList.remove("has-activity");$("log").textContent="";const welcome=bubble("ai",agentMode==="research"?"Research is read-only. Ask a public question.":"Ready to work on "+project.name+".");welcome.dataset.welcome="true";}
+function switchAgentState(){if(activeJob){activeJob.activity?.dispose();activeJob.controller.abort();activeJob=null;}const state=agentStates.get(project.id)||{history:[],undo:[]};agentStates.set(project.id,state);history=state.history;undoStack=state.undo; agentDrafts={build:project.pendingBuild?.task||"",research:""};$("prompt").value=agentMode==="build"?agentDrafts.build:"";setAgentBusy(false);$("right").classList.remove("has-activity");$("log").textContent="";const welcome=bubble("ai",agentMode==="research"?"Research is read-only. Ask a public question.":project.pendingBuild?.task?"Previous incomplete build draft restored. Review and retry; existing files remain saved.":"Ready to work on "+project.name+".");welcome.dataset.welcome="true";}
 function setAgentBusy(busy){$("ask").disabled=busy;$("modeBuild").disabled=busy;$("modeResearch").disabled=busy;}
 function setAgentMode(mode){
   if(activeJob||mode===agentMode||!["build","research"].includes(mode))return;
@@ -326,7 +343,8 @@ function setAgentMode(mode){
   $("ask").textContent=research?"Research":"Implement";
   const welcome=$("log").querySelector("[data-welcome]");if(welcome&&$("log").childElementCount===1)welcome.textContent=research?"Research is read-only. Ask a public question.":"Ready to work on "+project.name+".";
 }
-function commitFiles(next){const now=Date.now();persistProjects(projects.map(p=>p===project?{...p,files:next,updated:now}:p));project.files=next;project.updated=now;}
+function commitFiles(next,clearBuild=false){const now=Date.now();persistProjects(projects.map(p=>p===project?{...p,files:next,updated:now,...(clearBuild?{pendingBuild:null}:{})}:p));project.files=next;project.updated=now;if(clearBuild)project.pendingBuild=null;}
+function rememberBuild(target,pending){persistProjects(projects.map(p=>p===target?{...p,pendingBuild:pending}:p));target.pendingBuild=pending;}
 
 const starter={"index.html":"<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>My Website</title>\n<style>body{font-family:system-ui;padding:40px;background:#f5f3ff;color:#211b35}h1{color:#6d45bd}</style>\n</head>\n<body>\n<h1>Hello, Quantum Studio!</h1>\n<p>Edit this page and press Run.</p>\n<button onclick=\"document.querySelector('p').textContent='It works!'\">Test button</button>\n</body>\n</html>","style.css":"body { font-family: system-ui; }\n","script.js":"console.log('Hello from Quantum Studio');\n"};
 function studioGuestId(){
@@ -348,7 +366,7 @@ function save(){clearTimeout(timer);timer=null;if(!project)return;if(file&&own(p
 function schedule(){ $("save").textContent="Saving…";clearTimeout(timer);timer=setTimeout(save,350)}
 function languageId(f){let e=(String(f||"").split(".").pop()||"").toLowerCase();return ({html:"html",htm:"html",css:"css",js:"javascript",mjs:"javascript",ts:"typescript",tsx:"typescript",jsx:"javascript",json:"json",py:"python",md:"markdown",xml:"xml",yaml:"yaml",yml:"yaml",sql:"sql",sh:"shell"})[e]||"plaintext"}
 function lang(f){let e=(f.split(".").pop()||"").toLowerCase();return ({html:"HTML",htm:"HTML",css:"CSS",js:"JavaScript",ts:"TypeScript",py:"Python",json:"JSON",md:"Markdown"})[e]||"Plain text"}
-function render(){ $("projectName").textContent=project.name;const picker=$("projectSelect");if(picker){picker.innerHTML="";projects.forEach(p=>{const option=document.createElement("option");option.value=p.id;option.textContent=p.name;picker.append(option)});picker.value=project.id;}$("tree").innerHTML="";Object.keys(project.files).sort().forEach(f=>{let b=document.createElement("button");b.className="file"+(f===file?" active":"");let i=document.createElement("i");i.className="fa-regular fa-file-code";let t=document.createElement("span");t.textContent=f;b.append(i,t);b.onclick=()=>{save();openFile(f)};$("tree").append(b)});$("activeFile").textContent=file||"No file";$("lang").textContent=(file?lang(file):"No file")+" · UTF-8"}
+function render(){ $("projectName").textContent=project.name;renderGitHubBadge();const picker=$("projectSelect");if(picker){picker.innerHTML="";projects.forEach(p=>{const option=document.createElement("option");option.value=p.id;option.textContent=p.name;picker.append(option)});picker.value=project.id;}$("tree").innerHTML="";Object.keys(project.files).sort().forEach(f=>{let b=document.createElement("button");b.className="file"+(f===file?" active":"");let i=document.createElement("i");i.className="fa-regular fa-file-code";let t=document.createElement("span");t.textContent=f;b.append(i,t);b.onclick=()=>{save();openFile(f)};$("tree").append(b)});$("activeFile").textContent=file||"No file";$("lang").textContent=(file?lang(file):"No file")+" · UTF-8"}
 function openFile(f){file=f;editorSet(project.files[f]||"");if(monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(f));render();activateSection("code")}
 function showCode(){$("editor").style.display="block";$("preview").style.display="none"}
 function showPreview(){$("editor").style.display="none";$("preview").style.display="block"}
@@ -396,7 +414,7 @@ function renameProject(){
     if(project!==target)throw Error("Project changed. Cancel and try again.");save();persistProjects(projects.map(p=>p===target?{...p,name:n}:p));target.name=n;render();toast("Project renamed");
   }});
 }
-function deleteCurrentProject(){
+function deleteCurrentProject(){if(githubBusy){toast("Wait for the GitHub operation before deleting a project.");return;}
   if(projects.length<2)return toast("Keep at least one project");const target=project;
   openWorkspaceDialog({title:"Delete project?",description:'Delete "'+target.name+'" and all '+Object.keys(target.files).length+' files from this browser? This cannot be undone. Export a backup first if needed.',submit:"Delete project",danger:true,action:()=>{
     if(project!==target||projects.length<2)throw Error("Project changed. Cancel and try again.");save();const remaining=projects.filter(p=>p!==target);persistProjects(remaining);
@@ -629,8 +647,8 @@ function createAgentActivity(job){
   function finish(state,title,detail=""){
     add(state,title,detail);card.dataset.state=state;dispose();stop.hidden=true;summary.textContent="Activity log";if(state==="success")details.open=false;scroll();
   }
-  stop.onclick=()=>{if(activeJob!==job||job.controller.signal.aborted)return;job.cancelRequested=true;stop.disabled=true;add("stopping","Stopping request",job.mode==="research"?"Stopping the wait locally. No workspace files are part of this research request.":"Stopping the wait locally; pending file changes will not be applied.");job.controller.abort();};
-  return {add,finish,dispose,card};
+  stop.onclick=()=>{if(activeJob!==job||job.controller.signal.aborted||job.applied)return;job.cancelRequested=true;stop.disabled=true;add("stopping","Stopping request",job.mode==="research"?"Stopping the wait locally. No workspace files are part of this research request.":"Stopping the wait locally; pending file changes will not be applied.");job.controller.abort();};
+  const lockStop=()=>{stop.disabled=true;stop.hidden=true;};return {add,finish,dispose,card,lockStop};
 }
 
 function renderAgentResult(summary,changed,snapshot,verification){
@@ -639,7 +657,8 @@ function renderAgentResult(summary,changed,snapshot,verification){
   const message=document.createElement("p");message.textContent=summary||"Project files updated.";
   const list=document.createElement("div");list.className="agent-changes";
   changed.forEach(item=>{const row=document.createElement("div");row.className="agent-change";const icon=document.createElement("i");icon.className=item.type==="delete"?"fa-regular fa-trash-can":"fa-regular fa-file-code";const label=document.createElement("span");label.textContent=(item.type==="delete"?"Deleted · ":item.type==="create"?"Created · ":"Updated · ")+item.path;row.append(icon,label);list.append(row)});
-  const undo=document.createElement("button");undo.className="btn";undo.textContent="Undo all changes";undo.onclick=()=>undoChanges(snapshot);const checks=document.createElement("p");checks.textContent="Static checks: "+(verification.join("; ")||"No changed source to check")+". Runtime and module checks are not guaranteed; run preview.";card.append(title,message,list,checks,undo);$("log").append(card);$("log").scrollTop=$("log").scrollHeight;
+  const diffs=document.createElement("div");if(snapshot){for(const item of changed.slice(0,15)){const detail=document.createElement("details");detail.className="agent-file-diff";const heading=document.createElement("summary");heading.textContent="Review actual change · "+item.path;detail.append(heading);for(const [title,source] of [["Before",snapshot.files],["After",snapshot.after]]){const label=document.createElement("strong"),pre=document.createElement("pre");const value=own(source,item.path)?String(source[item.path]):"(File absent)";label.textContent=title;pre.textContent=value.slice(0,1800)+(value.length>1800?"\n… Preview truncated; open the actual file to inspect fully.":"");detail.append(label,pre);}diffs.append(detail);}if(changed.length>15){const note=document.createElement("p");note.textContent="Additional changed files are listed above.";diffs.append(note);}}
+  const undo=document.createElement("button");undo.className="btn";undo.textContent="Undo all changes";undo.onclick=()=>undoChanges(snapshot);const checks=document.createElement("p");checks.textContent="Static checks: "+(verification.join("; ")||"No changed source to check")+". Runtime and module checks are not guaranteed; run preview.";card.append(title,message,list,diffs,checks,undo);$("log").append(card);$("log").scrollTop=$("log").scrollHeight;
 }
 function undoChanges(expected){
   save();const snapshot=undoStack[undoStack.length-1];if(!snapshot)return toast("There are no changes to undo.");
@@ -805,7 +824,7 @@ async function askResearch(q){
 }
 async function ask(){
   const q=$("prompt").value.trim();if(!q||activeJob)return;if(agentMode==="research")return askResearch(q);if(q.length>6000)return toast("Keep the task under 6000 characters.");
-  save();const job={projectId:project.id,sourceFile:file,base:{...project.files},controller:new AbortController(),applied:false};activeJob=job;
+  save();try{rememberBuild(project,{task:q,created:Date.now()});}catch(e){return toast("Could not save build checkpoint. Export a backup before requesting changes.");}const job={projectId:project.id,sourceFile:file,base:{...project.files},controller:new AbortController(),applied:false};activeJob=job;
   $("prompt").value="";agentDrafts[agentMode]="";bubble("user",q);job.activity=createAgentActivity(job);setAgentBusy(true);
   const activity=job.activity;activity.add("context_preparing","Preparing project context","Collecting the file manifest and relevant complete source files.");
   const timeout=setTimeout(()=>job.controller.abort(),180000);
@@ -827,16 +846,193 @@ async function ask(){
     activity.add("workspace_staged","Workspace changes staged",changed.length+" file change(s) passed local workspace checks. Nothing has been applied yet.",changed.map(x=>(x.type==="delete"?"Delete · ":x.type==="create"?"Create · ":"Update · ")+x.path));
     if(changed.some(x=>x.type==="delete")&&!confirm("Apply changes including deleting: "+changed.filter(x=>x.type==="delete").map(x=>x.path).join(", ")+"?"))throw Error("Changes cancelled.");
     let snapshot=null;
-    if(changed.length){activity.add("applying","Applying validated file changes","Saving all staged edits together as one workspace update.");snapshot={projectId:project.id,files:{...job.base},after:{...next},file:job.sourceFile};commitFiles(next);job.applied=true;job.appliedCount=changed.length;undoStack.push(snapshot);if(undoStack.length>20)undoStack.shift();if(!file||!own(project.files,file))file=Object.keys(project.files)[0];render();editorSet(project.files[file]);if(monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(file));save();}
-    activity.finish("success",changed.length?"Applied "+changed.length+" file change(s).":"No file changes applied.",changed.length?"Workspace saved. Run Preview to verify runtime behavior.":"The agent returned no actual file edits.");
+    if(changed.length){activity.add("applying","Applying validated file changes","Saving all staged edits together as one workspace update.");snapshot={projectId:project.id,files:{...job.base},after:{...next},file:job.sourceFile};commitFiles(next,true);job.applied=true;job.appliedCount=changed.length;activity.lockStop();undoStack.push(snapshot);if(undoStack.length>20)undoStack.shift();if(!file||!own(project.files,file))file=Object.keys(project.files)[0];render();editorSet(project.files[file]);if(monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(file));save();}
+    if(!changed.length)rememberBuild(project,null);
+    if(changed.length&&project.github?.autoCommit&&project.github?.snapshot?.writable){
+      const target=project;
+      try{
+        const before=await gitChanges(job.base,target.github.snapshot);
+        if(target.github.pending||before.length){job.githubPending=true;activity.add("github_review_required","GitHub review needed","Local changes are saved. Existing uncommitted changes or a pending commit need review before auto-sync.");}
+        else{
+          activity.add("github_committing","Committing validated changes","Local files are saved. Requesting an atomic commit on a work branch.");
+          const receipt=await commitGitHub(target,await gitChanges(next,target.github.snapshot),"Quantum Studio: "+q.slice(0,85));
+          if(activeJob===job){job.githubReceipt=receipt;activity.add("github_verified","GitHub commit verified",receipt.snapshot.branch+" · "+receipt.snapshot.head.slice(0,7));}
+        }
+      }catch(error){if(activeJob===job){job.githubPending=true;activity.add("github_sync_pending","GitHub sync not completed","Local edits are saved. Open GitHub to review or recover the pending sync. "+String(error.message||""));}}
+    }
+    if(activeJob!==job||project.id!==job.projectId)return;
+    activity.finish("success",job.githubReceipt?"Applied and committed "+changed.length+" file change(s).":changed.length?"Applied "+changed.length+" file change(s).":"No file changes applied.",job.githubReceipt?"Local workspace saved. Verified GitHub commit "+job.githubReceipt.snapshot.head.slice(0,7)+".":job.githubPending?"Local workspace saved; GitHub review or retry needed.":changed.length?"Workspace saved. Run Preview to verify runtime behavior.":"The agent returned no actual file edits.");
     if(changed.length)renderAgentResult(result.summary,changed,snapshot,verification);else bubble("ai",result.summary||"No changes proposed.");
     history.push({role:"user",parts:[{text:q}]},{role:"model",parts:[{text:result.summary.slice(0,2500)}]});if(history.length>6)history.splice(0,history.length-6);
-  }catch(error){if(activeJob===job){const stopped=error?.name==="AbortError";const title=job.applied?"Applied "+job.appliedCount+" file change(s); completion issue.":stopped?(job.cancelRequested?"Agent request stopped. No files changed.":"Agent request timed out. No files changed."):"Agent error: "+(error?.message||"Unknown error");activity.finish(stopped?"stopped":"failed",title,job.applied?"Files were saved before the completion issue. Review them or use Undo.":stopped?"No pending patch was applied.":"Request ended before applying a complete validated patch.");}}
+  }catch(error){if(activeJob===job){const stopped=error?.name==="AbortError";if(job.cancelRequested&&!job.applied){try{rememberBuild(project,null)}catch{}}else if(!job.applied&&project.pendingBuild?.task){$("prompt").value=project.pendingBuild.task;}const title=job.applied?"Applied "+job.appliedCount+" file change(s); completion issue.":stopped?(job.cancelRequested?"Agent request stopped. No files changed.":"Agent request timed out. No files changed."):"Agent error: "+(error?.message||"Unknown error");activity.finish(stopped?"stopped":"failed",title,job.applied?"Files were saved before the completion issue. Review them or use Undo.":stopped?"No pending patch was applied.":"Request ended before applying a complete validated patch.");}}
   finally{clearTimeout(timeout);activity.dispose();if(activeJob===job){activeJob=null;setAgentBusy(false)}}
 }
 
+
+let githubBusy=false,githubStatusData=null,githubReviewData=null;
+const GIT_IMPORT_DRAFT="qc_github_import_draft_v1";
+function gitSafeLink(value){try{const u=new URL(value);return u.origin==="https://github.com"&&!u.username&&!u.password?u.href:"";}catch{return "";}}
+function localGitSnapshot(g){const s=g?.snapshot;return s&&typeof s.repo==="string"&&typeof s.branch==="string"&&typeof s.head==="string"&&/^[a-f0-9]{40}$/.test(s.head)&&Array.isArray(s.manifest)?s:null;}
+function renderGitHubBadge(){
+  const el=$("githubBadge");if(!el)return;const g=project?.github;if(!localGitSnapshot(g)){el.hidden=true;return;}
+  el.hidden=false;el.textContent="GitHub · "+g.snapshot.repo+" · "+g.snapshot.branch+(g.pending?" · Sync pending":" · Local-first")+(g.snapshot.writable?"":" · Read-only");
+}
+async function githubRequest(body,signal){
+  let auth={};try{const result=await window.quantumStudioSupabase?.auth.getSession();const token=result?.data?.session?.access_token;if(token)auth.Authorization="Bearer "+token;}catch{}
+  if(!auth.Authorization)throw Error("Sign in with Google in Quantum Core before using GitHub.");
+  const res=await fetch("/api/github",{method:"POST",headers:{"Content-Type":"application/json",...auth},body:JSON.stringify(body),signal,credentials:"same-origin"});
+  const data=await res.json().catch(()=>({}));if(!res.ok)throw Error(data.error||"GitHub request failed ("+res.status+"). Local projects are preserved.");return data;
+}
+function gitNotice(t){$("githubStatus").textContent=t;}
+function setGithubBusy(b){githubBusy=b;for(const id of ["githubImport","githubConnect","githubDisconnect","githubList","githubReview","githubCommit","githubResume","githubAuto"])$(id).disabled=b;}
+function persistGitMeta(target,next){
+  if(!projects.includes(target))throw Error("Project was removed. No local files were overwritten.");
+  const prior=target.github;
+  try{persistProjects(projects.map(p=>p===target?{...p,github:next}:p));target.github=next;}
+  catch(e){target.github=prior;throw Error("Local storage is full. Export your project before syncing. Files are preserved.");}
+  if(project===target)renderGitHubBadge();
+}
+function renderGithubLinked(){
+  const g=project?.github;$("githubLinked").hidden=!localGitSnapshot(g);
+  $("githubReviewList").replaceChildren();$("githubCommit").hidden=true;githubReviewData=null;
+  if(!localGitSnapshot(g))return;
+  const s=g.snapshot;$("githubLinkedInfo").textContent=s.repo+"\nBranch: "+s.branch+"\nLast confirmed commit: "+s.head.slice(0,10)+"\n"+g.omitted+" unsupported or protected remote entries not imported. "+(s.writable?"Writes use a dedicated work branch.":"Public read-only import; reconnect and reimport with permission to commit.");
+  $("githubAuto").checked=!!g.autoCommit;$("githubAuto").disabled=githubBusy||!s.writable;
+  $("githubReview").disabled=githubBusy||!s.writable||!!g.pending;
+  $("githubResume").hidden=!g.pending;
+  const compare=gitSafeLink(g.compareUrl);$("githubCompare").hidden=!compare;if(compare)$("githubCompare").href=compare;
+}
+async function refreshGithubStatus(){
+  try{
+    githubStatusData=await githubRequest({action:"status"});const d=githubStatusData;
+    gitNotice(d.connected?"Connected as "+d.login+". Select an authorized repository.":d.configured?"Connect GitHub and choose allowed repositories. Public import is also available.":"Public import available. Secure GitHub App connection is awaiting configuration.");
+    $("githubConnect").hidden=!d.configured||d.connected;const install=gitSafeLink(d.installUrl);$("githubInstall").hidden=!install;if(install)$("githubInstall").href=install;
+    $("githubList").hidden=!d.connected;$("githubDisconnect").hidden=!d.connected;
+  }catch(e){githubStatusData=null;gitNotice(e.message);}
+  renderGithubLinked();
+}
+async function openGithubDialog(){
+  if($("githubDialog").open)return;
+  if(activeJob||githubBusy){toast("Wait for the active task before opening GitHub.");return;}
+  save();const raw=new URLSearchParams(location.search).get("github");
+  if(raw){const next=new URL(location.href);next.searchParams.delete("github");window.history.replaceState(null,"",next.href);}
+  try{const draft=JSON.parse(localStorage.getItem(GIT_IMPORT_DRAFT)||"null");if(draft){$("githubRepo").value=draft.repo||"";$("githubBranch").value=draft.branch||"";}}catch{}
+  if(project?.github?.snapshot&&!$("githubRepo").value){$("githubRepo").value=project.github.snapshot.repo;$("githubBranch").value=project.github.snapshot.branch;}
+  $("githubDialog").showModal();await refreshGithubStatus();
+}
+async function gitBlobSha(bytes){
+  const prefix=new TextEncoder().encode("blob "+bytes.length+"\u0000"),input=new Uint8Array(prefix.length+bytes.length);input.set(prefix);input.set(bytes,prefix.length);
+  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-1",input)),b=>b.toString(16).padStart(2,"0")).join("");
+}
+// Check archive central directory before ever decompressing a selected entry.
+// Omitted binary files are never extracted. Selected text must match Git's immutable blob SHA.
+function githubArchiveDirectory(bytes,manifest){
+  const d=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),u16=i=>d.getUint16(i,true),u32=i=>d.getUint32(i,true);let end=-1;
+  if(bytes.length>2700000)throw Error("GitHub archive exceeds the safe transfer limit.");
+  for(let i=bytes.length-22;i>=Math.max(0,bytes.length-65557);i--)if(u32(i)===0x06054b50&&i+22+u16(i+20)===bytes.length){end=i;break;}
+  if(end<0||u16(end+4)||u16(end+6)||u16(end+8)!==u16(end+10))throw Error("Invalid GitHub ZIP directory.");
+  const count=u16(end+10),size=u32(end+12),start=u32(end+16);
+  if(!count||count>3000||start+size>end)throw Error("GitHub ZIP contains too many entries.");
+  let at=start,root=null;const entries=new Map(),seen=new Set(),wanted=new Map(manifest.map(x=>[x.path,x]));
+  for(let n=0;n<count;n++){
+    if(at+46>start+size||u32(at)!==0x02014b50)throw Error("Invalid GitHub ZIP entry.");
+    const flags=u16(at+8),method=u16(at+10),compressed=u32(at+20),uncompressed=u32(at+24),nameLen=u16(at+28),extra=u16(at+30),comment=u16(at+32),next=at+46+nameLen+extra+comment;
+    if(next>start+size||(flags&1)||![0,8].includes(method)||compressed>bytes.length)throw Error("Unsupported GitHub ZIP entry.");
+    const raw=new TextDecoder("utf-8",{fatal:true}).decode(bytes.subarray(at+46,at+46+nameLen)),dir=raw.endsWith("/"),pathParts=(dir?raw.slice(0,-1):raw).split("/");
+    if(!pathParts.length||pathParts.some(x=>!x||x==="."||x===".."||x.includes("\\")||/[\x00-\x1f]/.test(x)))throw Error("Unsafe GitHub ZIP path.");
+    if(seen.has(raw))throw Error("Duplicate GitHub ZIP path.");seen.add(raw);
+    if(root===null)root=pathParts[0];if(root!==pathParts[0]||!safeProjectPath(root))throw Error("Unexpected archive root.");
+    const relative=pathParts.slice(1).join("/");
+    if(!dir&&wanted.has(relative)){
+      const expected=wanted.get(relative);if(safeProjectPath(relative)!==relative||uncompressed!==expected.size||uncompressed>1000000)throw Error("Archive metadata did not match GitHub manifest.");
+      entries.set(relative,raw);
+    }
+    at=next;
+  }
+  if(at!==start+size||entries.size!==wanted.size)throw Error("GitHub ZIP files do not match the selected commit manifest.");
+  return entries;
+}
+async function filesFromGitHub(data){
+  const m=data?.snapshot?.manifest;if(!Array.isArray(m)||!m.length||m.length>300||typeof data.archiveBase64!=="string"||data.archiveBase64.length>3600000)throw Error("Invalid GitHub snapshot.");
+  const seen=new Set();let total=0;
+  for(const x of m){if(!x||safeProjectPath(x.path)!==x.path||seen.has(x.path)||!/^([a-f0-9]{40})$/.test(x.sha)||!Number.isSafeInteger(x.size)||x.size<0||x.size>1000000)throw Error("Invalid repository manifest.");seen.add(x.path);total+=x.size;}
+  if(total>10000000)throw Error("GitHub project exceeds the workspace data limit.");
+  const bytes=Uint8Array.from(atob(data.archiveBase64),c=>c.charCodeAt(0)),entries=githubArchiveDirectory(bytes,m);
+  gitNotice("Verifying "+m.length+" text files against the GitHub commit…");
+  const JSZip=await loadZipLibrary(),zip=await JSZip.loadAsync(bytes),files=Object.create(null);
+  for(const item of m){const path=entries.get(item.path),fileEntry=zip.files[path];if(!fileEntry||fileEntry.dir||fileEntry.unsafeOriginalName&&fileEntry.unsafeOriginalName!==path)throw Error("Unexpected archive file.");
+    const data=await fileEntry.async("uint8array");if(data.byteLength!==item.size||await gitBlobSha(data)!==item.sha)throw Error("GitHub file verification failed: "+item.path);
+    files[item.path]=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(data);
+  }
+  return {...files};
+}
+async function importGithubProject(){
+  if(githubBusy||activeJob)return;const repo=$("githubRepo").value.trim(),branch=$("githubBranch").value.trim(),origin=project.id;if(!repo)return gitNotice("Enter a GitHub repository URL.");
+  setGithubBusy(true);try{
+    localStorage.setItem(GIT_IMPORT_DRAFT,JSON.stringify({repo,branch}));
+    gitNotice("Fetching GitHub branch, manifest and archive…");const data=await githubRequest({action:"import",repo,branch});
+    const files=await filesFromGitHub(data);if(project.id!==origin)throw Error("Project changed while importing. Resume the import in GitHub.");
+    save();const imported={id:"p"+Date.now()+"_"+Math.random().toString(36).slice(2,7),name:name(data.snapshot.repo.split("/").at(-1)),files,updated:Date.now(),github:{snapshot:data.snapshot,omitted:data.omitted||0,autoCommit:false,pending:null}};
+    persistProjects([imported,...projects]);resetPreview();projects.unshift(imported);project=imported;file=Object.keys(files)[0];switchAgentState();render();openFile(file);save();localStorage.removeItem(GIT_IMPORT_DRAFT);
+    gitNotice("Imported "+Object.keys(files).length+" verified text files. Local project saved; "+(data.omitted||0)+" unsupported/protected remote entries were left untouched.");toast("GitHub repository imported.");
+  }catch(e){gitNotice("Import not completed. Local projects unchanged. "+e.message+" You can resume this import.");}
+  finally{setGithubBusy(false);renderGithubLinked();}
+}
+async function gitChanges(files,snapshot){
+  const manifest=new Map(snapshot.manifest.map(x=>[x.path,x])),changes=[];
+  for(const item of snapshot.manifest){if(!own(files,item.path))changes.push({type:"delete",path:item.path});}
+  for(const [path,content] of Object.entries(files)){
+    if(safeProjectPath(path)!==path||sensitivePath(path)||/(^|\/)\.github\/workflows\//i.test(path))throw Error("Protected local file cannot be synced: "+path);
+    const bytes=new TextEncoder().encode(content),hash=await gitBlobSha(bytes),prev=manifest.get(path);if(!prev||prev.sha!==hash)changes.push({type:"write",path,content});
+  }
+  return changes;
+}
+function showGitReview(changes,base){
+  const list=$("githubReviewList");list.replaceChildren();const tracked=new Set(base.manifest.map(x=>x.path));
+  for(const op of changes){
+    const details=document.createElement("details"),title=document.createElement("summary");title.textContent=(op.type==="delete"?"Delete":tracked.has(op.path)?"Update":"Create")+" · "+op.path;details.append(title);
+    const pre=document.createElement("pre");pre.textContent=op.type==="delete"?"This tracked file will be removed from the work branch.":op.content;details.append(pre);list.append(details);
+  }
+}
+async function reviewGitChanges(){
+  if(githubBusy||activeJob||!project.github?.snapshot?.writable||project.github.pending)return;
+  setGithubBusy(true);try{save();const origin=project,changes=await gitChanges(origin.files,origin.github.snapshot);if(project!==origin)throw Error("Project changed. Review again.");
+    const before={...origin.files};githubReviewData={origin,changes,before};showGitReview(changes,origin.github.snapshot);
+    $("githubCommit").hidden=!changes.length;gitNotice(changes.length?"Review "+changes.length+" file change(s). Commit creates or updates only the GitHub work branch.":"No uncommitted changes.");
+  }catch(e){gitNotice(e.message);}finally{setGithubBusy(false);}
+}
+async function commitGitHub(target,changes,message){
+  if(githubBusy)throw Error("Another GitHub operation is running.");
+  const g=target.github;if(!g?.snapshot?.writable)throw Error("Repository is not connected for writes.");
+  if(!g.pending&&!changes?.length)throw Error("No changes to commit.");
+  setGithubBusy(true);
+  try{
+    // Persist the entire intended operation and ID before touching the remote.
+    // If a connection fails after a commit, the same request safely recovers it.
+    let pending=g.pending;
+    if(!pending){pending={operationId:crypto.randomUUID().replace(/-/g,""),snapshot:g.snapshot,changes,message};persistGitMeta(target,{...g,pending});}
+    gitNotice("Local edits saved. Sending "+pending.changes.length+" change(s) to GitHub…");
+    const result=await githubRequest({action:"commit",...pending});
+    if(!result?.snapshot||!result.snapshot.head||!result.commitUrl)throw Error("GitHub returned an incomplete commit receipt.");
+    persistGitMeta(target,{...target.github,snapshot:result.snapshot,pending:null,compareUrl:result.compareUrl});
+    gitNotice((result.recovered?"Recovered":"Verified")+" GitHub commit "+result.snapshot.head.slice(0,10)+" on "+result.snapshot.branch+". Local files retained.");return result;
+  }catch(e){gitNotice("GitHub sync remains pending. Local files are preserved. "+e.message);throw e;}
+  finally{setGithubBusy(false);if(project===target)renderGithubLinked();}
+}
+$("githubOpen").onclick=openGithubDialog;$("githubClose").onclick=()=>$("githubDialog").close();
+$("githubDialog").addEventListener("cancel",e=>{if(githubBusy)e.preventDefault();});
+$("githubImport").onclick=importGithubProject;
+$("githubConnect").onclick=async()=>{if(activeJob||githubBusy)return;try{save();const d=await githubRequest({action:"authorize"});const u=new URL(d.authorizeUrl);if(u.origin!=="https://github.com"||u.pathname!=="/login/oauth/authorize")throw Error("Invalid GitHub authorization destination.");location.href=u.href;}catch(e){gitNotice(e.message);}};
+$("githubDisconnect").onclick=async()=>{try{await githubRequest({action:"disconnect"});await refreshGithubStatus();}catch(e){gitNotice(e.message);}};
+$("githubList").onclick=async()=>{try{const d=await githubRequest({action:"repositories"}),picker=$("githubRepoList");picker.replaceChildren(new Option("Select a repository",""));for(const r of d.repositories||[]){const o=new Option(r.repo+(r.private?" · Private":""),r.repo);o.dataset.branch=r.branch;picker.append(o);}$("githubRepoListLabel").hidden=false;gitNotice(d.repositories?.length?"Choose an authorized repository.":"No repositories available. Choose repository access on GitHub first.");}catch(e){gitNotice(e.message);}};
+$("githubRepoList").onchange=e=>{if(e.target.value){$("githubRepo").value=e.target.value;$("githubBranch").value=e.target.selectedOptions[0]?.dataset.branch||"";}};
+$("githubAuto").onchange=e=>{if(!project.github?.snapshot?.writable){e.target.checked=false;return;}try{persistGitMeta(project,{...project.github,autoCommit:e.target.checked});gitNotice(e.target.checked?"Auto-commit enabled for validated agent changes on a dedicated branch. Existing manual changes require review.":"Auto-commit off. Local work continues.");}catch(err){e.target.checked=!!project.github.autoCommit;gitNotice(err.message);}};
+$("githubReview").onclick=reviewGitChanges;
+$("githubCommit").onclick=async()=>{const r=githubReviewData;if(!r||r.origin!==project)return gitNotice("Review local changes first.");save();if(!sameFiles(project.files,r.before))return gitNotice("Files changed since review. Review again.");try{await commitGitHub(project,r.changes,"Quantum Studio reviewed update");}catch{}};
+$("githubResume").onclick=async()=>{if(!project.github?.pending)return;try{await commitGitHub(project,null,"");}catch{}};
+
 function initMonaco(){const loader=document.createElement("script");loader.src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js";loader.onload=()=>{try{window.require.config({paths:{vs:"https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs"}});window.require(["vs/editor/editor.main"],()=>{try{monacoEditor=window.monaco.editor.create($("monacoEditor"),{value:editorGet(),language:languageId(file),ariaLabel:"Source code editor",theme:"vs-dark",automaticLayout:true,fontSize:13,lineNumbersMinChars:4,glyphMargin:false,lineDecorationsWidth:12,minimap:{enabled:false},wordWrap:"on",scrollBeyondLastLine:false,renderLineHighlight:"line",padding:{top:14,bottom:14},fontFamily:"Consolas, 'Courier New', monospace"});monacoEditor.onDidChangeModelContent(()=>{$("code").value=monacoEditor.getValue();schedule()});$("monacoEditor").style.display="block";$("code").style.display="none"}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block";toast("Editor fallback enabled: "+e.message)}},()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco unavailable. Basic editor enabled.")})}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block"}};loader.onerror=()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco could not load. Basic editor enabled.")};document.head.appendChild(loader)}
 function load(){try{projects=JSON.parse(localStorage.getItem(STORE)||"[]")}catch(e){projects=[]}if(!Array.isArray(projects)||!projects.length)projects=[{id:"p"+Date.now(),name:"My First Website",files:{...starter},updated:Date.now()}];project=projects.find(p=>p.id===localStorage.getItem(ACTIVE))||projects[0];if(!project.files)project.files={...starter};file=Object.keys(project.files)[0]||null;render();if(file)editorSet(project.files[file]);save()}
-$("back").onclick=()=>location.href="/";$("projectSelect").onchange=e=>switchProject(e.target.value);$("closeFiles").onclick=()=>activateSection("code");$("closeAI").onclick=()=>activateSection("code");$("newProject").onclick=newProject;$("newFile").onclick=newFile;$("deleteFile").onclick=deleteCurrentFile;$("run").onclick=run;$("consoleToggle").onclick=()=>{$("console").classList.toggle("show");if($("console").classList.contains("show"))$("consoleInput").focus()};$("consoleInput").onkeydown=e=>{if(e.key==="Enter"){const v=e.target.value;e.target.value="";consoleCommand(v)}};$("codeTab").onclick=()=>activateSection("code");$("previewTab").onclick=()=>activateSection("preview");$("export").onclick=exportProject;$("import").onclick=()=>$("fileImport").click();$("undoChanges").onclick=()=>undoChanges();$("renameFile").onclick=renameFile;$("fileImport").onchange=e=>{if(e.target.files[0])importProject(e.target.files[0]);e.target.value=""};$("code").oninput=schedule;$("modeBuild").onclick=()=>setAgentMode("build");$("modeResearch").onclick=()=>setAgentMode("research");$("ask").onclick=ask;$("prompt").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask()}};$("rename").onclick=renameProject;$("delete").onclick=deleteCurrentProject;$("clearAI").onclick=()=>{if(activeJob){activeJob.activity?.dispose();activeJob.controller.abort();activeJob=null;setAgentBusy(false);}if(agentMode==="build")history.splice(0);$("right").classList.remove("has-activity");$("log").innerHTML="";bubble("ai","Conversation cleared.")};document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>activateSection(b.dataset.tab));load();activateSection((()=>{try{return localStorage.getItem(ACTIVE_SECTION_KEY)||"files"}catch(e){return "files"}})(),false);switchAgentState();if(activeSection==="preview")run();initMonaco();window.addEventListener("resize",()=>activateSection(activeSection,false));window.addEventListener("beforeunload",save);
+$("back").onclick=()=>location.href="/";$("projectSelect").onchange=e=>switchProject(e.target.value);$("closeFiles").onclick=()=>activateSection("code");$("closeAI").onclick=()=>activateSection("code");$("newProject").onclick=newProject;$("newFile").onclick=newFile;$("deleteFile").onclick=deleteCurrentFile;$("run").onclick=run;$("consoleToggle").onclick=()=>{$("console").classList.toggle("show");if($("console").classList.contains("show"))$("consoleInput").focus()};$("consoleInput").onkeydown=e=>{if(e.key==="Enter"){const v=e.target.value;e.target.value="";consoleCommand(v)}};$("codeTab").onclick=()=>activateSection("code");$("previewTab").onclick=()=>activateSection("preview");$("export").onclick=exportProject;$("import").onclick=()=>$("fileImport").click();$("undoChanges").onclick=()=>undoChanges();$("renameFile").onclick=renameFile;$("fileImport").onchange=e=>{if(e.target.files[0])importProject(e.target.files[0]);e.target.value=""};$("code").oninput=schedule;$("modeBuild").onclick=()=>setAgentMode("build");$("modeResearch").onclick=()=>setAgentMode("research");$("ask").onclick=ask;$("prompt").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask()}};$("rename").onclick=renameProject;$("delete").onclick=deleteCurrentProject;$("clearAI").onclick=()=>{if(activeJob){activeJob.activity?.dispose();activeJob.controller.abort();activeJob=null;setAgentBusy(false);}if(agentMode==="build"){history.splice(0);try{rememberBuild(project,null)}catch{}}$("right").classList.remove("has-activity");$("log").innerHTML="";bubble("ai","Conversation cleared.")};document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>activateSection(b.dataset.tab));load();activateSection((()=>{try{return localStorage.getItem(ACTIVE_SECTION_KEY)||"files"}catch(e){return "files"}})(),false);switchAgentState();if(activeSection==="preview")run();initMonaco();if(new URLSearchParams(location.search).has("github")||localStorage.getItem(GIT_IMPORT_DRAFT)||project?.github?.pending)setTimeout(openGithubDialog,200);window.addEventListener("resize",()=>activateSection(activeSection,false));window.addEventListener("beforeunload",save);
 })();
 </script></body></html>

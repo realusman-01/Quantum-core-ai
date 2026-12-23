@@ -1,0 +1,62 @@
+import {randomBytes,createHash,timingSafeEqual} from 'node:crypto';
+import {endpointIdentity,consumeRateLimit,safeError} from '../lib/endpoint-security.js';
+import {githubConfig,sealSession,openSession,githubUser,githubRepos,importRepository,commitRepository,GitHubStudioError,LIMITS} from '../lib/github-studio.js';
+export const config={runtime:'nodejs',maxDuration:120};
+const BASE='https://quantum-core-ai.vercel.app',CALLBACK=BASE+'/api/github';
+const OAUTH='__Host-qc_git_oauth',SESSION='__Host-qc_git_session';
+const json=(data,status=200,headers={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store',...headers}});
+const cookie=(name,value,maxAge)=>name+'='+value+'; Path=/; Max-Age='+maxAge+'; HttpOnly; Secure; SameSite=Lax';
+const cookies=req=>Object.fromEntries((req.headers.get('cookie')||'').split(';').map(x=>{const i=x.indexOf('=');return i<0?['','']:[x.slice(0,i).trim(),x.slice(i+1).trim()];}));
+const redirect=(path,setCookies=[])=>{const h=new Headers({'Location':path,'Cache-Control':'no-store','Referrer-Policy':'no-referrer'});for(const c of setCookies)h.append('Set-Cookie',c);return new Response(null,{status:303,headers:h});};
+const equal=(a,b)=>typeof a==='string'&&typeof b==='string'&&a.length===b.length&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
+function sameOrigin(req){const origin=req.headers.get('origin');return !origin||origin===new URL(req.url).origin;}
+function currentSession(req,owner){const session=openSession(cookies(req)[SESSION]);return session?.owner===owner&&typeof session.token==='string'&&typeof session.login==='string'?session:null;}
+export default {async fetch(req){
+ const u=new URL(req.url),cfg=githubConfig();
+ if(req.method==='GET'){
+  if(u.origin!==BASE||!cfg)return redirect('/studio.html?github=unavailable');
+  const st=openSession(cookies(req)[OAUTH]),code=u.searchParams.get('code'),state=u.searchParams.get('state'),clear=cookie(OAUTH,'',0);
+  if(!st||!equal(st.state,state)||typeof code!=='string'||!code||code.length>512||typeof st.owner!=='string'||typeof st.verifier!=='string')return redirect('/studio.html?github=authorization-failed',[clear]);
+  try{
+   const res=await fetch('https://github.com/login/oauth/access_token',{method:'POST',headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:cfg.id,client_secret:cfg.secret,code,redirect_uri:CALLBACK,code_verifier:st.verifier}),signal:AbortSignal.timeout(15000)});
+   if(!res.ok)throw Error('exchange failed');
+   const data=await res.json();if(typeof data.access_token!=='string'||!data.access_token||data.access_token.length>2500||!Number.isFinite(Number(data.expires_in))||Number(data.expires_in)<=0)throw Error('expiring token required');
+   const user=await githubUser(data.access_token),ttl=Math.min(28800,Math.floor(Number(data.expires_in)));
+   const session=sealSession({owner:st.owner,token:data.access_token,login:user.login,exp:Date.now()+ttl*1000});
+   if(session.length>3700)throw Error('session too large');
+   return redirect('/studio.html?github=connected',[clear,cookie(SESSION,session,ttl)]);
+  }catch{return redirect('/studio.html?github=authorization-failed',[clear,cookie(SESSION,'',0)]);}
+ }
+ if(req.method!=='POST'||!sameOrigin(req))return json({error:'Request not allowed.'},403);
+ try{
+  const length=Number(req.headers.get('content-length')||0);if(length>3_000_000)return json({error:'GitHub operation exceeds the request limit.'},413);
+  const raw=await req.text();if(raw.length>3_000_000)return json({error:'GitHub operation exceeds the request limit.'},413);
+  let body;try{body=JSON.parse(raw);}catch{return json({error:'Invalid request.'},400);}
+  const identity=await endpointIdentity(req,null,{guestAllowed:false}),session=currentSession(req,identity.id),action=body?.action;
+  if(action==='status')return json({configured:Boolean(cfg),connected:Boolean(session),login:session?.login||null,installUrl:cfg?'https://github.com/apps/'+cfg.slug+'/installations/new':null,limits:LIMITS});
+  if(action==='disconnect')return json({connected:false},200,{'Set-Cookie':cookie(SESSION,'',0)});
+  if(action==='authorize'){
+   if(!cfg||u.origin!==BASE)return json({error:'GitHub App connection is not configured yet. Public repository import is available.'},503);
+   await consumeRateLimit(req,identity,'github_oauth',10);
+   const state=randomBytes(32).toString('base64url'),verifier=randomBytes(32).toString('base64url'),challenge=createHash('sha256').update(verifier).digest('base64url');
+   const auth='https://github.com/login/oauth/authorize?'+new URLSearchParams({client_id:cfg.id,redirect_uri:CALLBACK,state,code_challenge:challenge,code_challenge_method:'S256'}).toString();
+   return json({authorizeUrl:auth},200,{'Set-Cookie':cookie(OAUTH,sealSession({owner:identity.id,state,verifier,exp:Date.now()+600000}),600)});
+  }
+  if(action==='repositories'){
+    if(!session)return json({error:'Connect your GitHub account first.'},401);
+    await consumeRateLimit(req,identity,'github_list',60);
+    return json({repositories:await githubRepos(session.token)});
+  }
+  if(action==='import'){
+    await consumeRateLimit(req,identity,'github_import',LIMITS.importsPerDay);
+    if(!session)await consumeRateLimit(req,{kind:'user',id:'qc-public-github-global'},'github_public_hour',10,{windowMs:3600000});
+    return json(await importRepository({repo:body.repo,branch:body.branch,token:session?.token,owner:identity.id}));
+  }
+  if(action==='commit'){
+    if(!session)return json({error:'Connect GitHub before committing. Your local files are saved.'},401);
+    await consumeRateLimit(req,identity,'github_commit',LIMITS.commitsPerDay);
+    return json(await commitRepository({snapshot:body.snapshot,changes:body.changes,message:body.message,operationId:body.operationId,token:session.token,owner:identity.id}));
+  }
+  return json({error:'Unknown GitHub action.'},400);
+ }catch(error){const f=error instanceof GitHubStudioError?{status:error.status,message:error.message}:safeError(error);console.warn('[GitHub Studio] request ended',{status:f.status});return json({error:f.message},f.status);}
+}};

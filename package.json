@@ -8,6 +8,6 @@
     "acorn": "8.15.0"
   },
   "scripts": {
-    "test": "node tests/admin-security.mjs && node tests/backend-regression.mjs && node tests/endpoint-security.mjs && node tests/studio-research-backend.mjs && node tests/pdf-retention.mjs && node tests/live-call-privacy.mjs && node tests/youtube-url-safety.mjs && node tests/youtube-video-backend.mjs && node tests/chat-progress-backend.mjs && node tests/chat-trust-regression.mjs"
+    "test": "node tests/admin-security.mjs && node tests/backend-regression.mjs && node tests/endpoint-security.mjs && node tests/studio-research-backend.mjs && node tests/pdf-retention.mjs && node tests/live-call-privacy.mjs && node tests/youtube-url-safety.mjs && node tests/youtube-video-backend.mjs && node tests/chat-progress-backend.mjs && node tests/chat-trust-regression.mjs && node tests/github-studio-backend.mjs && node tests/github-studio-api.mjs"
   }
 }

@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {repoName,safeTrackedPath,importRepository,verifySnapshot,commitRepository,sealSession,openSession,signSnapshot,LIMITS} from '../lib/github-studio.js';
+Object.assign(process.env,{SUPABASE_SECRET_KEY:'synthetic-backend-secret',GITHUB_APP_CLIENT_ID:'test-id',GITHUB_APP_CLIENT_SECRET:'test-secret',GITHUB_APP_SLUG:'test-quantum',GITHUB_SESSION_SECRET:'synthetic-session-key-that-is-at-least-32-bytes'});
+const sha=(n)=>n.repeat(40);
+const hash=text=>createHash('sha1').update('blob '+Buffer.byteLength(text)+'\0').update(text).digest('hex');
+const owner='user-a',repo='example/demo',head=sha('1'),tree=sha('2'),nextTree=sha('3'),commit=sha('4'),op='a'.repeat(32),work='qc-studio/'+op;
+const good={path:'src/app.js',mode:'100644',type:'blob',sha:hash('let x=1;'),size:8};
+const privateFile={path:'.env',mode:'100644',type:'blob',sha:sha('5'),size:10};
+const binary={path:'logo.png',mode:'100644',type:'blob',sha:sha('6'),size:99};
+const workflow={path:'.github/workflows/ci.yml',mode:'100644',type:'blob',sha:sha('7'),size:50};
+const entries=[good,privateFile,binary,workflow];
+let calls=[],heads={},trees={},commitBody=null,remoteOps=0;let authToken='mock';
+const j=(v,s=200)=>Response.json(v,{status:s});
+function reset(){calls=[];heads={main:{sha:head,commit:{tree:{sha:tree},message:'Base'},parents:[]}};trees={[tree]:entries};commitBody=null;remoteOps=0;}
+reset();
+const bytes=new Uint8Array(24);bytes.set([0x50,0x4b]);
+const fetchImpl=async (url,opt={})=>{
+ calls.push({url,method:opt.method||'GET',body:opt.body?JSON.parse(opt.body):null,authorization:opt.headers?.Authorization});
+ const path=new URL(url).pathname,method=opt.method||'GET';
+ if(url.startsWith('https://codeload.github.com/')){assert.equal(opt.headers?.Authorization,undefined);return new Response(bytes);}
+ if(path==='/repos/example/demo')return j({full_name:repo,default_branch:'main',private:false,permissions:{push:true}});
+ if(path==='/user/installations')return j({installations:[{id:1}]});
+ if(path==='/user/installations/1/repositories')return j({repositories:[{full_name:repo,permissions:{push:true},default_branch:'main'}]});
+ if(path.startsWith('/repos/example/demo/commits/')){
+  const branch=decodeURIComponent(path.slice('/repos/example/demo/commits/'.length));return heads[branch]?j(heads[branch]):j({},404);
+ }
+ if(path.startsWith('/repos/example/demo/git/trees/')&&method==='GET'){
+  const id=path.split('/').at(-1);return j({truncated:false,tree:trees[id]||[]});
+ }
+ if(path.startsWith('/repos/example/demo/zipball/'))return new Response(null,{status:302,headers:{location:'https://codeload.github.com/example/demo/zip/'+head}});
+ if(path==='/repos/example/demo/git/blobs'){remoteOps++;const text=Buffer.from(JSON.parse(opt.body).content,'base64').toString();return j({sha:hash(text)});}
+ if(path==='/repos/example/demo/git/trees'&&method==='POST'){
+  remoteOps++;const data=JSON.parse(opt.body);assert.equal(data.base_tree,tree);
+  const m=new Map(entries.map(x=>[x.path,x]));for(const op of data.tree){if(op.sha===null)m.delete(op.path);else m.set(op.path,{...op,type:'blob'});}trees[nextTree]=[...m.values()];return j({sha:nextTree});
+ }
+ if(path==='/repos/example/demo/git/commits'&&method==='POST'){remoteOps++;commitBody=JSON.parse(opt.body);assert.deepEqual(commitBody.parents,[head]);return j({sha:commit});}
+ if(path==='/repos/example/demo/git/refs'&&method==='POST'){remoteOps++;const data=JSON.parse(opt.body);assert.equal(data.ref,'refs/heads/'+work);heads[work]={sha:commit,commit:{tree:{sha:nextTree},message:commitBody.message},parents:[{sha:head}]};return j({ref:data.ref,object:{sha:commit}});}
+ throw Error('Unexpected '+method+' '+url);
+};
+for(const value of ['https://github.com/example/demo','example/demo','https://github.com/example/demo.git'])assert.equal(repoName(value),repo);
+for(const value of ['https://evil.invalid/example/demo','https://github.com@evil.invalid/example/demo','https://github.com/example/demo/tree/main','../demo','https://github.com/example/demo?secret=1'])assert.throws(()=>repoName(value));
+for(const path of ['src/app.js','index.html','README.md','nested/data.json'])assert(safeTrackedPath(path),path);
+for(const path of ['../secret','.env','.github/workflows/ci.yml','logo.png','node_modules/a.js','a/.git/file.txt','foo%2fbar.js','__proto__/x.js'])assert(!safeTrackedPath(path),path);
+const publicImport=await importRepository({repo,branch:'',owner,fetchImpl});assert.equal(publicImport.snapshot.writable,false);assert.equal(publicImport.omitted,3);assert.equal(publicImport.snapshot.manifest.length,1);assert(verifySnapshot(publicImport.snapshot,owner));assert(!verifySnapshot(publicImport.snapshot,'other'));
+assert(calls.filter(c=>c.url.includes('github.com')).every(c=>c.authorization===undefined));
+reset();const authenticated=await importRepository({repo,branch:'main',owner,token:authToken,fetchImpl});assert(authenticated.snapshot.writable);const snap=authenticated.snapshot;
+assert(!verifySnapshot({...snap,manifest:[...snap.manifest,privateFile]},owner));assert(!verifySnapshot({...snap,head:sha('a')},owner));
+const changes=[{type:'write',path:'src/app.js',content:'let x=2;'},{type:'write',path:'src/new.json',content:'{"ok":true}'}];
+await assert.rejects(commitRepository({snapshot:snap,changes:[{type:'delete',path:'.env'}],token:authToken,owner,operationId:op,fetchImpl}),/protected|untracked/);
+await assert.rejects(commitRepository({snapshot:snap,changes:[{type:'write',path:'src/bad.js',content:'let a = ;'}],token:authToken,owner,operationId:op,fetchImpl}),/syntax/);
+assert.equal(remoteOps,0);
+const receipt=await commitRepository({snapshot:snap,changes,message:'QA implementation',token:authToken,owner,operationId:op,fetchImpl});assert.equal(receipt.snapshot.branch,work);assert.equal(receipt.snapshot.head,commit);assert.equal(heads.main.sha,head);assert(trees[nextTree].some(x=>x.path==='.env'&&x.sha===privateFile.sha));assert(trees[nextTree].some(x=>x.path==='logo.png'&&x.sha===binary.sha));assert.equal(receipt.snapshot.manifest.length,2);assert(verifySnapshot(receipt.snapshot,owner));assert(calls.every(c=>!(c.method==='PATCH'&&c.url.endsWith('/main'))));
+const before=remoteOps;const recovered=await commitRepository({snapshot:snap,changes,message:'QA implementation',token:authToken,owner,operationId:op,fetchImpl});assert(recovered.recovered);assert.equal(recovered.snapshot.head,receipt.snapshot.head);assert.equal(remoteOps,before);
+await assert.rejects(commitRepository({snapshot:snap,changes:[{type:'write',path:'src/app.js',content:'let x=3;'}],token:authToken,owner,operationId:op,fetchImpl}),/did not match/);assert.equal(remoteOps,before);
+const secret=sealSession({owner,token:'some-private-provider-token',exp:Date.now()+10000});assert(!secret.includes('some-private'));assert.equal(openSession(secret)?.owner,owner);assert.equal(openSession(secret.slice(0,-4)+'AAAA'),null);assert.equal(openSession(sealSession({owner,exp:Date.now()-1})),null);
+console.log('GitHub backend PASS: URL/path allowlist, public read-only/auth install, verified signed manifest, protected/invalid file rejection, work branch only, preserved omitted files, idempotent interrupted commit recovery, secure encrypted session.');
