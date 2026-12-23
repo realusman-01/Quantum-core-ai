@@ -3,10 +3,12 @@ export const config = {
   maxDuration: 300
 };
 
-import { get } from '@vercel/blob';
+import { get, del } from '@vercel/blob';
+import { createHash } from 'node:crypto';
 import { parse as parseJavaScript } from 'acorn';
 import { verifyPdfReference, consumeRateLimit, safeError, validGuestId } from '../lib/endpoint-security.js';
 import { findYouTubeVideos, analyzeYouTubeVideo, YouTubeVideoError } from '../lib/youtube-video.js';
+import { verifyVideoAttachment, readBoundedVideo, analyzeVideoFile, VideoAttachmentError } from '../lib/video-attachment.js';
 
 const RADOX_API = 'https://radoxai.com/v1/chat/completions';
 
@@ -1110,7 +1112,9 @@ export default {
     ? body.pdfAttachment
     : null;
   const hasPdfAttachment = !!pdfAttachmentRef;
-  const productInfo=!isStudioAgentRequest&&!isStudioResearchRequest&&!hasPdfAttachment&&isProductInfoQuestion(userText);
+  const videoAttachment=body?.videoAttachment&&typeof body.videoAttachment==='object'?body.videoAttachment:null;
+  if(videoAttachment&&(isStudioAgentRequest||isStudioResearchRequest||hasPdfAttachment))return json({error:'Video file analysis: Send one video separately from other files.'},400);
+  const productInfo=!isStudioAgentRequest&&!isStudioResearchRequest&&!hasPdfAttachment&&!videoAttachment&&isProductInfoQuestion(userText);
   let researchQuery='';
   if(isStudioResearchRequest){
     if(hasPdfAttachment||body.systemInstruction||body.studioTask||contents.length!==1||contents[0]?.role!=='user'||contents[0]?.parts?.length!==1||typeof contents[0].parts[0]?.text!=='string'||Object.keys(contents[0].parts[0]).some(k=>k!=='text')) return json({error:'Research accepts only one public search question, without files or history.'},400);
@@ -1142,6 +1146,15 @@ export default {
 
 
 
+  // Client-supplied inline media is limited to images. Videos must use the
+  // owner-bound, quota-controlled private attachment route; PDF bytes are added
+  // by the server only after verifying their separate secure reference.
+  if(contents.some(m=>m.parts.some(p=>Object.keys(p).some(k=>{
+    if(k.toLowerCase()!=='inlinedata'&&k.toLowerCase()!=='inline_data')return false;
+    const value=p[k];
+    return k!=='inlineData'||typeof value?.mimeType!=='string'||!/^image\/(?:jpeg|jpg|png|webp|gif|heic|heif|bmp|tiff|avif)$/i.test(value.mimeType);
+  }))))return json({error:'Attach videos and documents using the secure upload controls.'},400);
+
   // Video references are constructed on the server; never accept a client-provided file URI.
   if (contents.some(m=>m.parts.some(p=>Object.keys(p).some(k=>['filedata','file_data','videometadata','video_metadata'].includes(k.toLowerCase()))))) {
     return json({ error: 'External media references must be supplied as an ordinary public YouTube link.' }, 400);
@@ -1149,6 +1162,12 @@ export default {
   const videoLinks = !isStudioAgentRequest && !isStudioResearchRequest ? findYouTubeVideos(userText) : [];
   if(videoLinks.length>1)return json({error:'YouTube video analysis: Send only one public video link at a time.'},400);
   const videoUrl=videoLinks[0]||'';
+  if(videoAttachment){
+    if(!authUser)return json({error:'Sign in required: continue with Google to analyze an attached video.'},401);
+    const lastUser=[...contents].reverse().find(m=>m.role==='user');
+    if(videoUrl||lastUser?.parts?.some(p=>p.inlineData||p.inline_data))return json({error:'Video file analysis: Send one video separately from links or images.'},400);
+    if(!verifyVideoAttachment(videoAttachment,userId))return json({error:'Video file analysis: Reattach this video; its secure reference is missing, expired or invalid.'},400);
+  }
   if(videoUrl){
     const lastUser=[...contents].reverse().find(m=>m.role==='user');
     if(hasPdfAttachment||lastUser?.parts?.some(p=>p.inlineData||p.inline_data))return json({error:'YouTube video analysis: Send the video link separately from your file or image.'},400);
@@ -1270,6 +1289,15 @@ export default {
     }
   }
 
+  if(videoAttachment){
+    try{
+      await consumeRateLimit(req,{kind:'user',id:userId},'video_file_request',2);
+      await consumeRateLimit(req,{kind:'user',id:'quantum-video-file-global-v1'},'video_file_global',8);
+      const once='vid_once_'+createHash('sha256').update(videoAttachment.pathname).digest('hex').slice(0,20);
+      await consumeRateLimit(req,{kind:'user',id:userId},once,1);
+    }catch(error){const failure=safeError(error);return json({error:failure.status===429?'Video file analysis: Daily video limit reached or this attachment was already used. Reattach a video when eligible.':'Video file analysis: Could not verify request allowance. Please retry.'},failure.status);}
+  }
+
   // Fetch the original PDF from private Blob storage on the server.
   // The browser sends only the opaque pathname, never the file bytes.
   if (hasPdfAttachment) {
@@ -1357,6 +1385,26 @@ export default {
 
       try {
         if(isStudioResearchRequest){await runStudioResearch(researchQuery,send,studioStatus);controller.close();return;}
+        if(videoAttachment){
+          try{
+            chatStatus('video_file_read','Reading private video attachment');
+            const object=await get(videoAttachment.pathname,{access:'private',useCache:false,abortSignal:AbortSignal.timeout(20000)});
+            if(!object||object.statusCode!==200||!object.stream||Number(object.blob?.size)!==videoAttachment.size||object.blob?.contentType!==videoAttachment.mime)throw new VideoAttachmentError('Private video is missing or has invalid metadata. Please reattach.');
+            const bytes=await readBoundedVideo(object.stream,videoAttachment.size,videoAttachment.mime);
+            const labels={video_file_analyzing:'Analyzing video audio and visuals',video_file_fallback:'Trying another video model',video_file_verified:'Video input verified'};
+            const result=await analyzeVideoFile({bytes,mime:videoAttachment.mime,question:userText,signal:req.signal,notify:stage=>chatStatus(stage,labels[stage])});
+            const answer=result.answer+'\n\n_Video analysis uses sampled content. Reattach the file if you need a new inspection._';
+            chatStatus('receiving','Receiving AI response');send({type:'chunk',text:answer});
+            chatStatus('finishing','Finishing response');await saveConversationEvent(userId,conversationId,'assistant',answer);
+            console.info('[Video file analysis] video input confirmed',{model:result.model});send({type:'done'});
+          }catch(error){
+            const message=error instanceof VideoAttachmentError?error.message:'Video file analysis: The video request was interrupted. Reattach and try again.';
+            send({type:'error',error:message,message});
+          }finally{
+            try{await del(videoAttachment.pathname,{abortSignal:AbortSignal.timeout(8000)});}catch{console.warn('[Video file analysis] temporary cleanup deferred to Blob TTL');}
+          }
+          controller.close();return;
+        }
         if(videoUrl){
           try{
             const result=await analyzeYouTubeVideo({url:videoUrl,question:userText,signal:req.signal,notify:status=>chatStatus(status==='Video input verified'?'youtube_verified':status==='Trying alternate Gemini video model'?'youtube_fallback':'youtube_video',status)});

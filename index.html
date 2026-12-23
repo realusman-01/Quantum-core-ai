@@ -1020,6 +1020,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 <div class="setting-group"><label class="setting-label" data-i18n="voice">Voice & Engine</label><div class="segment" style="margin-bottom:8px;"><button id="voice-male" class="active" onclick="setVoiceGender('male')" data-i18n="male">Male</button><button id="voice-female" onclick="setVoiceGender('female')" data-i18n="female">Female</button></div><label class="setting-label" for="tts-language-select" style="margin:10px 0 6px;">Speech language</label><select id="tts-language-select" onchange="setTtsLanguage(this.value)" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;"><option value="auto">Auto detect</option><option value="ur">Urdu</option><option value="en">English</option><option value="hi">Hindi</option><option value="ar">Arabic</option><option value="ja">Japanese</option></select><div style="font-size:11px;color:var(--muted);margin-top:7px;"><label for="tts-engine-select" class="setting-label" style="display:block;margin:10px 0 6px;">Speech engine</label><select id="tts-engine-select" onchange="setTtsEngine(this.value)" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;"><option value="device">Device voice (default)</option><option value="cloud">Cloud voice (if available)</option></select><div style="margin-top:7px;">Cloud voice sends spoken text to the speech service. If unavailable, your device voice is used.</div></div></div>
 <div class="settings-section-title">Data & Privacy</div>
 <div class="setting-group"><label class="setting-label">PDF file retention</label><div style="font-size:11px;color:var(--muted);line-height:1.5;">New PDF uploads stay private. Access expires after 7 days; the original file is removed on the next daily cleanup. This does not delete your conversation or analysis already saved in chat. Earlier uploads are not changed by this policy.</div></div>
+<div class="setting-group"><label class="setting-label">Video attachments</label><div style="font-size:11px;color:var(--muted);line-height:1.5;">Videos are sent privately for AI analysis, up to 12 MB. The temporary server copy is removed after analysis or expires automatically. The original video is not included in chat backups. Reattach it to analyze again.</div></div>
 <div class="setting-row"><span data-i18n="auto_scroll">Auto-Scroll</span><label class="switch"><input type="checkbox" id="auto-scroll-toggle" checked onchange="setAutoScroll(this.checked)" aria-label="Auto-scroll"><span class="slider"></span></label></div>
 <div class="setting-group"><label class="setting-label" data-i18n="stats">Chat Statistics</label><div class="info-box"><span data-i18n="messages">Messages:</span> <strong id="message-count">0</strong><br><span data-i18n="characters">Characters:</span> <strong id="character-count">0</strong></div></div>
 <div class="setting-group"><label class="setting-label" data-i18n="backup">Backup & Export</label>
@@ -1044,6 +1045,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 
 <div id="preview">
 <div class="preview-wrap" id="image-preview-wrap" style="display:none;"><img id="preview-img" class="preview-img" alt="Attached image"><button class="remove-img" onclick="removeImage()" aria-label="Remove attached image">×</button></div>
+<div class="pdf-preview-chip" id="video-preview-chip" style="display:none;"><i class="fa-solid fa-file-video" aria-hidden="true"></i><div class="pdf-meta"><span class="pdf-name" id="video-name">video.mp4</span><span class="pdf-size" id="video-size">Temporary video · upload on send</span></div><button class="remove-img" style="position:static;margin-left:8px;" onclick="removeVideo()" aria-label="Remove attached video">×</button></div>
 <div class="pdf-preview-chip" id="pdf-preview-chip" style="display:none;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M14 2v6h6M8 14h8M8 17h6"/></svg><div class="pdf-meta"><span class="pdf-name" id="pdf-name">document.pdf</span><span class="pdf-size" id="pdf-size">0 KB</span></div><button class="remove-img" style="position:static;margin-left:8px;" onclick="removePdf()" aria-label="Remove attached PDF">×</button></div>
 </div>
 
@@ -1059,6 +1061,8 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 <input id="camera-input" type="file" accept="image/*" capture="environment" style="display:none" onchange="handleImage(event)">
 <button class="tool-btn" onclick="document.getElementById('pdf-input').click()" title="Attach PDF (7-day private file retention)" aria-label="Attach PDF"><svg viewBox="0 0 24 24"><path d="M6 2h8l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M14 2v6h6M8 14h8M8 17h6"/></svg></button>
 <input id="pdf-input" type="file" accept="application/pdf" style="display:none" onchange="handlePdf(event)">
+<button class="tool-btn" onclick="document.getElementById('video-input').click()" title="Attach video (12 MB)" aria-label="Attach video"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg></button>
+<input id="video-input" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" style="display:none" onchange="handleVideo(event)">
 <button id="mic-btn" class="tool-btn" onclick="toggleVoiceInput()" title="Voice input" aria-label="Voice input"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></button>
 <button id="gen-img-btn" class="tool-btn" onclick="openImageGenModal()" title="Generate image" aria-label="Generate image"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m4 16 5-5 4 4 3-3 4 4M15 7h.01"/></svg></button>
 <button id="live-btn" class="live-btn" onclick="toggleLiveVoice()"><i class="fa-solid fa-tower-broadcast"></i> <span id="live-label">Go Live with AI</span></button>
@@ -1310,6 +1314,7 @@ const QUANTUM_USER_ID = getQuantumUserId();
 let autoScrollEnabled = true;
 let base64Image = null;
 let pdfAttachment = null;
+let videoAttachment=null;
 let isGenerating = false;
 let abortController = null;
 let recognition = null;
@@ -1883,7 +1888,7 @@ async function loadChats(){
 function saveChats(){flushDB().catch(function(e){console.error(e);});updateStats();}
 function cleanupEmptyChats(){Object.keys(chatHistories).forEach(function(id){const chat=chatHistories[id];if(!chat||!Array.isArray(chat.messages)||chat.messages.length===0)delete chatHistories[id];});}
 function scheduleSave(){clearTimeout(pendingSaveTimer);pendingSaveTimer=setTimeout(function(){cleanupEmptyChats();flushDB().catch(function(e){console.error(e);});updateStats();renderFolders();},400);}
-function startNewChat(){cleanupEmptyChats();currentChatId="chat_"+Date.now()+"_"+Math.random().toString(36).substring(2,7);renderCurrentChat();renderChatList();closeDrawers();}
+function startNewChat(){if(videoAttachment)removeVideo();cleanupEmptyChats();currentChatId="chat_"+Date.now()+"_"+Math.random().toString(36).substring(2,7);renderCurrentChat();renderChatList();closeDrawers();}
 function getCurrentChat(){return chatHistories[currentChatId]||null;}
 function ensureCurrentChat(){if(!chatHistories[currentChatId]){chatHistories[currentChatId]={title:"New Conversation",messages:[],pinned:false,folder:null,createdAt:Date.now()};}return chatHistories[currentChatId];}
 function searchChats(q){searchTerm=String(q||"").toLowerCase().trim();renderChatList();}
@@ -1974,7 +1979,7 @@ function deleteSingleChat(e,id){
     showToast("Deleted");
   }, true);
 }
-function loadChat(id){if(!chatHistories[id])return;currentChatId=id;renderCurrentChat();renderChatList();closeDrawers();}
+function loadChat(id){if(!chatHistories[id])return;if(videoAttachment&&videoAttachment.chatId!==id)removeVideo();currentChatId=id;renderCurrentChat();renderChatList();closeDrawers();}
 
 /* ============ Render Chat ============ */
 function renderCurrentChat(){
@@ -2007,7 +2012,7 @@ function createMessageElement(role,text,image,index){
     else if(text&&text.startsWith("[PDF_DATA]")){const parts=text.split("|");const pdfName=parts[1]||"document.pdf";message.innerHTML+='<div class="pdf-preview-chip"><i class="fa-solid fa-file-pdf"></i><div class="pdf-meta"><span class="pdf-name">'+escapeHTML(pdfName)+'</span><span class="pdf-size">Analyzed</span></div></div>';}
     else if(text&&text.indexOf("[IMAGE_GEN]IMAGE_GENERATION_TRIGGER::")!==-1){const before=text.substring(0,text.indexOf("[IMAGE_GEN]IMAGE_GENERATION_TRIGGER::")).trim();if(before)message.innerHTML+=renderMarkdown(before);message.innerHTML+='<div class="image-generating-placeholder"><div class="spinner"></div><div class="image-generating-text">🎨 Generating image...</div></div>';}
     else{message.innerHTML+=renderMarkdown(text);}
-  }else{const raw=String(text||"");if(raw.startsWith("[PDF_DATA]|")){const p=raw.split("|");const chip=document.createElement("div");chip.className="pdf-message-card";chip.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M14 2v6h6M8 14h8M8 17h6"/></svg><span><strong>'+escapeHTML(p[1]||"PDF document")+'</strong><small>PDF attached · ready for analysis</small></span>';message.appendChild(chip);const question=raw.split("|").slice(2).join("|").trim();if(question)message.appendChild(document.createTextNode(question));}else{message.appendChild(document.createTextNode(raw));}}
+  }else{const raw=String(text||"");if(raw.startsWith("[VIDEO_DATA]|")){const p=raw.split("|"),chip=document.createElement("div");chip.className="pdf-message-card";chip.innerHTML='<i class="fa-solid fa-file-video" aria-hidden="true"></i><span><strong>'+escapeHTML(p[1]||"video")+'</strong><small>Video attachment · temporary</small></span>';message.appendChild(chip);const q=p.slice(2).join("|").trim();if(q)message.appendChild(document.createTextNode(q));}else if(raw.startsWith("[PDF_DATA]|")){const p=raw.split("|");const chip=document.createElement("div");chip.className="pdf-message-card";chip.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M14 2v6h6M8 14h8M8 17h6"/></svg><span><strong>'+escapeHTML(p[1]||"PDF document")+'</strong><small>PDF attached · ready for analysis</small></span>';message.appendChild(chip);const question=raw.split("|").slice(2).join("|").trim();if(question)message.appendChild(document.createTextNode(question));}else{message.appendChild(document.createTextNode(raw));}}
   wrapper.appendChild(message);
   const actions=document.createElement("div");
   actions.className="actions";
@@ -2603,21 +2608,27 @@ async function sendMessage(overrideText){
   if(isGenerating||backupRestoreInProgress){showToast("Please wait for the current request.");return;}
   overrideText=(overrideText===undefined)?null:overrideText;
   let text=overrideText!==null?String(overrideText).trim():userInput.value.trim();
-  if(!text&&!base64Image&&!pdfAttachment)return;
+  if(!text&&!base64Image&&!pdfAttachment&&!videoAttachment)return;
+  if(videoAttachment&&overrideText!==null){showToast("Send the selected video manually using the Send button.");return;}
+  if(videoAttachment&&(base64Image||pdfAttachment)){showToast("Send or remove your other attachment before sending a video.");return;}
+  if(videoAttachment&&videoAttachment.chatId!==currentChatId){removeVideo();showToast("Reattach the video in this conversation.");return;}
+  if(videoAttachment&&/https?:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be)\//i.test(text)){showToast("Send a YouTube link separately from a video file.");return;}
   const chat=ensureCurrentChat();
   const imageToSend=base64Image;
   const pdfToSend=pdfAttachment;
+  const videoToSend=videoAttachment;
   if(overrideText===null){userInput.value="";userInput.style.height="44px";}
-  removeImage();removePdf();
+  removeImage();removePdf();removeVideo();
   let finalContent=text;
   if(pdfToSend){finalContent="[PDF_DATA]|"+pdfToSend.name+"|"+(text||"Please read the attached PDF and provide a clear summary of its contents.");}
-  if(chat.messages.length===0)chat.title=text?text.replace(/\s+/g," ").slice(0,45):(pdfToSend?"PDF Chat":"Image");
+  if(videoToSend){finalContent="[VIDEO_DATA]|"+videoToSend.name+"|"+(text||"Summarize this video and describe its key moments.");}
+  if(chat.messages.length===0)chat.title=text?text.replace(/\s+/g," ").slice(0,45):(pdfToSend?"PDF Chat":videoToSend?"Video Chat":"Image");
   chat.messages.push({role:"user",content:finalContent,image:imageToSend,pdfPages:pdfToSend?.pages||[],pdfPathname:pdfToSend?.pathname||null,pdfReference:pdfToSend?.reference||null,pdfName:pdfToSend?.name||null});
   renderCurrentChat();renderChatList();scheduleSave();
   const bot=createMessageElement("bot","Thinking...",null,-1);
   streamFollowEnabled=true;chatBox.appendChild(bot.wrapper);chatBox.scrollTop=chatBox.scrollHeight;setGenerating(true);
   abortController=new AbortController();
-  try{await streamAIResponse(bot.message,finalContent,abortController.signal,imageToSend,bot,pdfToSend);}
+  try{await streamAIResponse(bot.message,finalContent,abortController.signal,imageToSend,bot,pdfToSend,undefined,videoToSend);}
   catch(error){if(error.name==="AbortError")bot.message.innerHTML="<span style='color:var(--muted)'>Stopped.</span>";else showErrorInMessage(bot.message,error);}
   finally{setGenerating(false);abortController=null;}
 }
@@ -2633,7 +2644,7 @@ function showErrorInMessage(msgEl,error){
     return;
   }
 
-  if(errStr.startsWith("YouTube video analysis:")){
+  if(errStr.startsWith("YouTube video analysis:")||errStr.startsWith("Video file analysis:")){
     const message=document.createElement("span");message.style.color="var(--danger)";message.textContent=errStr;
     msgEl.replaceChildren(message);return;
   }
@@ -2805,10 +2816,10 @@ function buildSystemInstruction(){
   return finalInstruction;
 }
 
-async function streamAIResponse(botElement,userPrompt,signal,imageOverride,botRef,pdfOverride,contextLimit){
+async function streamAIResponse(botElement,userPrompt,signal,imageOverride,botRef,pdfOverride,contextLimit,videoOverride){
   const originId=currentChatId;
   const chatHasPdf=!!(chatHistories[originId]?.messages||[]).some(function(m){return !!m.pdfPathname;});
-  const useLocalKey=LOCAL_TEST_API_KEY&&LOCAL_TEST_API_KEY.trim()!==""&&!chatHasPdf&&!(pdfOverride&&pdfOverride.pathname);
+  const useLocalKey=LOCAL_TEST_API_KEY&&LOCAL_TEST_API_KEY.trim()!==""&&!chatHasPdf&&!(pdfOverride&&pdfOverride.pathname)&&!videoOverride;
   const url=useLocalKey?"direct":"/api/chat";
   const chat=getCurrentChat();
   if(!chat)throw new Error("Chat unavailable");
@@ -2820,6 +2831,13 @@ async function streamAIResponse(botElement,userPrompt,signal,imageOverride,botRe
   // or regenerate). A historical file may have expired or belong to a past session.
   // Its prior discussion remains available without falsely implying file access.
   const currentUser=conversationMessages[latestUserIndex];
+  if(currentUser?.content?.startsWith("[VIDEO_DATA]|")&&!videoOverride)throw new Error("Video file analysis: Reattach the original video to analyze it again.");
+  let videoRecord=null;
+  if(videoOverride){
+    const pending=await uploadVideoForAnalysis(videoOverride,botElement,signal);
+    if(signal?.aborted||chatHistories[originId]!==chat)throw new DOMException("Stopped","AbortError");
+    videoRecord=pending;
+  }
   const currentPdfPath=pdfOverride?.pathname||currentUser?.pdfPathname;
   const currentPdfReference=pdfOverride?.reference||currentUser?.pdfReference;
   const currentPdfName=pdfOverride?.name||currentUser?.pdfName||"document.pdf";
@@ -2830,6 +2848,10 @@ async function streamAIResponse(botElement,userPrompt,signal,imageOverride,botRe
     if(m.image){const split=m.image.split(",");const data=split[1];const mime=m.image.split(";")[0].replace("data:","");if(data)parts.push({inlineData:{mimeType:mime,data:data}});}
     if(index===latestUserIndex&&!m.pdfPathname&&!currentPdfRecord&&Array.isArray(m.pdfPages)){m.pdfPages.slice(0,4).forEach(function(page){if(typeof page==="string"&&page.startsWith("data:image/")){const split=page.split(",");const mime=page.slice(5,page.indexOf(";"));if(split[1])parts.push({inlineData:{mimeType:mime,data:split[1]}});}});}
     let msgText=m.content||"Analyze image.";
+    if(msgText.startsWith("[VIDEO_DATA]|")){
+      const videoParts=msgText.split("|"),question=videoParts.slice(2).join("|").trim()||"Summarize the video.";
+      msgText=index===latestUserIndex&&videoRecord?question:"A video named "+(videoParts[1]||"video")+" was attached earlier. The original file is not available for fresh analysis. Prior conversation only. User request: "+question;
+    }
     const storedPdf=m.pdfPathname||msgText.startsWith("[PDF_DATA]|")||(Array.isArray(m.pdfPages)&&m.pdfPages.length);
     if(storedPdf){
       const pdfParts=msgText.startsWith("[PDF_DATA]|")?msgText.split("|"):null;
@@ -2858,6 +2880,7 @@ async function streamAIResponse(botElement,userPrompt,signal,imageOverride,botRe
   }
   const payload={contents:contents,systemInstruction:{parts:[{text:finalInstruction}]},generationConfig:{temperature:aiTemperature},mode:activeMode,guestId:QUANTUM_USER_ID,conversationId:originId};
   if(currentPdfRecord)payload.pdfAttachment=currentPdfRecord;
+  if(videoRecord)payload.videoAttachment=videoRecord;
   const authHeaders=await getQuantumAuthHeaders();
   const response=await fetch(url,{method:"POST",headers:Object.assign({"Content-Type":"application/json"},authHeaders),body:JSON.stringify(payload),signal:signal});
   
@@ -2895,6 +2918,7 @@ async function processStream(response,botElement,userPrompt,botRef,originId,orig
     continuing:["Continuing response with another model","fa-arrows-rotate"],receiving:["Receiving AI response","fa-pen-fancy"],finishing:["Finishing response","fa-check"],
     diagram:["Requesting and validating diagram","fa-diagram-project"],pdf_provider:["Sending PDF to the AI model","fa-file-pdf"],
     youtube_video:["Analyzing YouTube video","fa-video"],youtube_fallback:["Trying another video model","fa-arrows-rotate"],youtube_verified:["Video input verified","fa-check"],
+    video_file_read:["Reading private video attachment","fa-file-video"],video_file_analyzing:["Analyzing video audio and visuals","fa-video"],video_file_fallback:["Trying another video model","fa-arrows-rotate"],video_file_verified:["Video input verified","fa-check"],
     thinking:["Request received",""],analyzing:["Preparing response context","fa-layer-group"],writing:["Preparing response",""]
   };
   function scrubClient(text,partial=true){
@@ -2962,7 +2986,7 @@ async function processStream(response,botElement,userPrompt,botRef,originId,orig
       try{
         const parsed=JSON.parse(data);
         if(parsed.type==="status"){
-          if(["youtube_video","youtube_fallback","youtube_verified"].includes(parsed.stage))isVideoResponse=true;
+          if(["youtube_video","youtube_fallback","youtube_verified","video_file_read","video_file_analyzing","video_file_fallback","video_file_verified"].includes(parsed.stage))isVideoResponse=true;
           if(typeof parsed.stage==="string")renderStage(parsed.stage);
           continue;
         }
@@ -3607,7 +3631,7 @@ async function startCall(){
   if(callActive)return;
   if(!recognition){showToast("Live voice is not supported in this browser.");return;}
   if(isGenerating){showToast("Wait for the current response before starting a call.");return;}
-  if(base64Image||pdfAttachment){showToast("Send or remove the pending attachment before starting a call.");return;}
+  if(base64Image||pdfAttachment||videoAttachment){showToast("Send or remove the pending attachment before starting a call.");return;}
   stopAllSpeech();clearLiveTimers();if(recognition._mode==="dictation")cancelRecognitionDraft();
   const session=++callSessionId;
   callActive = true;
@@ -3772,6 +3796,7 @@ async function callTakeSnapshot(){
 function ensureMathRenderer(){if(window.renderMathInElement)return Promise.resolve(true);return loadOptionalScript("https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js").then(function(){return loadOptionalScript("https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js");});}
 function loadOptionalScript(src){if(!window.__qcScriptPromises)window.__qcScriptPromises={};if(window.__qcScriptPromises[src])return window.__qcScriptPromises[src];window.__qcScriptPromises[src]=new Promise(function(resolve,reject){const script=document.createElement("script");script.src=src;script.async=true;script.onload=function(){resolve(true);};script.onerror=function(){reject(new Error("Optional script failed to load."));};document.head.appendChild(script);});return window.__qcScriptPromises[src];}
 function handleImage(e){
+  if(videoAttachment){showToast("Remove the pending video before attaching an image.");e.target.value="";return;}
   const file=e.target.files[0];
   if(!file)return;
   if(file.size>8*1024*1024){showToast("Image must be under 8MB");return;}
@@ -3805,11 +3830,12 @@ function updatePreviewVisibility(){
   const hasImg=!!base64Image;
   const hasPdf=!!pdfAttachment;
   const preview=document.getElementById("preview");
-  if(hasImg||hasPdf)preview.classList.add("active");
+  if(hasImg||hasPdf||videoAttachment)preview.classList.add("active");
   else preview.classList.remove("active");
 }
 
 async function handlePdf(e){
+  if(videoAttachment){showToast("Remove the pending video before attaching a PDF.");e.target.value="";return;}
   const file=e.target.files[0];
   if(!file)return;
   if(!window.pdfjsLib){try{await loadOptionalScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");configurePdfWorker();}catch(err){showToast("PDF reader could not load. Check your connection.");e.target.value="";return;}}
@@ -3874,6 +3900,57 @@ function removePdf(){
   const inp=document.getElementById("pdf-input");
   if(inp)inp.value="";
   updatePreviewVisibility();
+}
+function handleVideo(e){
+  const file=e.target.files?.[0];e.target.value="";if(!file)return;
+  if(!quantumAuthSession){openQuantumAuth("Sign in with Google to analyze videos.");return;}
+  if(base64Image||pdfAttachment){showToast("Remove or send the existing attachment before selecting a video.");return;}
+  if(isGenerating||callActive){showToast("Wait for the current chat or call to finish.");return;}
+  const byExt={mp4:"video/mp4",webm:"video/webm",mov:"video/quicktime"};
+  const mime=byExt[String(file.name).split(".").pop().toLowerCase()];
+  if(!mime||file.size<12||file.size>12*1024*1024){showToast("Select an MP4, WebM or MOV video up to 12 MB.");return;}
+  const name=String(file.name||"video").replace(/[|\r\n]/g," ").slice(0,120);
+  videoAttachment={file,name,mime,chatId:currentChatId};
+  document.getElementById("video-name").textContent=name;
+  document.getElementById("video-size").textContent=formatBytes(file.size)+" · Private video · Upload on send";
+  document.getElementById("video-preview-chip").style.display="";
+  updatePreviewVisibility();
+}
+function removeVideo(){
+  videoAttachment=null;
+  const chip=document.getElementById("video-preview-chip");if(chip)chip.style.display="none";
+  const input=document.getElementById("video-input");if(input)input.value="";
+  updatePreviewVisibility();
+}
+async function uploadVideoForAnalysis(video,botElement,signal){
+  const label=text=>{
+    const row=document.createElement("div");row.className="thinking-stage";
+    const icon=document.createElement("div");icon.className="stage-icon";icon.setAttribute("aria-hidden","true");const spinner=document.createElement("div");spinner.className="spinner";spinner.style.cssText="width:18px;height:18px;border-width:2px";icon.append(spinner);
+    const title=document.createElement("span");title.className="stage-title";title.textContent=text;
+    row.append(icon,title);botElement.replaceChildren(row);if(autoScrollEnabled)queueStreamFollow();
+  };
+  label("Preparing private video upload");
+  const headers=await getQuantumAuthHeaders();if(signal?.aborted)throw new DOMException("Stopped","AbortError");
+  const response=await fetch("/api/video-upload",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},headers),body:JSON.stringify({mime:video.mime,size:video.file.size}),signal});
+  const meta=await response.json().catch(()=>({}));if(!response.ok)throw new Error((meta.error||"Video file analysis: Could not prepare private upload."));
+  if(!meta.pathname||!meta.reference||meta.mime!==video.mime||meta.size!==video.file.size)throw new Error("Video file analysis: Invalid private upload response.");
+  let destination;try{destination=new URL(meta.uploadUrl);}catch{throw new Error("Video file analysis: Invalid upload destination.");}
+  if(destination.origin!=="https://vercel.com"||destination.pathname!=="/api/blob/"||destination.searchParams.get("pathname")!==meta.pathname||destination.username||destination.password)throw new Error("Video file analysis: Invalid upload destination.");
+  label("Uploading private video");
+  await new Promise((resolve,reject)=>{
+    if(signal?.aborted)return reject(new DOMException("Stopped","AbortError"));
+    const xhr=new XMLHttpRequest();
+    const abort=()=>xhr.abort();const finish=()=>signal?.removeEventListener("abort",abort);
+    xhr.open("PUT",destination.href);xhr.setRequestHeader("Content-Type",video.mime);xhr.setRequestHeader("x-vercel-blob-access","private");
+    xhr.timeout=120000;
+    xhr.upload.onprogress=e=>{if(e.lengthComputable&&!signal?.aborted)label("Uploading private video · "+Math.floor(e.loaded/e.total*100)+"%");};
+    xhr.onload=()=>{finish();xhr.status>=200&&xhr.status<300?resolve():reject(new Error("Video file analysis: Private upload failed. Reattach and try again."));};
+    xhr.onerror=xhr.ontimeout=()=>{finish();reject(new Error("Video file analysis: Network upload failed. Reattach and try again."));};
+    xhr.onabort=()=>{finish();reject(new DOMException("Stopped","AbortError"));};
+    signal?.addEventListener("abort",abort,{once:true});xhr.send(video.file);
+  });
+  label("Sending video for analysis");
+  return {pathname:meta.pathname,mime:meta.mime,size:meta.size,reference:meta.reference};
 }
 function formatBytes(bytes){
   if(bytes<1024)return bytes+" B";
