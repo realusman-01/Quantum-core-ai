@@ -151,7 +151,7 @@
   <div class="nav-item active" onclick="switchTab('dashboard', this)"><i class="fa-solid fa-chart-pie"></i> Dashboard</div>
   <div class="nav-item" onclick="switchTab('users', this)"><i class="fa-solid fa-users-gear"></i> User Control</div>
   <div class="nav-item" onclick="switchTab('memories', this)"><i class="fa-solid fa-brain"></i> Memory Control</div>
-  <div class="nav-item" onclick="switchTab('events', this)"><i class="fa-solid fa-comments"></i> Live Logs</div>
+  <div class="nav-item" onclick="switchTab('events', this)"><i class="fa-solid fa-comments"></i> Recent Logs</div>
   <div class="logout-btn" onclick="logout()"><i class="fa-solid fa-power-off"></i> Logout</div>
 </div>
 
@@ -165,18 +165,18 @@
     </div>
     <div class="error" id="error-msg" style="color:var(--danger); margin-bottom:15px; display:none; background:rgba(239,68,68,0.1); padding:10px; border-radius:8px; border:1px solid var(--danger);"></div>
     <div class="stats-grid">
-      <div class="stat-card"><h3>Total Events</h3><div class="value" id="stat-events">-</div></div>
-      <div class="stat-card"><h3>Total Memories</h3><div class="value" id="stat-memories">-</div></div>
-      <div class="stat-card"><h3>Banned Users</h3><div class="value" id="stat-banned" style="color:var(--danger);">-</div></div>
+      <div class="stat-card"><h3>Recent Events (up to 50)</h3><div class="value" id="stat-events">-</div></div>
+      <div class="stat-card"><h3>Recent Memories (up to 50)</h3><div class="value" id="stat-memories">-</div></div>
+      <div class="stat-card"><h3>Banned Users (up to 500)</h3><div class="value" id="stat-banned" style="color:var(--danger);">-</div></div>
     </div>
   </div>
 
   <div id="tab-users" class="data-section">
     <div class="header"><h2>User Control</h2></div>
-    <p style="color:var(--muted); font-size:13px; margin-bottom:15px;">Manage bans, unbans, and limits.</p>
+    <p style="color:var(--muted); font-size:13px; margin-bottom:15px;">Manage bans, unbans, and limits for recently seen users.</p>
     <div class="table-wrapper">
       <table>
-        <thead><tr><th>USER ID</th><th>STATUS</th><th>DAILY LIMIT</th><th>EST. TOKENS</th><th>ACTIONS</th></tr></thead>
+        <thead><tr><th>USER ID</th><th>STATUS</th><th>DAILY LIMIT</th><th>RECENT EST. TOKENS</th><th>ACTIONS</th></tr></thead>
         <tbody id="users-table-body"><tr><td colspan="5" style="text-align:center;">Loading...</td></tr></tbody>
       </table>
     </div>
@@ -235,353 +235,155 @@
 <div id="toast">Action Successful</div>
 
 <script>
-  // 🔴 YAHAN APNI DETAILS DAALO 🔴
-  const SUPABASE_URL = "https://lxykguzcbduihevdnqxo.supabase.co"; 
-  const SUPABASE_ANON_KEY = "sb_publishable_MB2IQunxTua-G4oLkweSWw_qDOZalQg"; 
+  "use strict";
+  let globalBans=[],globalMemories=[],modalAction=null,modalUserId=null,currentEditMemoryId=null,isAuthenticated=false;
+  const $=id=>document.getElementById(id);
 
-  let adminPassword = ""; 
-  let globalBans = [];
-  let globalMemories = []; 
-  let currentEditMemoryId = null;
-  
-  let modalAction = null;
-  let modalUserId = null;
-
-  async function checkPassword() {
-    const pass = document.getElementById('admin-pass').value;
-    if (!pass) return;
-    const btn = document.querySelector('.login-box button');
-    btn.innerText = "Authenticating...";
-
-    try {
-      const response = await fetch('/api/admin-login', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: pass })
-      });
-      const data = await response.json();
-
-      if (data.success) {
-        adminPassword = pass; 
-        localStorage.setItem('qc_admin_auth', 'true');
-        sessionStorage.setItem('qc_admin_pass_temp', pass);
-        document.getElementById('login-screen').style.display = 'none';
-        document.getElementById('sidebar').style.display = 'flex';
-        document.getElementById('main-content').style.display = 'flex';
-        fetchData();
-      } else {
-        document.getElementById('login-error').style.display = 'block';
-        setTimeout(() => document.getElementById('login-error').style.display = 'none', 3000);
-        btn.innerText = "Unlock Dashboard";
-      }
-    } catch (error) {
-      showToast("Server error: " + error.message, true);
-      btn.innerText = "Unlock Dashboard";
+  async function adminRequest(path,body){
+    const response=await fetch(path,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.success){
+      const error=new Error(data.error||"The server could not complete this action.");error.status=response.status;throw error;
     }
+    return data;
   }
 
-  function logout() {
-    localStorage.removeItem('qc_admin_auth');
-    sessionStorage.removeItem('qc_admin_pass_temp');
-    location.reload();
+  function showLogin(message=""){
+    isAuthenticated=false;globalBans=[];globalMemories=[];modalAction=null;modalUserId=null;currentEditMemoryId=null;
+    $("sidebar").style.display="none";$("main-content").style.display="none";$("login-screen").style.display="";
+    ["users-table-body","memories-table-body","events-table-body"].forEach(id=>$(id).replaceChildren());
+    $("universal-modal").classList.remove("active");$("memory-modal").classList.remove("active");
+    $("admin-pass").value="";
+    $("login-error").textContent=message;$("login-error").style.display=message?"block":"none";
   }
-
-  if (localStorage.getItem('qc_admin_auth') === 'true') {
-    adminPassword = sessionStorage.getItem('qc_admin_pass_temp') || "";
-    document.getElementById('login-screen').style.display = 'none';
-    document.getElementById('sidebar').style.display = 'flex';
-    document.getElementById('main-content').style.display = 'flex';
+  function showDashboard(){
+    isAuthenticated=true;$("login-screen").style.display="none";$("sidebar").style.display="flex";$("main-content").style.display="flex";
+    $("login-error").style.display="none";$("admin-pass").value="";
     fetchData();
   }
 
-  function switchTab(tabId, navEl) {
-    document.querySelectorAll('.data-section').forEach(el => el.classList.remove('active'));
-    document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-    document.getElementById('tab-' + tabId).classList.add('active');
-    navEl.classList.add('active');
+  async function checkPassword(){
+    const pass=$("admin-pass").value;if(!pass)return;
+    const btn=document.querySelector(".login-box button");if(btn.disabled)return;
+    btn.disabled=true;btn.textContent="Authenticating…";$("login-error").style.display="none";
+    try{await adminRequest("/api/admin-login",{action:"login",password:pass});showDashboard();}
+    catch(error){$("login-error").textContent=error.message;$("login-error").style.display="block";}
+    finally{btn.disabled=false;btn.textContent="Unlock Dashboard";$("admin-pass").value="";}
   }
 
-  function showToast(msg, isError = false) {
-    const toast = document.getElementById('toast');
-    toast.innerText = msg;
-    toast.className = isError ? 'show error' : 'show';
-    setTimeout(() => { toast.className = ''; }, 3000);
+  async function logout(){
+    try{await adminRequest("/api/admin-login",{action:"logout"});showLogin();}
+    catch(e){showToast("Logout could not be confirmed. Please retry.",true);}
   }
 
-  function showModal(title, desc, action, userId, isPrompt, defaultVal = '') {
-    document.getElementById('modal-title').innerText = title;
-    document.getElementById('modal-desc').innerText = desc;
-    const input = document.getElementById('modal-input');
-    const confirmBtn = document.getElementById('modal-confirm-btn');
-    
-    if (isPrompt) {
-      input.style.display = 'block';
-      input.value = defaultVal;
-      input.focus();
-      confirmBtn.className = 'btn-save';
-    } else {
-      input.style.display = 'none';
-      confirmBtn.className = 'btn-danger'; 
-    }
-    
-    modalAction = action;
-    modalUserId = userId;
-    document.getElementById('universal-modal').classList.add('active');
+  async function restoreSession(){
+    // Remove credentials saved by the previous implementation.
+    try{localStorage.removeItem("qc_admin_auth");sessionStorage.removeItem("qc_admin_pass_temp");}catch{}
+    try{await adminRequest("/api/admin-login",{action:"status"});showDashboard();}
+    catch(e){showLogin(e.status===401?"":e.message);}
   }
 
-  function closeModal() {
-    document.getElementById('universal-modal').classList.remove('active');
-    modalAction = null;
-    modalUserId = null;
+  function switchTab(tabId,navEl){
+    document.querySelectorAll(".data-section").forEach(el=>el.classList.remove("active"));
+    document.querySelectorAll(".nav-item").forEach(el=>el.classList.remove("active"));
+    $("tab-"+tabId).classList.add("active");navEl.classList.add("active");
+  }
+  let toastTimer;
+  function showToast(msg,isError=false){const toast=$("toast");toast.textContent=msg;toast.className=isError?"show error":"show";clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.className="",3000);}
+  function makeCell(row,text,cls){const td=document.createElement("td");if(cls)td.className=cls;td.textContent=String(text??"");row.append(td);return td;}
+  function badge(cell,text,cls){const span=document.createElement("span");span.className="badge "+cls;span.textContent=text;cell.append(span);}
+  function button(cell,label,cls,onClick){const b=document.createElement("button");b.type="button";b.className="action-btn "+cls;b.textContent=label;b.addEventListener("click",onClick);cell.append(b);return b;}
+  function empty(table,columns,message){const row=document.createElement("tr"),cell=makeCell(row,message);cell.colSpan=columns;cell.style.textAlign="center";table.append(row);}
+
+  function showModal(title,desc,action,userId,isPrompt,defaultVal=""){
+    $("modal-title").textContent=title;$("modal-desc").textContent=desc;
+    const input=$("modal-input"),confirmBtn=$("modal-confirm-btn");
+    input.style.display=isPrompt?"block":"none";input.value=isPrompt?defaultVal:"";
+    confirmBtn.className=isPrompt?"btn-save":"btn-danger";modalAction=action;modalUserId=userId;
+    $("universal-modal").classList.add("active");if(isPrompt)input.focus();
+  }
+  function closeModal(){$("universal-modal").classList.remove("active");modalAction=null;modalUserId=null;}
+  async function confirmModal(){
+    if(!modalAction||!modalUserId)return;
+    const action=modalAction,user=modalUserId,value=$("modal-input").value.trim();
+    if($("modal-input").style.display==="block"&&!/^\d+$/.test(value)){showToast("Enter a whole number.",true);return;}
+    if(action==="delete_memory"){const id=currentEditMemoryId;closeModal();await sendAdminAction(action,null,{memoryId:id});return;}
+    closeModal();await executeAction(action,user,value);
   }
 
-  // 🚨 THE BUG FIX: Variables save before closing
-  async function confirmModal() {
-    if (!modalAction || !modalUserId) return;
-    const inputVal = document.getElementById('modal-input').value;
-    
-    if (document.getElementById('modal-input').style.display === 'block' && !inputVal) {
-      showToast("Please enter a value", true); return;
-    }
-    
-    const actionToRun = modalAction;
-    const userToRun = modalUserId;
-    
-    closeModal();
-    await executeAction(actionToRun, userToRun, inputVal);
-  }
-
-  async function fetchData() {
-    const errorEl = document.getElementById('error-msg');
-    const refreshBtn = document.getElementById('refresh-btn');
-    errorEl.style.display = 'none';
-    refreshBtn.classList.add('loading');
-    
-    if (SUPABASE_URL.includes("YOUR_PROJECT") || SUPABASE_ANON_KEY.includes("YOUR_ANON")) {
-      errorEl.innerText = "Error: Supabase URL ya Key nahi dali gayi! Code ke andar apni keys daalein.";
-      errorEl.style.display = 'block';
-      refreshBtn.classList.remove('loading');
-      return;
-    }
-
-    const headers = { "apikey": SUPABASE_ANON_KEY, "Authorization": `Bearer ${SUPABASE_ANON_KEY}` };
-
-    try {
-      const [eventsRes, memRes, bansRes, limitsRes] = await Promise.all([
-        fetch(`${SUPABASE_URL}/rest/v1/conversation_events?select=*&order=created_at.desc&limit=50`, { headers }),
-        fetch(`${SUPABASE_URL}/rest/v1/memories?select=*&order=created_at.desc&limit=50`, { headers }),
-        fetch(`${SUPABASE_URL}/rest/v1/blocked_users?select=*`, { headers }),
-        fetch(`${SUPABASE_URL}/rest/v1/user_limits?select=*`, { headers })
-      ]);
-
-      const events = eventsRes.ok ? await eventsRes.json() : [];
-      const memories = memRes.ok ? await memRes.json() : [];
-      const bans = bansRes.ok ? await bansRes.json() : [];
-      const limits = limitsRes.ok ? await limitsRes.json() : [];
-      
-      globalBans = bans; 
-      globalMemories = memories;
-
-      document.getElementById('stat-events').innerText = events.length || 0;
-      document.getElementById('stat-memories').innerText = memories.length || 0;
-      document.getElementById('stat-banned').innerText = bans.length || 0;
-
-      const eventUsers = events.map(e => e.user_id);
-      const banUsers = bans.map(b => b.user_id);
-      const limitUsers = limits.map(l => l.user_id);
-      const uniqueUsers = [...new Set([...eventUsers, ...banUsers, ...limitUsers])].filter(Boolean);
-
-      // Render Users
-      document.getElementById('users-table-body').innerHTML = uniqueUsers.length ? uniqueUsers.map((uId, i) => {
-        const banInfo = bans.find(b => b.user_id === uId);
-        const limitInfo = limits.find(l => l.user_id === uId);
-        
-        let statusBadge = '<span class="badge badge-bot">ACTIVE</span>';
-        let actionBtns = '';
-
-        if (banInfo) {
-          statusBadge = `<span class="badge badge-banned">${banInfo.ban_type === 'permanent' ? 'BANNED PERM' : 'BANNED TEMP'}</span>`;
-        } else if (limitInfo && limitInfo.current_usage >= limitInfo.daily_limit) {
-          statusBadge = `<span class="badge badge-limited">LIMITED (${limitInfo.current_usage}/${limitInfo.daily_limit})</span>`;
-        } else if (limitInfo) {
-          statusBadge = `<span class="badge badge-limited" style="background:rgba(245,158,11,0.1); border-color:rgba(245,158,11,0.2); color:#f59e0b;">${limitInfo.current_usage}/${limitInfo.daily_limit}</span>`;
-        }
-
-        actionBtns += `<button class="action-btn btn-unban" onclick="triggerAction('unban', '${uId}')"><i class="fa-solid fa-unlock"></i> Unban</button>`;
-
-        if (!banInfo) {
-          actionBtns += `<button class="action-btn btn-ban" onclick="triggerAction('ban_permanent', '${uId}')">Ban</button>`;
-          actionBtns += `<button class="action-btn btn-ban" onclick="triggerAction('ban_temporary', '${uId}')">Temp</button>`;
-          actionBtns += `<button class="action-btn btn-limit" onclick="triggerAction('set_limit', '${uId}')">Limit</button>`;
-        }
-        
-        if (limitInfo) {
-          actionBtns += `<button class="action-btn btn-reset" onclick="triggerAction('reset_limit', '${uId}')"><i class="fa-solid fa-rotate-left"></i> Reset</button>`;
-        }
-
-        const userEvents = events.filter(e => e.user_id === uId);
-        const estTokens = userEvents.reduce((sum, e) => sum + Math.ceil((e.content ? e.content.length : 0) / 4), 0);
-
-        return `
-          <tr style="animation: slideUp 0.3s ease ${i * 0.05}s both;">
-            <td><small>${uId}</small></td>
-            <td>${statusBadge}</td>
-            <td>${limitInfo ? limitInfo.daily_limit + ' msgs' : 'Default'}</td>
-            <td><strong style="color:var(--primary);">~${estTokens}</strong></td>
-            <td>${actionBtns}</td>
-          </tr>
-        `;
-      }).join('') : '<tr><td colspan="5" style="text-align:center; color:var(--muted);">No users found.</td></tr>';
-
-      // Render Memories
-      document.getElementById('memories-table-body').innerHTML = memories.length ? memories.map((m, i) => `
-        <tr style="animation: slideUp 0.3s ease ${i * 0.05}s both;">
-          <td><small>${m.user_id.slice(0, 15)}...</small></td>
-          <td><span class="badge badge-user">${m.memory_type || 'Memory'}</span></td>
-          <td class="text-wrap">${m.content}</td>
-          <td>
-            <button class="action-btn btn-edit" onclick="openEditMemory('${m.id}')"><i class="fa-solid fa-pen"></i></button>
-            <button class="action-btn btn-delete" onclick="deleteMemory('${m.id}')"><i class="fa-solid fa-trash"></i></button>
-          </td>
-        </tr>
-      `).join('') : '<tr><td colspan="4" style="text-align:center; color:var(--muted);">No memories found.</td></tr>';
-
-      // Render Events
-      document.getElementById('events-table-body').innerHTML = events.length ? events.map((e, i) => `
-        <tr style="animation: slideUp 0.3s ease ${i * 0.05}s both;">
-          <td><small>${e.user_id ? e.user_id.slice(0,15) : 'N/A'}...</small></td>
-          <td><span class="badge ${e.role === 'user' ? 'badge-user' : 'badge-bot'}">${e.role.toUpperCase()}</span></td>
-          <td class="text-wrap">${e.content ? e.content.replace(/</g, "&lt;") : ''}</td>
-        </tr>
-      `).join('') : '<tr><td colspan="3" style="text-align:center; color:var(--muted);">No events found.</td></tr>';
-
-    } catch (err) {
-      errorEl.innerText = "Fetch Error: " + err.message;
-      errorEl.style.display = 'block';
-    } finally {
-      refreshBtn.classList.remove('loading');
-    }
-  }
-
-  function triggerAction(action, userId) {
-    if (action === 'ban_permanent') {
-      showModal("Permanent Ban", `Are you sure you want to PERMANENTLY ban user: ${userId}?`, action, userId, false);
-    } 
-    else if (action === 'ban_temporary') {
-      showModal("Temporary Ban", "How many hours should the user be banned for?", action, userId, true, "24");
-    }
-    else if (action === 'set_limit') {
-      showModal("Set Daily Limit", "How many messages per day is allowed?", action, userId, true, "50");
-    }
-    else if (action === 'unban') {
-      const isBanned = globalBans.some(b => b.user_id === userId);
-      if (!isBanned) { showToast("This user is not banned!", true); return; }
-      showModal("Unban User", `Are you sure you want to unban this user?`, action, userId, false);
-    }
-    else if (action === 'reset_limit') {
-      showModal("Reset Limit", `Reset today's message count for this user?`, action, userId, false);
-    }
-  }
-
-  async function executeAction(action, userId, inputVal) {
-    if (!adminPassword) {
-      adminPassword = prompt("Session expired. Enter Admin Password to confirm:");
-      if (!adminPassword) return;
-      sessionStorage.setItem('qc_admin_pass_temp', adminPassword);
-    }
-
-    let payload = { password: adminPassword, action: action, userId: userId };
-    
-    if (action === 'ban_temporary') payload.durationHours = parseInt(inputVal);
-    if (action === 'set_limit') payload.limit = parseInt(inputVal);
-
-    try {
-      const res = await fetch('/api/admin-action', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      
-      const data = await res.json();
-      if (data.success) {
-        showToast(data.msg);
-        fetchData(); 
-      } else {
-        showToast("Failed: " + (data.error || "Unknown error"), true);
+  let fetching=false;
+  async function fetchData(){
+    if(!isAuthenticated||fetching)return;fetching=true;
+    const errorEl=$("error-msg"),refresh=$("refresh-btn");errorEl.style.display="none";refresh.classList.add("loading");refresh.disabled=true;
+    try{
+      const {events,memories,bans,limits}=await adminRequest("/api/admin-action",{action:"get_data"});
+      if(!isAuthenticated)return;
+      if(![events,memories,bans,limits].every(Array.isArray))throw new Error("Dashboard data is invalid.");
+      globalBans=bans;globalMemories=memories;
+      $("stat-events").textContent=events.length;$("stat-memories").textContent=memories.length;$("stat-banned").textContent=bans.length;
+      const users=[...new Set([...events,...bans,...limits].map(x=>x.user_id))].filter(Boolean);
+      const userTable=$("users-table-body");userTable.replaceChildren();
+      for(const id of users){
+        const row=document.createElement("tr"),ban=bans.find(x=>x.user_id===id),limit=limits.find(x=>x.user_id===id);
+        makeCell(row,id);const status=makeCell(row,"");
+        if(ban)badge(status,ban.ban_type==="permanent"?"BANNED PERM":"BANNED TEMP","badge-banned");
+        else if(limit)badge(status,limit.current_usage>=limit.daily_limit?"LIMITED ("+limit.current_usage+"/"+limit.daily_limit+")":limit.current_usage+"/"+limit.daily_limit,"badge-limited");
+        else badge(status,"ACTIVE","badge-bot");
+        makeCell(row,limit?limit.daily_limit+" msgs":"Default");
+        const tokenCount=events.filter(e=>e.user_id===id).reduce((sum,e)=>sum+Math.ceil(String(e.content||"").length/4),0);
+        makeCell(row,"~"+tokenCount);const actions=makeCell(row,"");
+        if(ban)button(actions,"Unban","btn-unban",()=>triggerAction("unban",id));
+        else {button(actions,"Ban","btn-ban",()=>triggerAction("ban_permanent",id));button(actions,"Temp","btn-ban",()=>triggerAction("ban_temporary",id));button(actions,"Limit","btn-limit",()=>triggerAction("set_limit",id));}
+        if(limit)button(actions,"Reset","btn-reset",()=>triggerAction("reset_limit",id));
+        userTable.append(row);
       }
-    } catch (e) {
-      showToast("Network Error: " + e.message, true);
-    }
-  }
-
-  function openEditMemory(id) {
-    const mem = globalMemories.find(m => m.id === id);
-    if (!mem) return;
-    currentEditMemoryId = id;
-    document.getElementById('memory-edit-input').value = mem.content;
-    document.getElementById('memory-modal').classList.add('active');
-  }
-
-  function closeMemoryModal() {
-    document.getElementById('memory-modal').classList.remove('active');
-    currentEditMemoryId = null;
-  }
-
-  async function saveMemory() {
-    const newContent = document.getElementById('memory-edit-input').value.trim();
-    if (!newContent || !currentEditMemoryId) return;
-    
-    const btn = document.querySelector('#memory-modal .btn-save');
-    btn.innerText = "Saving...";
-    
-    await sendAdminAction('update_memory', null, { memoryId: currentEditMemoryId, newContent: newContent });
-    btn.innerText = "Save Changes";
-    closeMemoryModal();
-    fetchData();
-  }
-
-  async function deleteMemory(id) {
-    modalAction = 'delete_memory';
-    modalUserId = 'MEMORY'; 
-    currentEditMemoryId = id;
-    
-    document.getElementById('modal-title').innerText = "Delete Memory";
-    document.getElementById('modal-desc').innerText = "Are you sure you want to permanently delete this memory from the AI's brain?";
-    document.getElementById('modal-input').style.display = 'none';
-    document.getElementById('modal-confirm-btn').className = 'btn-danger';
-    document.getElementById('universal-modal').classList.add('active');
-  }
-
-  async function sendAdminAction(action, userId, extraPayload = {}) {
-    let payload = { password: adminPassword, action: action, userId: userId, ...extraPayload };
-
-    try {
-      const res = await fetch('/api/admin-action', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      
-      const data = await res.json();
-      if (data.success) {
-        showToast(data.msg);
-        fetchData(); 
-      } else {
-        showToast("Failed: " + (data.error || "Unknown error"), true);
+      if(!users.length)empty(userTable,5,"No users found.");
+      const memoryTable=$("memories-table-body");memoryTable.replaceChildren();
+      for(const m of memories){
+        const row=document.createElement("tr");makeCell(row,String(m.user_id||"").slice(0,15)+"…");badge(makeCell(row,""),m.memory_type||"Memory","badge-user");makeCell(row,m.content,"text-wrap");
+        const actions=makeCell(row,"");button(actions,"Edit","btn-edit",()=>openEditMemory(m.id));button(actions,"Delete","btn-delete",()=>deleteMemory(m.id));memoryTable.append(row);
       }
-    } catch (e) {
-      showToast("Network Error: " + e.message, true);
-    }
+      if(!memories.length)empty(memoryTable,4,"No memories found.");
+      const eventsTable=$("events-table-body");eventsTable.replaceChildren();
+      for(const e of events){
+        const row=document.createElement("tr");makeCell(row,String(e.user_id||"N/A").slice(0,15)+"…");badge(makeCell(row,""),String(e.role||"Unknown").toUpperCase(),e.role==="user"?"badge-user":"badge-bot");makeCell(row,e.content,"text-wrap");eventsTable.append(row);
+      }
+      if(!events.length)empty(eventsTable,3,"No events found.");
+    }catch(error){if(error.status===401){showLogin("Your session expired. Sign in again.");return;}errorEl.textContent="Fetch error: "+error.message;errorEl.style.display="block";showToast(error.message,true);}
+    finally{fetching=false;refresh.classList.remove("loading");refresh.disabled=false;}
   }
 
-  // Override confirm for memory deletion
-  const originalConfirmModal = confirmModal;
-  confirmModal = async function() {
-    if (modalAction === 'delete_memory' && modalUserId === 'MEMORY') {
-      const memId = currentEditMemoryId;
-      closeModal();
-      await sendAdminAction('delete_memory', null, { memoryId: memId });
-    } else {
-      originalConfirmModal();
-    }
+  function triggerAction(action,userId){
+    if(action==="ban_permanent")showModal("Permanent Ban","Are you sure you want to permanently ban this user?",action,userId,false);
+    else if(action==="ban_temporary")showModal("Temporary Ban","How many hours should this user be banned?",action,userId,true,"24");
+    else if(action==="set_limit")showModal("Set Daily Limit","How many messages per day may this user send?",action,userId,true,"50");
+    else if(action==="unban"){if(!globalBans.some(b=>b.user_id===userId)){showToast("This user is not banned.",true);return;}showModal("Unban User","Remove this user's ban?",action,userId,false);}
+    else if(action==="reset_limit")showModal("Reset Limit","Reset the user's message count for today?",action,userId,false);
   }
+  async function executeAction(action,userId,value){
+    const extra={};
+    if(action==="ban_temporary")extra.durationHours=Number(value);
+    if(action==="set_limit")extra.limit=Number(value);
+    await sendAdminAction(action,userId,extra);
+  }
+  function openEditMemory(id){
+    const memory=globalMemories.find(m=>m.id===id);if(!memory)return;
+    currentEditMemoryId=id;$("memory-edit-input").value=String(memory.content||"");$("memory-modal").classList.add("active");
+  }
+  function closeMemoryModal(){$("memory-modal").classList.remove("active");currentEditMemoryId=null;}
+  async function saveMemory(){
+    const newContent=$("memory-edit-input").value.trim();if(!newContent||!currentEditMemoryId)return;
+    if(newContent.length>1000){showToast("Memory text is limited to 1000 characters.",true);return;}
+    const btn=document.querySelector("#memory-modal .btn-save");if(btn.disabled)return;btn.disabled=true;btn.textContent="Saving…";
+    try{const ok=await sendAdminAction("update_memory",null,{memoryId:currentEditMemoryId,newContent});if(ok)closeMemoryModal();}
+    finally{btn.disabled=false;btn.textContent="Save Changes";}
+  }
+  function deleteMemory(id){currentEditMemoryId=id;showModal("Delete Memory","Permanently delete this memory?", "delete_memory","MEMORY",false);}
+  async function sendAdminAction(action,userId,extra={}){
+    try{const data=await adminRequest("/api/admin-action",{action,userId,...extra});showToast(data.msg||"Action completed.");await fetchData();return true;}
+    catch(e){if(e.status===401){showLogin("Your session expired. Sign in again.");return false;}showToast(e.message,true);return false;}
+  }
+  restoreSession();
 </script>
 </body>
 </html>
