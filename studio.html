@@ -58,6 +58,30 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.side{position:absolute;inset:0 18% 0 0;z-index:8;display:none}.side.open{display:flex}.right{display:none}.right.mobile-show{display:flex;position:absolute;inset:0;z-index:9;width:100%;box-shadow:-18px 0 50px #0009}.hide-mobile{display:none}.project-select{max-width:22vw}}
 @media(max-width:620px){.app{grid-template-rows:60px minmax(0,1fr) 28px}.top{padding:0 9px;gap:5px}.brand{font-size:11px;letter-spacing:.5px}.brand small{font-size:8px;letter-spacing:1.4px}.mark{width:34px;height:34px;margin-right:5px}.actions{gap:4px}.actions .btn{min-width:36px;min-height:38px;padding:8px 9px}.project-select{width:96px;min-width:78px;max-width:27vw;font-size:10px;padding:0 5px}.mobile-tabs button{min-width:0;padding:8px 3px;font-size:11px}.toolbar{height:50px;gap:5px;padding:0 7px}.toolbar .btn{padding:8px 9px;font-size:10px;min-height:36px}.tabs{font-size:10px}.agent textarea{height:92px}.intro{padding:14px}.intro strong{font-size:15px}.log{padding:12px}.agent{padding:11px}.agent-foot{font-size:9px}.agent-foot .btn{font-size:11px}.side{inset:0 12% 0 0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+/* Mobile-first code workspace */
+@media(max-width:900px){
+ .main{grid-template-columns:minmax(0,1fr)!important}.center{width:100%;min-width:0}
+ .side{position:absolute;inset:0 auto 0 0;width:min(82vw,310px);z-index:12}
+ .right.mobile-show{position:absolute;inset:0;z-index:13;width:100%;max-width:none}
+ .toolbar{overflow-x:auto;flex-wrap:nowrap;min-width:0}.toolbar>*{flex:0 0 auto}
+ .work{min-width:0;overflow:hidden}#editor,#monacoEditor,.editor{width:100%;max-width:100%;min-width:0}
+ .editor textarea{white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:hidden;padding:14px 12px;font-size:12px;line-height:1.65}
+ .console{height:min(36vh,240px)}
+}
+@media(max-width:620px){
+ html,body{height:100%;overflow:hidden}.app{height:100dvh;min-height:0;grid-template-rows:54px minmax(0,1fr) 25px}
+ .top{height:54px;min-width:0;overflow:hidden}.brand{max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .actions{min-width:0;overflow-x:auto;scrollbar-width:none}.actions::-webkit-scrollbar,.toolbar::-webkit-scrollbar{display:none}
+ .actions .btn{min-width:34px;padding:7px 8px;font-size:11px}.project-select{width:90px;max-width:24vw;min-width:68px}
+ .mobile-tabs{display:flex;position:relative;z-index:2}.mobile-tabs button{min-width:0;flex:1;padding:10px 3px;font-size:11px}
+ .toolbar{height:46px;padding:0 7px;gap:5px}.toolbar .btn{min-height:34px;padding:7px 8px;font-size:10px}
+ .tabs{min-width:55px;max-width:27vw;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ .work{height:auto;min-height:0;flex:1}#monacoEditor,.monaco-editor,.monaco-editor .overflow-guard{max-width:100%!important}
+ .monaco-editor .margin{width:34px!important}.console{height:32vh;max-height:220px}
+ .console-log{font-size:10px;padding:8px}.side{width:min(86vw,300px)}.right.mobile-show{width:100%;inset:0}
+ .agent textarea{min-height:78px;height:88px;font-size:12px}.agent{padding:9px}.intro{padding:12px}.log{padding:10px}
+}
+@media(hover:none) and (pointer:coarse){.btn:hover{transform:none;box-shadow:none}.mobile-tabs button,.btn{touch-action:manipulation}}
 </style></head><body><div class="app">
 <header class="top"><div class="brand"><span class="mark"><i class="fa-solid fa-code"></i></span>QUANTUM STUDIO<small>BUILD · CODE · CREATE</small></div><div class="actions"><select id="projectSelect" class="project-select" aria-label="Switch project"></select><button class="btn" id="back">← <span class="hide-mobile">Quantum Core</span></button><button class="btn" id="import" aria-label="Import project"><i class="fa-solid fa-file-import"></i><span class="hide-mobile"> Import</span></button><button class="btn" id="undoChanges" aria-label="Undo agent changes"><i class="fa-solid fa-rotate-left"></i><span class="hide-mobile"> Undo</span></button><button class="btn" id="export" aria-label="Export project"><i class="fa-solid fa-file-export"></i><span class="hide-mobile"> Export</span></button><button class="btn primary" id="newProject">+ <span class="hide-mobile">New project</span></button></div></header>
 <main class="main"><aside class="side" id="side"><div class="head">PROJECT EXPLORER <span><button class="btn" id="newFile">+ File</button> <button class="btn mobile-only" id="closeFiles" aria-label="Close files">×</button></span></div><div class="project-name" id="projectName">My Project</div><div class="tree" id="tree"></div><div class="side-foot"><button class="btn" id="rename">Rename</button><button class="btn" id="deleteFile">Delete file</button><button class="btn" id="delete">Delete project</button></div></aside>
@@ -116,14 +140,11 @@ function run(){
   const closeScript="<"+"/script>";
   const safeCss=css.replace(/<\/style/gi,"<\\/style");
   const styleTag=css?"<style>\n"+safeCss+"\n</style>":"";
-  if(js.trim()){
+  const isModuleJs=/^\s*(?:import\s|export\s)|\bawait\s+(?:fetch|import)\s*\(/m.test(js);
+  if(js.trim()&&!isModuleJs){
     try{new Function(js)}
     catch(error){
-      const match=String(error&&error.message||error).match(/(?:line|:)\s*(\d+)/i);
-      const line=match?Number(match[1]):0;
-      const lines=js.split(/\r?\n/);
-      const detail=line>0?"\nLine "+line+": "+(lines[line-1]||""):"";
-      consoleWrite("[SYNTAX ERROR] "+(error.message||error)+detail);
+      consoleWrite("[SYNTAX ERROR] "+(error.message||error)+"\nReview the current JavaScript file before running.");
       toast("JavaScript syntax error. See Console.");
       $("console").classList.add("show");
       return;
@@ -131,7 +152,7 @@ function run(){
   }
   const encodedJs=btoa(unescape(encodeURIComponent(js)));
   const monitor="<script>(function(){var send=function(type,args){try{parent.postMessage({kind:'qc-preview',type:type,message:Array.prototype.map.call(args,function(x){try{return typeof x==='string'?x:JSON.stringify(x)}catch(e){return String(x)}}).join(' ')},'*')}catch(e){}};var oldLog=console.log,oldWarn=console.warn,oldError=console.error;console.log=function(){send('log',arguments);oldLog.apply(console,arguments)};console.warn=function(){send('warn',arguments);oldWarn.apply(console,arguments)};console.error=function(){send('error',arguments);oldError.apply(console,arguments)};window.onerror=function(message,source,line,col,error){send('error',[message+' (line '+line+', column '+(col||0)+')'+(error&&error.stack?'\\n'+error.stack:'')])};window.onunhandledrejection=function(event){send('error',[event.reason&&event.reason.stack||event.reason&&event.reason.message||event.reason||'Unhandled promise rejection'])};window.addEventListener('error',function(event){if(event.target&&event.target!==window){var target=event.target;send('error',['Resource failed to load: '+(target.src||target.href||target.tagName)])}},true)})();"+closeScript;
-  const scripts=monitor+(js?"<script>try{(0,eval)(decodeURIComponent(escape(atob('"+encodedJs+"'))))}catch(e){console.error(e&&e.stack||e)}"+closeScript:"");
+  const scripts=monitor+(js?(isModuleJs?"<script type=\"module\">const src=decodeURIComponent(escape(atob('"+encodedJs+"')));const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));import(url).catch(e=>console.error(e&&e.stack||e))"+closeScript:"<script>try{(0,eval)(decodeURIComponent(escape(atob('"+encodedJs+"'))))}catch(e){console.error(e&&e.stack||e)}"+closeScript):"");
   let html=htmlFile;
   const headClose=new RegExp("<"+"/head>","i");
   const bodyClose=new RegExp("<"+"/body>","i");
