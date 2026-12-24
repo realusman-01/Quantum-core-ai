@@ -25,11 +25,22 @@ const event=(res,value)=>res.write('data: '+JSON.stringify(value)+'\n\n');
  event(pending,{type:'status',stage:'unknown',status:'<img src=x onerror=alert(1)>'});await p.waitForTimeout(100);assert.equal(await p.locator('#chat-box [data-live-stage]').textContent(),'Waiting for AI response');assert.equal(await p.locator('#chat-box img[src=x]').count(),0);
  event(pending,{type:'chunk',text:'<thought>INTERNAL_PRIVATE'});await p.waitForTimeout(150);assert(!((await p.locator('#chat-box').innerText()).includes('INTERNAL_PRIVATE')));assert.equal(await p.locator('#chat-box [data-live-stage]').textContent(),'Waiting for AI response');
  event(pending,{type:'chunk',text:'</thought>First answer. '});await p.locator('#chat-box .chat-live-progress').waitFor();await p.locator('#chat-box').getByText(/First answer/).waitFor();
- await show('continuing','Continuing response with another model');assert((await p.locator('#chat-box').innerText()).includes('First answer.'));
+ await show('continuing','Automatically continuing response');assert((await p.locator('#chat-box').innerText()).includes('First answer.'));
  event(pending,{type:'chunk',text:'Second answer.'});await p.locator('#chat-box').getByText(/Second answer/).waitFor();await show('finishing','Finishing response');
  assert(await p.locator('#chat-box').evaluate(el=>el.scrollWidth<=el.clientWidth+2));
  event(pending,{type:'done'});pending.end();await p.locator('#action-btn[aria-label="Send message"]').waitFor();
- assert.equal(await p.locator('#chat-box [data-live-stage]').count(),0);const final=await p.locator('#chat-box').innerText();assert(final.includes('First answer. Second answer.')&&!final.includes('INTERNAL_PRIVATE'));assert.equal(await p.locator('#chat-status').textContent(),'Ready');assert.equal(errors.length,0,errors.join('\n'));await p.close();
+ assert.equal(await p.locator('#chat-box [data-live-stage]').count(),0);const final=await p.locator('#chat-box').innerText();assert(final.includes('First answer. Second answer.')&&!final.includes('INTERNAL_PRIVATE'));assert.equal(await p.locator('#chat-status').textContent(),'Ready');assert.equal(errors.length,0,errors.join('\n'));
+ // Exhausted recovery is preserved, not sent as a new user message or used to generate an image.
+ pending=null;await p.locator('#user-input').fill('QA second request');await p.locator('#action-btn').click();
+ for(let x=0;x<40&&!pending;x++)await p.waitForTimeout(50);assert(pending);
+ pending.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache'});
+ event(pending,{type:'chunk',text:'[IMAGE_GEN] synthetic incomplete output'});
+ event(pending,{type:'chunk',text:'\n\n_Response incomplete: automatic recovery could not finish this answer._'});
+ event(pending,{type:'done',incomplete:true});pending.end();
+ await p.locator('#action-btn[aria-label="Send message"]').waitFor();
+ assert.match(await p.locator('#chat-box').innerText(),/Response incomplete/);
+ assert.equal(await p.locator('#chat-box [data-live-stage]').count(),0);
+ assert.equal(errors.length,0,errors.join('\n'));await p.close();
  }console.log('Real chat progress UI PASS: pending, search, provider, safe unknown state, hidden private text, preserved partial answer during fallback, finish and cleanup at 320/390/430px.');}
  finally{await b.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});

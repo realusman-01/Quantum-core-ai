@@ -3034,7 +3034,7 @@ async function processStream(response,botElement,userPrompt,botRef,originId,orig
   const reader=response.body.getReader();
   const decoder=new TextDecoder("utf-8");
   let buffer="",fullText="",rafId=null,lastRenderTime=0;
-  let sourcesList = [], sawDone=false, providerDone=false, streamFinished=false;
+  let sourcesList = [], sawDone=false, providerDone=false, streamFinished=false, incompleteReply=false;
   let isVideoResponse=false;
   let activeStage="request_pending";
   const MIN_RENDER_INTERVAL=78;
@@ -3046,7 +3046,7 @@ async function processStream(response,botElement,userPrompt,botRef,originId,orig
     search_check:["Checking if web search is needed","fa-magnifying-glass"],
     searching:["Searching the web","fa-magnifying-glass"],sources_ready:["Web sources received","fa-check"],search_empty:["No web sources found","fa-circle-info"],
     provider_wait:["Waiting for AI response",""],provider_fallback:["Trying another AI model","fa-arrows-rotate"],
-    continuing:["Continuing response with another model","fa-arrows-rotate"],receiving:["Receiving AI response","fa-pen-fancy"],finishing:["Finishing response","fa-check"],
+    continuing:["Automatically continuing response","fa-arrows-rotate"],receiving:["Receiving AI response","fa-pen-fancy"],finishing:["Finishing response","fa-check"],
     diagram:["Requesting and validating diagram","fa-diagram-project"],pdf_provider:["Sending PDF to the AI model","fa-file-pdf"],
     youtube_video:["Analyzing YouTube video","fa-video"],youtube_fallback:["Trying another video model","fa-arrows-rotate"],youtube_verified:["Video input verified","fa-check"],
     video_file_read:["Reading private video attachment","fa-file-video"],video_file_analyzing:["Analyzing video audio and visuals","fa-video"],video_file_fallback:["Trying another video model","fa-arrows-rotate"],video_file_verified:["Video input verified","fa-check"],
@@ -3128,7 +3128,7 @@ async function processStream(response,botElement,userPrompt,botRef,originId,orig
           streamError.isQuantumStreamError=true;
           throw streamError;
         }
-        if(parsed.type==="done"){sawDone=true;continue;}
+        if(parsed.type==="done"){sawDone=true;incompleteReply=parsed.incomplete===true;continue;}
         if(parsed.candidates?.some(c=>c.finishReason==="STOP"))providerDone=true;
         const parts=parsed.candidates?.[0]?.content?.parts;const chunk=Array.isArray(parts)?parts.filter(p=>p&&!p.thought&&typeof p.text==="string").map(p=>p.text).join(""):"";
         if(chunk)receiveChunk(chunk);
@@ -3149,7 +3149,7 @@ async function processStream(response,botElement,userPrompt,botRef,originId,orig
   if(fullText.trim()){
     let displayText = fullText;
     // Video content is untrusted text, never an automatic image-generation command.
-    const imagePrompt=isVideoResponse?null:extractImagePrompt(displayText);
+    const imagePrompt=isVideoResponse||incompleteReply?null:extractImagePrompt(displayText);
     
     if(imagePrompt){
       const latestChat=chatHistories[originId]===originChat?originChat:null;
