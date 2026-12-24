@@ -33,3 +33,42 @@ function studioRoutewayEligible(authUser) {
   // retention policies are not verified for public/customer project data.
   return Boolean(process.env.ROUTEWAY_API_KEY && studioPilotEligible(authUser));
 }
+
+// Automatic routing can prioritize a lighter *existing core* fallback for
+// short general Ask requests only. Builds, code analysis, images and explicit
+// Thorough mode retain the full core order and the configured provider priority.
+function studioRouteProfile({preference,readOnly,includeCode,hasImage,textLength}){
+  const mode=preference==='thorough'?'thorough':'auto';
+  const lightweight=preference==='auto'&&readOnly&&!includeCode&&!hasImage&&textLength<=600;
+  return {mode,lightweight,label:lightweight?'Quick answer':readOnly?'Detailed answer':'Implementation'};
+}
+// Short best-effort cooldown for the already-authorized personal pilot. It
+// never represents an upstream quota balance; the durable quota gates remain.
+const studioPilotCooldowns=new Map();
+function studioPilotCooldownKey(authUser,model){
+  if(!studioPilotEligible(authUser)||!authUser?.id||studioProviderName(model)==='Gemini')return null;
+  return studioProviderName(model)+':'+authUser.id;
+}
+function studioPilotCooling(authUser,model,now=Date.now()){
+  const key=studioPilotCooldownKey(authUser,model);if(!key)return false;
+  const until=studioPilotCooldowns.get(key)||0;
+  if(until<=now)studioPilotCooldowns.delete(key);
+  return until>now;
+}
+function studioRecordPilotCooldown(authUser,model,error,now=Date.now()){
+  const key=studioPilotCooldownKey(authUser,model);
+  if(!key||studioPolicyFailure(error)||error.category!=='provider_http')return;
+  const seconds=error.status===402?120:error.status===429?Math.max(30,Math.min(120,error.retryAfterSeconds||60)):[500,502,503,504].includes(error.status)?10:0;
+  if(!seconds)return;
+  for(const [entry,until] of studioPilotCooldowns)if(until<=now)studioPilotCooldowns.delete(entry);
+  if(studioPilotCooldowns.size>=32&&!studioPilotCooldowns.has(key))studioPilotCooldowns.delete(studioPilotCooldowns.keys().next().value);
+  studioPilotCooldowns.set(key,Math.max(studioPilotCooldowns.get(key)||0,now+seconds*1000));
+}
+function studioWait(ms,signal){
+  if(signal.aborted)return Promise.resolve(false);
+  return new Promise(resolve=>{
+    const finish=value=>{clearTimeout(timer);signal.removeEventListener('abort',cancel);resolve(value);};
+    const cancel=()=>finish(false),timer=setTimeout(()=>finish(true),ms);
+    signal.addEventListener('abort',cancel,{once:true});
+  });
+}

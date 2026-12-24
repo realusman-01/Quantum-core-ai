@@ -1,7 +1,7 @@
-async function studioOpenRouterAllowance() {
+async function studioOpenRouterAllowance(parentSignal) {
   const abort=new AbortController(), timer=setTimeout(()=>abort.abort(),5000);
   try{
-    const response=await fetch('https://openrouter.ai/api/v1/key',{method:'GET',redirect:'error',signal:abort.signal,headers:{Authorization:'Bearer '+process.env.OPENROUTER_API_KEY}});
+    const response=await fetch('https://openrouter.ai/api/v1/key',{method:'GET',redirect:'error',signal:parentSignal?AbortSignal.any([abort.signal,parentSignal]):abort.signal,headers:{Authorization:'Bearer '+process.env.OPENROUTER_API_KEY}});
     if(!response.ok){
       console.warn('[Studio Agent] OpenRouter quota metadata unavailable',{status:response.status});
       if([401,402,403,429].includes(response.status))throw new StudioFailure('provider_http',{status:response.status,reason:'key_preflight_rejected'});
@@ -17,10 +17,10 @@ async function studioOpenRouterAllowance() {
 // Discover exact currently eligible endpoints without sending project context.
 // The ZDR list can also contain Safety Retention endpoints, so explicitly
 // require safety_retention:false and pin the verified endpoint tag.
-async function studioOpenRouterRoutes(maxTokens) {
+async function studioOpenRouterRoutes(maxTokens,parentSignal) {
   const abort=new AbortController(), timer=setTimeout(()=>abort.abort(),5000);
   try {
-    const response=await fetch('https://openrouter.ai/api/v1/endpoints/zdr',{method:'GET',redirect:'error',signal:abort.signal});
+    const response=await fetch('https://openrouter.ai/api/v1/endpoints/zdr',{method:'GET',redirect:'error',signal:parentSignal?AbortSignal.any([abort.signal,parentSignal]):abort.signal});
     if(!response.ok) throw new StudioFailure('provider_http',{status:response.status,reason:'no_endpoint'});
     const data=await response.json();
     if(!Array.isArray(data?.data)) throw new StudioFailure('provider_http',{status:503,reason:'no_endpoint'});

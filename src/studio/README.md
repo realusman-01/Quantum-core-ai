@@ -123,3 +123,22 @@ remain explicit GitHub/Vercel dashboard actions. The existing deployment
 check reports the exact linked commit's available GitHub deployment status;
 the Studio does not request Vercel credentials, new GitHub scopes, paid
 capacity, or silently write to production.
+
+## Smart routing
+
+Auto and Thorough are routing preferences, not provider/model selectors.
+Auto prioritizes a lighter model from the already eligible core fallback
+chain only for short general read-only questions without project code or
+images. Thorough, code analysis, images and Build keep the existing full
+provider order, output budget and eligibility checks. No preference can
+enable an unapproved, paid or personal-pilot model for public users.
+
+Confirmed personal-pilot capacity/quota failures can trigger a short
+in-process cooldown (10–120 seconds), while eligible backups continue
+with unchanged context. It is an advisory local cooldown, not a shared
+provider health dashboard or remaining token balance; durable quota
+checks still apply. Activity reports real generation-attempt count and
+elapsed time without exposing model names. Stop cancels in-flight
+generation and prevents new fallback calls when stream cancellation
+reaches the server. At most one server-side patch repair is permitted;
+a subsequent fresh valid patch is not mislabeled as a repair.

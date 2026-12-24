@@ -578,6 +578,45 @@ function studioRoutewayEligible(authUser) {
   // retention policies are not verified for public/customer project data.
   return Boolean(process.env.ROUTEWAY_API_KEY && studioPilotEligible(authUser));
 }
+
+// Automatic routing can prioritize a lighter *existing core* fallback for
+// short general Ask requests only. Builds, code analysis, images and explicit
+// Thorough mode retain the full core order and the configured provider priority.
+function studioRouteProfile({preference,readOnly,includeCode,hasImage,textLength}){
+  const mode=preference==='thorough'?'thorough':'auto';
+  const lightweight=preference==='auto'&&readOnly&&!includeCode&&!hasImage&&textLength<=600;
+  return {mode,lightweight,label:lightweight?'Quick answer':readOnly?'Detailed answer':'Implementation'};
+}
+// Short best-effort cooldown for the already-authorized personal pilot. It
+// never represents an upstream quota balance; the durable quota gates remain.
+const studioPilotCooldowns=new Map();
+function studioPilotCooldownKey(authUser,model){
+  if(!studioPilotEligible(authUser)||!authUser?.id||studioProviderName(model)==='Gemini')return null;
+  return studioProviderName(model)+':'+authUser.id;
+}
+function studioPilotCooling(authUser,model,now=Date.now()){
+  const key=studioPilotCooldownKey(authUser,model);if(!key)return false;
+  const until=studioPilotCooldowns.get(key)||0;
+  if(until<=now)studioPilotCooldowns.delete(key);
+  return until>now;
+}
+function studioRecordPilotCooldown(authUser,model,error,now=Date.now()){
+  const key=studioPilotCooldownKey(authUser,model);
+  if(!key||studioPolicyFailure(error)||error.category!=='provider_http')return;
+  const seconds=error.status===402?120:error.status===429?Math.max(30,Math.min(120,error.retryAfterSeconds||60)):[500,502,503,504].includes(error.status)?10:0;
+  if(!seconds)return;
+  for(const [entry,until] of studioPilotCooldowns)if(until<=now)studioPilotCooldowns.delete(entry);
+  if(studioPilotCooldowns.size>=32&&!studioPilotCooldowns.has(key))studioPilotCooldowns.delete(studioPilotCooldowns.keys().next().value);
+  studioPilotCooldowns.set(key,Math.max(studioPilotCooldowns.get(key)||0,now+seconds*1000));
+}
+function studioWait(ms,signal){
+  if(signal.aborted)return Promise.resolve(false);
+  return new Promise(resolve=>{
+    const finish=value=>{clearTimeout(timer);signal.removeEventListener('abort',cancel);resolve(value);};
+    const cancel=()=>finish(false),timer=setTimeout(()=>finish(true),ms);
+    signal.addEventListener('abort',cancel,{once:true});
+  });
+}
 // @studio-end routing
 // @studio-source routeway
 function studioRoutewayMessages(requestContents,instruction) {
@@ -698,10 +737,10 @@ async function callStudioInferaft(requestContents, instruction, maxTokens, signa
 // response, key label, balance, identity, token or any user context.
 // @studio-end inferaft
 // @studio-source openrouter
-async function studioOpenRouterAllowance() {
+async function studioOpenRouterAllowance(parentSignal) {
   const abort=new AbortController(), timer=setTimeout(()=>abort.abort(),5000);
   try{
-    const response=await fetch('https://openrouter.ai/api/v1/key',{method:'GET',redirect:'error',signal:abort.signal,headers:{Authorization:'Bearer '+process.env.OPENROUTER_API_KEY}});
+    const response=await fetch('https://openrouter.ai/api/v1/key',{method:'GET',redirect:'error',signal:parentSignal?AbortSignal.any([abort.signal,parentSignal]):abort.signal,headers:{Authorization:'Bearer '+process.env.OPENROUTER_API_KEY}});
     if(!response.ok){
       console.warn('[Studio Agent] OpenRouter quota metadata unavailable',{status:response.status});
       if([401,402,403,429].includes(response.status))throw new StudioFailure('provider_http',{status:response.status,reason:'key_preflight_rejected'});
@@ -717,10 +756,10 @@ async function studioOpenRouterAllowance() {
 // Discover exact currently eligible endpoints without sending project context.
 // The ZDR list can also contain Safety Retention endpoints, so explicitly
 // require safety_retention:false and pin the verified endpoint tag.
-async function studioOpenRouterRoutes(maxTokens) {
+async function studioOpenRouterRoutes(maxTokens,parentSignal) {
   const abort=new AbortController(), timer=setTimeout(()=>abort.abort(),5000);
   try {
-    const response=await fetch('https://openrouter.ai/api/v1/endpoints/zdr',{method:'GET',redirect:'error',signal:abort.signal});
+    const response=await fetch('https://openrouter.ai/api/v1/endpoints/zdr',{method:'GET',redirect:'error',signal:parentSignal?AbortSignal.any([abort.signal,parentSignal]):abort.signal});
     if(!response.ok) throw new StudioFailure('provider_http',{status:response.status,reason:'no_endpoint'});
     const data=await response.json();
     if(!Array.isArray(data?.data)) throw new StudioFailure('provider_http',{status:503,reason:'no_endpoint'});
@@ -1799,10 +1838,14 @@ export default {
     ? {temperature:0.15, maxOutputTokens:studioReadOnly?4096:24576, responseMimeType:'application/json', responseJsonSchema:studioReadOnly?STUDIO_ANSWER_SCHEMA:body.studioExcerpts===true?excerptSchema:STUDIO_RESPONSE_SCHEMA, candidateCount:1}
     : {temperature:Number.isFinite(requestedTemperature)?Math.max(0,Math.min(2,requestedTemperature)):0.7,maxOutputTokens:Math.min(24576,Math.max(Number.isFinite(requestedTokens)?Math.floor(requestedTokens):0,12288))};
   const encoder = new TextEncoder();
+  const studioStreamAbort=new AbortController();
+  const studioSignal=AbortSignal.any([req.signal,studioStreamAbort.signal]);
 
   const stream = new ReadableStream({
+    cancel(){if(isStudioAgentRequest)studioStreamAbort.abort();},
     async start(controller) {
-      const send = obj => controller.enqueue(encoder.encode(sseEvent(obj)));
+      const closeCancelledStudio=()=>{if(!studioStreamAbort.signal.aborted){try{controller.close();}catch{}}};
+      const send = obj => {if(!isStudioAgentRequest||!studioSignal.aborted)controller.enqueue(encoder.encode(sseEvent(obj)));};
       // Status events describe observed stages, never model-private reasoning.
       const studioStatus = (stage,status,detail='') => send({type:'status',stage,status,detail});
       const chatStatus=(stage,status)=>send({type:'status',stage,status});
@@ -1938,16 +1981,28 @@ export default {
 
         if (!isDiagram && !hasPdfAttachment) {
           if (isStudioAgentRequest) {
-            const agentChain = GEMINI_MODEL_CHAIN.core;
-            const useXKiro=!studioHasImage&&studioXKiroEligible(authUser);
-            const xKiroTest=useXKiro&&body?.studioBackupTest==='xkiro';
-            const useRouteway=!studioHasImage&&studioRoutewayEligible(authUser)&&!xKiroTest;
-            const routewayTest=useRouteway&&body?.studioBackupTest==='routeway';
-            const useOpenRouter=!studioHasImage&&studioOpenRouterEligible(authUser)&&!xKiroTest&&!useRouteway;
+            if(studioSignal.aborted){closeCancelledStudio();return;}
+            const routingRequested=['auto','thorough'].includes(body?.studioRouting);
+            const profile=studioRouteProfile({preference:body?.studioRouting,readOnly:studioReadOnly,includeCode:studioIntent.includeCode,hasImage:studioHasImage,textLength:userText.length});
+            const agentChain = profile.lightweight?[...GEMINI_MODEL_CHAIN.core].reverse():GEMINI_MODEL_CHAIN.core;
+            let generationAttempts=0;
+            const routeStarted=Date.now();
+            if(routingRequested)studioStatus('routing_profile','Routing: '+profile.label,profile.lightweight?'Prioritizing a lighter existing route for this short read-only question.': 'Using the full eligible coding route; validation and free-tier limits remain in effect.');
+            const cooling=model=>studioPilotCooling(authUser,model);
+            const xKiroEligible=!studioHasImage&&studioXKiroEligible(authUser);
+            const xKiroTest=xKiroEligible&&body?.studioBackupTest==='xkiro';
+            const useXKiro=xKiroEligible&&!cooling(XKIRO_STUDIO_MODELS[0]);
+            const routewayEligible=!studioHasImage&&studioRoutewayEligible(authUser)&&!xKiroTest;
+            const routewayTest=routewayEligible&&body?.studioBackupTest==='routeway';
+            const useRouteway=routewayEligible&&!cooling(ROUTEWAY_STUDIO_MODELS[0]);
+            const openRouterEligible=!studioHasImage&&studioOpenRouterEligible(authUser)&&!xKiroTest&&!routewayEligible;
+            const useOpenRouter=openRouterEligible&&!cooling(OPENROUTER_STUDIO_MODELS[0]);
+            const pilotCooling=xKiroEligible&&!useXKiro||routewayEligible&&!useRouteway||openRouterEligible&&!useOpenRouter||studioInferaftEligible(authUser)&&cooling(INFERAFT_STUDIO_MODEL);
+            if(routingRequested&&pilotCooling)studioStatus('routing_cooldown','A route is temporarily paused','Recent capacity or quota response; eligible backup routes continue. This is not a quota balance.');
             // A dedicated, verified pilot user may exercise the backup directly
             // without exhausting the primary. Public or guest requests cannot.
-            const backupTest=useOpenRouter && body?.studioBackupTest===true;
-            let useInferaft=!studioHasImage&&studioInferaftEligible(authUser)&&!backupTest&&!xKiroTest&&!routewayTest;
+            const backupTest=openRouterEligible && body?.studioBackupTest===true;
+            let useInferaft=!studioHasImage&&studioInferaftEligible(authUser)&&!cooling(INFERAFT_STUDIO_MODEL)&&!backupTest&&!xKiroTest&&!routewayTest;
             if (useInferaft) {
               try { await consumeRateLimit(req,{kind:'user',id:userId},'studio_inferaft_pilot',12); }
               catch { useInferaft=false; studioStatus('provider_fallback','Using backup model','Primary pilot allowance unavailable. Project context is preserved.'); }
@@ -1961,14 +2016,15 @@ export default {
             let openRouterDeadline=0, openRouterBlocked=false, policyBlocked=false, openRouterRetried=false;
             let openRouterRoutes=null;
             const prepareOpenRouter=async()=>{
-              if(!useOpenRouter||openRouterBlocked||openRouterRoutes)return;
+              if(studioSignal.aborted||!useOpenRouter||openRouterBlocked||openRouterRoutes)return;
               openRouterDeadline=Math.min(deadline-(useXKiro?65000:50000),Date.now()+(useXKiro?40000:50000));
               try{
-                const [,routes]=await Promise.all([studioOpenRouterAllowance(),studioOpenRouterRoutes(generationConfig.maxOutputTokens)]);
+                const [,routes]=await Promise.all([studioOpenRouterAllowance(studioSignal),studioOpenRouterRoutes(generationConfig.maxOutputTokens,studioSignal)]);
                 openRouterRoutes=routes;
                 if(!routes.size)throw new StudioFailure('provider_http',{status:404,reason:'no_eligible_data_policy'});
               }catch(error){
                 openRouterBlocked=true;
+                studioRecordPilotCooldown(authUser,OPENROUTER_STUDIO_MODELS[0],error);
                 console.warn('[Studio Agent] OpenRouter preflight rejected',studioDiagnostic(error));
                 studioStatus('provider_fallback','Backup model unavailable','No confirmed eligible endpoint or available quota. Project context is preserved.');
               }
@@ -1981,6 +2037,7 @@ export default {
             const nextProvider=()=>nextOpenRouter()||nextRouteway()||nextXKiro()||agentChain[0];
             let transientModel = null;
             const runStudio = async (model, requestContents = contents, phase='implementation') => {
+              if(studioSignal.aborted)throw new StudioFailure('cancelled');
               const isInferaft=model===INFERAFT_STUDIO_MODEL, isOpenRouter=studioOpenRouterModel(model), isXKiro=studioXKiroModel(model), isRouteway=studioRoutewayModel(model);
               let routewayMaxTokens=0;
               if(isRouteway){
@@ -1988,8 +2045,9 @@ export default {
                 routewayAttempted=true;
                 const preflight=new AbortController(), preflightTimer=setTimeout(()=>preflight.abort(),5000);
                 try{
-                  const eligible=await studioRoutewayCatalog(requestContents,finalInstruction,generationConfig.maxOutputTokens,preflight.signal);
+                  const eligible=await studioRoutewayCatalog(requestContents,finalInstruction,generationConfig.maxOutputTokens,AbortSignal.any([preflight.signal,studioSignal]));
                   model=eligible.model;routewayMaxTokens=eligible.maxTokens;
+                  if(studioSignal.aborted)throw new StudioFailure('cancelled');
                   // Six calls/day at <=60K conservative total context each.
                   try{await consumeRateLimit(req,{kind:'user',id:userId},'studio_routeway_pilot',6);}catch{throw new StudioFailure('provider_http',{status:429,reason:'local_pilot_quota'});}
                 }catch(error){throw error instanceof StudioFailure?error:new StudioFailure('provider_unavailable');}
@@ -2000,8 +2058,9 @@ export default {
                 xKiroAttempted=true; // one generation maximum, including repair
                 const preflight=new AbortController(), preflightTimer=setTimeout(()=>preflight.abort(),5000);
                 try{
-                  xKiroModels=await studioXKiroCatalog(preflight.signal);
+                  xKiroModels=await studioXKiroCatalog(AbortSignal.any([preflight.signal,studioSignal]));
                   model=xKiroModels[0];
+                  if(studioSignal.aborted)throw new StudioFailure('cancelled');
                   try{await consumeRateLimit(req,{kind:'user',id:userId},'studio_xkiro_pilot',10);}catch{throw new StudioFailure('provider_http',{status:429,reason:'local_pilot_quota'});}
                 }catch(error){throw error instanceof StudioFailure?error:new StudioFailure('provider_unavailable');}
                 finally{clearTimeout(preflightTimer);}
@@ -2009,10 +2068,12 @@ export default {
               if(isOpenRouter){
                 await prepareOpenRouter();
                 if(openRouterBlocked||triedOpenRouter.has(model)||!openRouterRoutes?.has(model)) throw new StudioFailure('provider_unavailable');
+                if(studioSignal.aborted)throw new StudioFailure('cancelled');
                 triedOpenRouter.add(model);
                 try{await consumeRateLimit(req,{kind:'user',id:userId},'studio_openrouter_pilot',20);}
                 catch{openRouterBlocked=true;throw new StudioFailure('provider_http',{status:429,reason:'local_pilot_quota'});}
               }
+              if(studioSignal.aborted)throw new StudioFailure('cancelled');
               const remaining=(isOpenRouter?Math.min(deadline,openRouterDeadline):isRouteway?deadline-(useXKiro?65000:40000):isXKiro?deadline-40000:deadline)-Date.now();
               if (remaining < 1000) throw new StudioFailure('deadline');
               const key = isInferaft ? process.env.INFERAFT_API_KEY : isOpenRouter ? process.env.OPENROUTER_API_KEY : isRouteway ? process.env.ROUTEWAY_API_KEY : isXKiro ? process.env.XKIRO_API_KEY : process.env.GEMINI_API_KEY;
@@ -2020,12 +2081,14 @@ export default {
               const abort = new AbortController();
               const attemptBudget=Math.min(isInferaft?45000:(isOpenRouter||isRouteway||isXKiro)?35000:60000,remaining);
               const attemptDeadline=Date.now()+attemptBudget;
+              const attemptSignal=AbortSignal.any([abort.signal,studioSignal]);
               const timer = setTimeout(()=>abort.abort(),attemptBudget);
               try {
+                generationAttempts++;
                 studioStatus(studioReadOnly?'answer_request':phase==='repair'?'repair_request':phase==='retry'?'retry_request':'generation_request',studioReadOnly?'Preparing an answer':phase==='repair'?'Requesting syntax repair':phase==='retry'?'Retrying implementation':'Generating implementation',studioReadOnly?'Waiting for a read-only answer.':'Waiting for a complete structured file patch.');
-                if(isInferaft) return await callStudioInferaft(requestContents,finalInstruction,generationConfig.maxOutputTokens,abort.signal);
+                if(isInferaft) return await callStudioInferaft(requestContents,finalInstruction,generationConfig.maxOutputTokens,attemptSignal);
                 if(isOpenRouter){
-                  const attempt=()=>callStudioOpenRouter(model,requestContents,finalInstruction,generationConfig.maxOutputTokens,abort.signal,openRouterRoutes.get(model));
+                  const attempt=()=>callStudioOpenRouter(model,requestContents,finalInstruction,generationConfig.maxOutputTokens,attemptSignal,openRouterRoutes.get(model));
                   try{return await attempt();}
                   catch(error){
                     // Retry only a confirmed upstream capacity error with a
@@ -2037,22 +2100,22 @@ export default {
                     const waitSeconds=Math.max(1,error.retryAfterSeconds);
                     console.warn('[Studio Agent] OpenRouter upstream retry',{model,...studioDiagnostic(error)});
                     studioStatus('retry_request','Retrying implementation','Provider capacity retry in '+waitSeconds+'s; project context is unchanged.');
-                    await new Promise(resolve=>setTimeout(resolve,waitSeconds*1000));
-                    if(abort.signal.aborted||attemptDeadline-Date.now()<10000)throw error;
+                    if(!await studioWait(waitSeconds*1000,studioSignal))throw new StudioFailure('cancelled');
+                    if(attemptSignal.aborted||attemptDeadline-Date.now()<10000)throw error;
                     try{await consumeRateLimit(req,{kind:'user',id:userId},'studio_openrouter_pilot',20);}
                     catch{openRouterBlocked=true;throw new StudioFailure('provider_http',{status:429,reason:'local_pilot_quota'});}
-                    if(abort.signal.aborted||attemptDeadline-Date.now()<1000)throw error;
-                    return await attempt();
+                    if(attemptSignal.aborted||attemptDeadline-Date.now()<1000)throw error;
+                    generationAttempts++;return await attempt();
                   }
                 }
-                if(isRouteway)return await callStudioRouteway(model,requestContents,finalInstruction,routewayMaxTokens,abort.signal);
+                if(isRouteway)return await callStudioRouteway(model,requestContents,finalInstruction,routewayMaxTokens,attemptSignal);
                 if(isXKiro){
-                  const result=await callStudioXKiro(model,requestContents,finalInstruction,generationConfig.maxOutputTokens,abort.signal);
+                  const result=await callStudioXKiro(model,requestContents,finalInstruction,generationConfig.maxOutputTokens,attemptSignal);
                   console.info('[Studio Agent] xKiro response validated',{model});
                   return result;
                 }
                 const response = await fetch(`${GEMINI_API}${model}:generateContent?key=${encodeURIComponent(key)}`, {
-                  method:'POST', headers:{'Content-Type':'application/json'},signal:abort.signal,
+                  method:'POST', headers:{'Content-Type':'application/json'},signal:attemptSignal,
                   body:JSON.stringify({contents:requestContents,systemInstruction:{parts:[{text:finalInstruction}]},generationConfig})
                 });
                 if (!response.ok) throw new StudioFailure('provider_http',{status:response.status});
@@ -2065,7 +2128,7 @@ export default {
                   if(isOpenRouter&&([401,402,429].includes(error.status)||error.category==='provider_cost_mismatch'))openRouterBlocked=true;
                   throw error;
                 }
-                throw new StudioFailure(abort.signal.aborted||error?.name==='AbortError'?'timeout':'provider_network');
+                throw new StudioFailure(studioSignal.aborted?'cancelled':abort.signal.aborted||error?.name==='AbortError'?'timeout':'provider_network');
               } finally { clearTimeout(timer); }
             };
             // A syntactically invalid but otherwise well-formed patch gets
@@ -2073,6 +2136,7 @@ export default {
             let repairAttempted = false;
             const validatedStudio = async (model,phase='implementation') => {
               let result = await runStudio(model,studioReadContents,phase);
+              let repairedThisProposal=false;
               if(studioReadOnly){
                 const answer=JSON.parse(result);
                 // This boundary is enforced on the server, not only by a prompt.
@@ -2118,6 +2182,7 @@ export default {
                   })) throw new StudioFailure('repair_changed_operations');
                   verification = verifyStudioSyntax(result);
                   if (verification.diagnostics.length) throw new StudioFailure('repair_syntax_invalid');
+                  repairedThisProposal=true;
                 } catch (error) {
                   const failure = error instanceof StudioFailure?error:new StudioFailure('repair_unexpected');
                   failure.repairFailed=true;
@@ -2130,7 +2195,7 @@ export default {
                 ? 'Static syntax checked: '+verification.checked+' complete JavaScript/JSON file(s) on the server.'
                 : 'No complete JavaScript/JSON writes to syntax-check on the server.') +
                 (patch.operations.some(op=>op.type==='replace')?' Excerpt replacements are reconstructed and checked locally before applying.':'');
-              patch.summary = patch.summary.slice(0,11500) + '\n\n' + (repairAttempted ? 'Repaired syntax errors. ' : '') + note + ' HTML, TypeScript, JSX, imports, runtime behavior and framework builds are not verified by this check.';
+              patch.summary = patch.summary.slice(0,11500) + '\n\n' + (repairedThisProposal ? 'Repaired syntax errors. ' : '') + note + ' HTML, TypeScript, JSX, imports, runtime behavior and framework builds are not verified by this check.';
               studioStatus('patch_ready','Proposal ready for workspace checks',note+' Files have not been changed yet.');
               return JSON.stringify(patch);
             };
@@ -2138,12 +2203,14 @@ export default {
             const failures = [];
             const reportFailure = (model,error,phase) => {
               const diagnostic=studioDiagnostic(error);
+              if(!error.repairFailed)studioRecordPilotCooldown(authUser,model,error);
               failures.push(diagnostic);
               console.warn('[Studio Agent] Completion rejected',{model,phase,...diagnostic});
               const reason = diagnostic.repairFailed ? 'Syntax repair did not pass checks.' : (model===INFERAFT_STUDIO_MODEL||studioOpenRouterModel(model)||studioRoutewayModel(model)||studioXKiroModel(model)) && diagnostic.category==='provider_http' && [402,429].includes(diagnostic.status) ? 'Provider quota or rate limit reached.' : diagnostic.category==='provider_http' && [429,500,502,503,504].includes(diagnostic.status) ? 'Provider temporarily unavailable or busy.' : ['timeout','deadline','provider_network'].includes(diagnostic.category) ? 'Provider connection or time limit.' : diagnostic.finishReason==='MAX_TOKENS' ? 'Provider reached its output limit.' : 'Provider response did not pass validation.';
               studioStatus('attempt_rejected','Model attempt unsuccessful',reason+' No files were applied.');
             };
             for (const model of candidates) {
+              if(studioSignal.aborted){closeCancelledStudio();return;}
               if(studioOpenRouterModel(model)){
                 await prepareOpenRouter();
                 if(openRouterBlocked||triedOpenRouter.has(model)||!openRouterRoutes?.has(model)||openRouterDeadline-Date.now()<4000)continue;
@@ -2152,12 +2219,15 @@ export default {
               if(studioXKiroModel(model)&&(xKiroAttempted||deadline-Date.now()<=45000))continue;
               try {
                 const result = await validatedStudio(model);
+                if(studioSignal.aborted){closeCancelledStudio();return;}
+                if(routingRequested)studioStatus('routing_summary','Validated response ready',generationAttempts+' generation attempt(s) · '+Math.round((Date.now()-routeStarted)/1000)+'s. No unvalidated partial files applied.');
                 console.info('[Studio Agent] Completion validated',studioRoutewayModel(model)?{provider:'Routeway'}:studioXKiroModel(model)?{provider:'xKiro'}:{model});
                 send({type:'chunk',text:result});
                 send({type:'done'});
                 controller.close();
                 return;
               } catch (error) {
+                if(studioSignal.aborted){closeCancelledStudio();return;}
                 reportFailure(model,error,'initial');
                 if(studioPolicyFailure(error)){policyBlocked=true;break;}
                 if(model===INFERAFT_STUDIO_MODEL||studioOpenRouterModel(model)||studioRoutewayModel(model)||studioXKiroModel(model)){
@@ -2167,7 +2237,6 @@ export default {
                   await prepareOpenRouter();
                   const next=nextProvider();
                   studioStatus('provider_fallback','Continuing with backup model','The previous provider was unavailable or its proposal failed checks. Original project context is preserved; no partial files were applied.');
-                  repairAttempted=false;
                   continue;
                 }
                 if (error.repairFailed) {repairFailed=true;break;}
@@ -2176,11 +2245,13 @@ export default {
             }
             if (!policyBlocked && !repairFailed && transientModel && deadline-Date.now()>4000) {
               try {
-                await new Promise(resolve=>setTimeout(resolve,1200));
+                if(!await studioWait(1200,studioSignal)){closeCancelledStudio();return;}
                 const result = await validatedStudio(transientModel,'retry');
+                if(studioSignal.aborted){closeCancelledStudio();return;}
+                if(routingRequested)studioStatus('routing_summary','Validated response ready',generationAttempts+' generation attempt(s) · '+Math.round((Date.now()-routeStarted)/1000)+'s. No unvalidated partial files applied.');
                 console.info('[Studio Agent] Gemini completion validated',{model:transientModel,phase:'retry'});
                 send({type:'chunk',text:result}); send({type:'done'}); controller.close(); return;
-              } catch (error) { reportFailure(transientModel,error,'retry'); repairFailed = Boolean(error.repairFailed); }
+              } catch (error) { if(studioSignal.aborted){closeCancelledStudio();return;}reportFailure(transientModel,error,'retry'); repairFailed = Boolean(error.repairFailed); }
             }
             const capacityOnly = failures.length && failures.every(f=>['timeout','deadline','provider_network'].includes(f.category)||(f.category==='provider_http'&&[429,500,502,503,504].includes(f.status)));
             const truncated = failures.some(f=>f.finishReason==='MAX_TOKENS'||f.finishReason==='CONTINUATION');
@@ -2191,6 +2262,7 @@ export default {
                 : truncated
                   ? 'The coding model reached its output limit. Split the task into smaller steps. No files were applied.'
                   : 'Studio could not complete a valid implementation. Please retry shortly or split the task; no files were applied.';
+            if(routingRequested)studioStatus('routing_summary','Request ended',generationAttempts+' generation attempt(s). No files applied; retry with the saved project context.');
             send({type:'error',message,error:message});
             controller.close();
             return;
@@ -2402,6 +2474,7 @@ export default {
         controller.close();
 
       } catch (error) {
+        if(isStudioAgentRequest&&studioSignal.aborted){closeCancelledStudio();return;}
         send({ type:'error', error:'AI response was interrupted. Please retry.', message:'AI response was interrupted. Please retry.' });
         controller.close();
       }

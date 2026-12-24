@@ -442,3 +442,83 @@ const searchOnly={summary:'Search',operations:[],searchCode:'Widget'};
 assert.deepEqual(JSON.parse(api.studioPayload(candidate(searchOnly))),searchOnly);
 for(const bad of [{searchCode:'  '},{searchCode:'a'.repeat(81)},{searchCode:42},{readPaths:['other.js']},{operations:[excerptOp]}])
   assert.throws(()=>api.studioPayload(candidate({...searchOnly,...bad})));
+
+// Smart routing is opt-in from the new UI; both choices keep the existing
+// core chain, and only short general read-only questions reorder its models.
+let routeCalls=[];
+const smartApi=mockChat(async(url,opt)=>{
+ if(url.includes('consume_guest_message'))return j(1);
+ if(url.includes('generativelanguage')){routeCalls.push({url,body:JSON.parse(opt.body)});return j(candidate({summary:'Four.',operations:[]}));}
+ throw Error('Unexpected route');
+});
+const generalPayload={...body,studioTask:'What is 2+2?',studioReadOnly:true,studioRouting:'auto'};
+let smartEvents=eventsOf(await(await smartApi.handler.fetch(req(generalPayload))).text());
+assert(routeCalls[0].url.includes('gemini-3.5-flash-lite'));assert.deepEqual(routeCalls[0].body.contents,[{role:'user',parts:[{text:'What is 2+2?'}]}]);assert(smartEvents.some(e=>e.stage==='routing_profile'));assert(smartEvents.some(e=>e.stage==='routing_summary'&&e.detail.includes('1 generation attempt')));
+assert(!/Gemini|gemini-|DeepSeek|Routeway|xKiro/i.test(JSON.stringify(smartEvents)));
+routeCalls=[];await(await smartApi.handler.fetch(req({...generalPayload,studioRouting:'thorough'}))).text();assert(routeCalls[0].url.includes('gemini-3.6-flash'));
+routeCalls=[];await(await smartApi.handler.fetch(req({...generalPayload,studioTask:'Can you explain this code?'}))).text();assert(routeCalls[0].url.includes('gemini-3.6-flash'));
+routeCalls=[];await(await smartApi.handler.fetch(req({...body,studioRouting:'auto'}))).text();assert(routeCalls[0].url.includes('gemini-3.6-flash'));
+console.log('Smart routing PASS: short general Ask prioritized lighter eligible core only; thorough/code/build retain full order, private context omitted, no provider names.');
+
+// Consumer cancellation must abort the running provider and never trigger a
+// backup generation. This is a synthetic provider with an observable signal.
+let abortSeen=false,abortRequests=0,started;
+const startGate=new Promise(resolve=>started=resolve);
+const cancelApi=mockChat(async(url,opt)=>{
+ if(url.includes('consume_guest_message'))return j(1);
+ if(url.includes('generativelanguage')){
+  abortRequests++;started();
+  return new Promise((resolve,reject)=>{
+   opt.signal.addEventListener('abort',()=>{abortSeen=true;reject(new DOMException('Cancelled','AbortError'));},{once:true});
+  });
+ }
+ throw Error('Unexpected');
+});
+const cancelResponse=await cancelApi.handler.fetch(req({...body,studioRouting:'auto'}));
+const cancelReader=cancelResponse.body.getReader();
+await startGate;await cancelReader.cancel();await new Promise(r=>setTimeout(r,30));
+assert(abortSeen);assert.equal(abortRequests,1);
+console.log('Studio stream cancellation PASS: provider signal aborted, no fallback generation.');
+
+// The short cooldown is scoped to the personal pilot and is not a quota
+// balance. Durable quota gates remain checked before any eligible generation.
+env.INFERAFT_API_KEY='synthetic';env.INFERAFT_STUDIO_PILOT_EMAIL=pilotUser.email;
+let cooldownRequests=[];
+const cooldownApi=mockChat(async(url,opt)=>{
+ if(url.includes('/auth/v1/user'))return j(pilotUser);
+ if(url.includes('blocked_users')||url.includes('user_limits'))return j([]);
+ if(url.includes('consume_guest_message'))return j(1);
+ if(url==='https://inferaft.com/v1/chat/completions'){cooldownRequests.push('primary');return j({},429);}
+ if(url.includes('generativelanguage')){cooldownRequests.push('backup');return j(candidate());}
+ throw Error('Unexpected cooldown route');
+});
+Date.now=()=>Date.parse('2026-12-24T12:00:00Z');
+try{
+ const payload={...body,studioRouting:'auto'};
+ let result=eventsOf(await(await cooldownApi.handler.fetch(req(payload,true))).text());
+ assert.deepEqual(cooldownRequests,['primary','backup']);assert(result.some(e=>e.type==='done'));
+ cooldownRequests=[];result=eventsOf(await(await cooldownApi.handler.fetch(req(payload,true))).text());
+ assert.deepEqual(cooldownRequests,['backup']);assert(result.some(e=>e.stage==='routing_cooldown'));
+ Date.now=()=>Date.parse('2026-12-24T12:02:01Z');cooldownRequests=[];
+ await(await cooldownApi.handler.fetch(req(payload,true))).text();assert.deepEqual(cooldownRequests,['primary','backup']);
+}finally{Date.now=originalNow;delete env.INFERAFT_API_KEY;delete env.INFERAFT_STUDIO_PILOT_EMAIL;}
+console.log('Verified pilot cooldown PASS: temporary capacity pause, backup continuation, expiry, no extra quota-generating primary call.');
+// One bounded syntax repair per server request even when a pilot repair fails.
+// A later fresh valid implementation is allowed but must not claim a repair.
+env.INFERAFT_API_KEY='synthetic';env.INFERAFT_STUDIO_PILOT_EMAIL=pilotUser.email;
+let repairCalls=0;
+const repairBudgetApi=mockChat(async(url,opt)=>{
+ if(url.includes('/auth/v1/user'))return j(pilotUser);
+ if(url.includes('blocked_users')||url.includes('user_limits'))return j([]);
+ if(url.includes('consume_guest_message'))return j(1);
+ if(url==='https://inferaft.com/v1/chat/completions')return j(deepseek(broken));
+ if(url.includes('generativelanguage')){repairCalls++;return j(candidate(repairCalls===1?broken:valid));}
+ throw Error('Unexpected');
+});
+Date.now=()=>Date.parse('2026-12-24T12:00:00Z');
+try{
+ const result=eventsOf(await(await repairBudgetApi.handler.fetch(req({...body,studioRouting:'auto'},true))).text());
+ assert.equal(result.filter(e=>e.stage==='repair_request').length,1);assert.equal(repairCalls,2);assert(result.some(e=>e.type==='done'));
+ const patch=JSON.parse(result.find(e=>e.type==='chunk').text);assert(!patch.summary.includes('Repaired syntax errors.'));
+}finally{Date.now=originalNow;delete env.INFERAFT_API_KEY;delete env.INFERAFT_STUDIO_PILOT_EMAIL;}
+console.log('Single repair budget PASS: unsuccessful backup repair does not reset budget or falsely label fresh valid patch.');
