@@ -394,6 +394,23 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 @media(max-width:900px){#fileFilter{font-size:16px;height:44px}}
 @media(max-height:620px){#side .tree{min-height:120px}#side .side-foot{padding:7px}#side .project-name{padding-block:5px}}
 @media(prefers-reduced-motion:reduce){.app *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+#collabDialog{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+#collabDialog .cloud-body{padding:16px;display:grid;gap:12px}
+#collabDialog .cloud-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#collabDialog .cloud-head h2{font-size:18px;margin:0}
+#collabDialog h3{margin:0;font-size:14px}
+#collabDialog .cloud-row{display:grid;gap:8px;padding:10px;border:1px solid #414961;border-radius:12px;margin-bottom:8px;overflow-wrap:anywhere}
+#collabDialog .cloud-row strong{font-size:14px}
+#collabDialog .btn{min-height:42px;white-space:normal}
+#collabDialog input,#collabDialog select{width:100%;min-width:0;font:inherit;min-height:42px;background:#101420;color:#dce2f5;border:1px solid #414961;border-radius:8px;padding:8px}
+#collabDialog pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:30vh;overflow:auto;font:12px/1.5 monospace;background:#101420;padding:8px;border-radius:8px;color:#dce2f5}
+#collabDialog [hidden]{display:none!important}
+#collabDialog .cloud-actions{display:flex;flex-wrap:wrap;gap:8px}
+#collabDialog .cloud-actions .btn{flex:1 1 130px}
+#collabDialog .account-ref{overflow-wrap:anywhere;font:12px/1.5 monospace;user-select:all}
+#collabDialog section{display:grid;gap:8px;border:1px solid #414961;border-radius:12px;padding:10px;min-width:0}
+
 #cloudDialog{width:min(540px,calc(100vw - 24px))}
 #cloudDialog .cloud-body{padding:16px;display:grid;gap:12px}
 #cloudDialog .cloud-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -409,6 +426,9 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 #cloudDialog [hidden]{display:none!important}
 #cloudDialog .cloud-actions{display:flex;flex-wrap:wrap;gap:8px}
 #cloudDialog .cloud-actions .btn{flex:1 1 130px}
+#cloudDialog .cloud-opt{align-items:flex-start;line-height:1.45}
+#cloudDialog #cloudSyncStatus{overflow-wrap:anywhere}
+#cloudOpen[data-sync-state="conflict"],#cloudOpen[data-sync-state="review"],#cloudOpen[data-sync-state="retry-paused"]{border-color:#f59e0b}
 #terminalDialog{width:min(560px,calc(100vw - 24px))}
 #terminalDialog form{grid-template-columns:minmax(0,1fr)}
 #terminalDialog #terminalIncludeLabel{display:flex;align-items:center;gap:8px}
@@ -493,6 +513,17 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 #integrationPanel .github-buttons{display:flex;flex-wrap:wrap;gap:8px}
 #integrationReadPanel{display:grid;gap:9px}#integrationReadPanel select{width:100%;border:1px solid #57617c;border-radius:10px;background:#111827;color:#f3f4fa;font-size:14px;padding:8px}
 #integrationResult{white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;background:#101420;padding:10px;border-radius:8px;font-size:12px;margin:0}
+#sbWritePanel{min-width:0;border:1px solid #625270;background:#181b2a;padding:12px;border-radius:12px}
+#sbWritePanel summary{cursor:pointer;font-weight:700;color:#e8dbff;padding:8px 0;min-height:44px}
+#sbWritePanel .sb-write-body{display:grid;gap:10px;min-width:0;margin-top:10px}
+#sbWriteColumns{display:grid;gap:8px;min-width:0}#sbWriteColumns .sb-write-row{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:10px;border:1px solid #394760;border-radius:8px}
+#sbWriteColumns .sb-write-row>label,#sbWriteColumns .sb-write-row>button{min-width:0;overflow-wrap:anywhere}
+#sbWriteColumns select{width:100%;min-width:0;background:#111827;color:#edf1ff;padding:8px;border:1px solid #57617c;border-radius:9px;font-size:14px}
+#sbWriteColumns .sb-write-check{display:flex;align-items:center;gap:8px;min-height:44px;font-size:12px}#sbWriteColumns input[type=checkbox]{width:20px;height:20px;min-height:0;flex-shrink:0}
+#sbWritePreview{white-space:pre-wrap;overflow-wrap:anywhere;max-height:250px;overflow:auto;background:#101420;padding:10px;border-radius:8px;font-size:11px;margin:0}
+#sbWriteConfirmPanel{display:grid;gap:8px;min-width:0;border:1px solid #ac8760;padding:10px;border-radius:9px;background:#30271e}
+#sbWriteExecute{border-color:#cc9870;color:#ffe1c8;background:#4a3028;white-space:normal}#sbWriteExecute:disabled{opacity:.4}
+@media(max-width:390px){#sbWritePanel{padding:9px}#sbWriteColumns .sb-write-row{grid-template-columns:1fr;padding:8px}}
 
 
 #professionalTabs{flex-shrink:0;display:flex;align-items:stretch;gap:3px;padding:4px 7px;min-height:36px;overflow-x:auto;overflow-y:hidden;background:#101624;border-bottom:1px solid #293149;scrollbar-width:thin}
@@ -521,7 +552,7 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 
 </style></head><body><div class="app" inert>
 <header class="top"><div class="brand"><span class="mark"><i class="fa-solid fa-code"></i></span><span class="brand-copy"><span class="brand-title">QUANTUM STUDIO</span><small>BUILD · CODE · CREATE</small></span></div><label class="project-switcher" for="projectSelect"><span class="project-label">PROJECT</span><span class="project-control"><select id="projectSelect" class="project-select" aria-label="Switch project"></select></span></label><div class="actions"><button class="btn" id="back" aria-label="Back to Quantum Core AI" title="Back to Quantum Core AI">← <span class="hide-mobile">Quantum Core</span></button><button class="btn" id="import" aria-label="Import project" title="Import project"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3h6l3 3v15H9v-5M18 3v4h3M3 12h11m-4-4 4 4-4 4"/></svg><span class="hide-mobile"> Import</span></button><button class="btn" id="undoChanges" aria-label="Undo agent changes" title="Undo agent changes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10h10a7 7 0 1 1 0 14" transform="translate(0 -3)"/><path d="m3 7 5-5M3 7l5 5"/></svg><span class="hide-mobile"> Undo</span></button><button class="btn" id="export" aria-label="Export project" title="Export project"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v4M12 3v4h3M6 3v18h9v-4m-4-4h11m-4-4 4 4-4 4"/></svg><span class="hide-mobile"> Export</span></button><button class="btn primary" id="newProject" aria-label="Create project" title="Create project">+ <span class="hide-mobile">New project</span></button></div></header>
-<main class="main"><aside class="side" id="side"><div class="head">PROJECT EXPLORER <span><button class="btn" id="newFile" aria-label="Create file">+ File</button> <button class="btn mobile-only" id="closeFiles" aria-label="Close files">×</button></span></div><div class="project-name" id="projectName">My Project</div><div id="githubBadge" class="github-project-badge" hidden></div><div class="filter-bar"><input id="fileFilter" type="search" placeholder="Find a file…" aria-label="Filter files by path" aria-controls="tree" aria-keyshortcuts="Control+p Meta+p" title="Find file (Ctrl or Cmd + P)" autocomplete="off" spellcheck="false"><span id="fileCount" aria-live="polite"></span></div><div id="noFiles" hidden>No matching files. Clear the filter to see all files.</div><div class="tree" id="tree"></div><div class="side-foot"><button class="btn github-entry" id="githubOpen" aria-label="GitHub repository"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub</button><button class="btn" id="vercelOpen" aria-label="Vercel deployments">▲ Vercel</button><button type="button" class="btn" id="integrationsOpen" aria-label="Account integrations">Integrations</button><button class="btn" id="versionsOpen">History &amp; deploy</button><button class="btn" id="commandPaletteOpen" title="Ctrl or Cmd + Shift + P">Commands</button><button class="btn" id="templatesOpen">Templates</button><button class="btn" id="professionalSettingsOpen">Editor settings</button><button class="btn" id="cloudOpen">Cloud backup</button><button class="btn" id="syntaxOpen">Check code</button><button class="btn" id="visualOpen">Visual Builder</button><button class="btn" id="terminalOpen">Terminal</button><button class="btn" id="rename" title="Rename project">Rename project</button><button class="btn" id="renameFile">Rename file</button><button class="btn" id="deleteFile">Delete file</button><button class="btn" id="delete">Delete project</button></div></aside>
+<main class="main"><aside class="side" id="side"><div class="head">PROJECT EXPLORER <span><button class="btn" id="newFile" aria-label="Create file">+ File</button> <button class="btn mobile-only" id="closeFiles" aria-label="Close files">×</button></span></div><div class="project-name" id="projectName">My Project</div><div id="githubBadge" class="github-project-badge" hidden></div><div class="filter-bar"><input id="fileFilter" type="search" placeholder="Find a file…" aria-label="Filter files by path" aria-controls="tree" aria-keyshortcuts="Control+p Meta+p" title="Find file (Ctrl or Cmd + P)" autocomplete="off" spellcheck="false"><span id="fileCount" aria-live="polite"></span></div><div id="noFiles" hidden>No matching files. Clear the filter to see all files.</div><div class="tree" id="tree"></div><div class="side-foot"><button class="btn github-entry" id="githubOpen" aria-label="GitHub repository"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub</button><button class="btn" id="vercelOpen" aria-label="Vercel deployments">▲ Vercel</button><button type="button" class="btn" id="integrationsOpen" aria-label="Account integrations">Integrations</button><button class="btn" id="versionsOpen">History &amp; deploy</button><button class="btn" id="commandPaletteOpen" title="Ctrl or Cmd + Shift + P">Commands</button><button class="btn" id="templatesOpen">Templates</button><button class="btn" id="professionalSettingsOpen">Editor settings</button><button class="btn" id="cloudOpen">Cloud backup</button><button type="button" class="btn" id="collabOpen">Collaboration</button><button class="btn" id="syntaxOpen">Check code</button><button class="btn" id="visualOpen">Visual Builder</button><button class="btn" id="terminalOpen">Terminal</button><button class="btn" id="rename" title="Rename project">Rename project</button><button class="btn" id="renameFile">Rename file</button><button class="btn" id="deleteFile">Delete file</button><button class="btn" id="delete">Delete project</button></div></aside>
 <section class="center"><div class="mobile-tabs"><button class="active" data-tab="files">Files</button><button data-tab="code">Code</button><button data-tab="preview">Preview</button><button data-tab="ai">AI</button></div><div class="toolbar"><div class="tabs" id="activeFile">index.html</div><button class="btn" id="codeTab">Code</button><button class="btn" id="previewTab">Preview</button><button type="button" class="btn" id="previewFullscreen" aria-label="Full screen preview" title="Full screen preview" aria-pressed="false" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5"/></svg><span>Full screen</span></button><button type="button" class="btn" id="splitToggle" aria-label="Split editor and preview" aria-pressed="false" hidden>Split</button><button class="btn" id="consoleToggle">Console</button><button class="btn primary" id="run">▶ Run</button></div><div id="professionalTabs" role="tablist" aria-label="Open editor files" hidden></div><div class="work"><div class="editor" id="editor"><div id="monacoEditor" style="width:100%;height:100%"></div><textarea id="code" aria-label="Source code editor" spellcheck="false" style="display:none"></textarea></div><div class="preview" id="preview"><iframe id="frame" title="Project preview" sandbox="allow-scripts allow-forms"></iframe><button type="button" id="previewExitFullscreen" aria-label="Exit full screen preview" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3"/></svg>Exit full screen</button></div><div class="console" id="console"><div class="console-log" id="consoleLog">Quantum Studio Project Console\nType help to see available project commands. This is a restricted project console, not a system shell.</div><div class="console-entry"><span>qc $</span><input id="consoleInput" aria-label="Project console command" autocomplete="off" spellcheck="false" placeholder="help, ls, cat index.html, preview, status, clear"></div></div></div></section>
 <aside class="right" id="right"><div class="head">✦ AI DEVELOPER <span><button class="btn" id="memoryAI" title="Review recent local builds">Memory</button> <button class="btn" id="clearAI">Clear</button> <button class="btn mobile-only" id="closeAI" aria-label="Close AI">×</button></span></div><div class="agent-mode-switch" role="group" aria-label="Agent mode"><button type="button" id="modeBuild" aria-pressed="true"><i class="fa-solid fa-code" aria-hidden="true"></i> Build</button><button type="button" id="modeAsk" aria-pressed="false"><i class="fa-regular fa-comment" aria-hidden="true"></i> Ask</button><button type="button" id="modeResearch" aria-pressed="false"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Research</button></div><div id="studioAgentOptions"><label id="reviewChoice"><input type="checkbox" id="reviewBuild"> Review file list before applying changes</label><div id="routingChoice" class="studio-routing" role="group" aria-label="AI routing preference"><span>Routing</span><button type="button" id="routingAuto" aria-pressed="true" title="Optimize short read-only questions; keep full coding checks">Auto</button><button type="button" id="routingThorough" aria-pressed="false" title="Prefer full core order for detailed answers">Thorough</button></div></div><div class="intro"><div class="agent-connected"><span class="live-dot"></span> <span id="modeConnection">PROJECT CONNECTED</span></div><strong id="modeTitle">Autonomous Coding Agent</strong><p id="modeDescription">Tell the agent what to build, fix or improve. It scans your project and applies file changes automatically.</p><div class="agent-capabilities" id="buildCapabilities"><span><i class="fa-solid fa-folder-tree"></i> Multi-file</span><span><i class="fa-solid fa-wand-magic-sparkles"></i> Auto-implement</span><span><i class="fa-solid fa-clock-rotate-left"></i> Undo</span></div></div><div class="log" id="log"><div class="bubble">Welcome to Quantum Studio. Select a file and tell me what you want to build.</div></div><div class="agent"><div id="studioImageControls"><input id="studioImageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" id="studioImagePick" title="Visual reference only. PNG, JPEG or WebP up to 2.5 MB. Image sent for AI analysis when you submit." aria-label="Attach an image reference"><i class="fa-solid fa-image" aria-hidden="true"></i> Image reference</button><div id="studioImageChip" hidden><img id="studioImagePreview" alt="Attached visual reference thumbnail"><div><span id="studioImageName"></span>Sent when submitted · not a project file</div><button type="button" id="studioImageRemove" aria-label="Remove image reference">×</button></div></div><textarea id="prompt" aria-label="Coding agent request" placeholder="Ask Quantum AI to build or debug something..."></textarea><div class="agent-foot"><span id="modePrivacy"><i class="fa-solid fa-shield-halved"></i> Changes are reversible</span><button class="btn primary" id="ask"><i class="fa-solid fa-wand-magic-sparkles"></i> Implement</button></div></div></aside></main>
 <footer class="bottom"><span id="save">● Saved locally</span><span id="lang">HTML · UTF-8</span></footer></div><input type="file" id="fileImport" accept=".zip,.json,.qstudio.json,application/zip" hidden><div id="toast" role="status" aria-live="polite"></div>
@@ -578,22 +609,56 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 </form></dialog>
 <dialog id="cloudDialog" class="workspace-dialog" aria-labelledby="cloudTitle">
 <div class="cloud-body">
-<div class="cloud-head"><h2 id="cloudTitle">Cloud project backup</h2><button type="button" class="btn" id="cloudClose">Close</button></div>
-<p>Local editing and saving work as before. Manually upload a reviewed project to your signed-in account to access it on another device. Up to 5 backups, 700 KB each. Files may contain private data; review before sharing. Cloud backup does not deploy or sync to GitHub. Cloud backups belong to your account. Local projects are shared across logins in this browser profile and remain after sign-out.</p>
+<div class="cloud-head"><h2 id="cloudTitle">Cloud backup &amp; sync</h2><button type="button" class="btn" id="cloudClose">Close</button></div>
+<p>Local editing and saving work as before. Manually upload a reviewed project to your signed-in account, or opt in to automatic uploads of one local project. On another device, sign in to the same account, refresh backups and restore a separate local copy. This is not live collaborative editing. Up to 5 backups, 700 KB each. Files may contain private data; review before sharing. Cloud backup does not deploy or sync to GitHub. Cloud backups belong to your account. Local projects are shared across logins in this browser profile and remain after sign-out.</p>
 <p id="cloudStatus" role="status" aria-live="polite"></p>
 <div class="cloud-actions"><button type="button" class="btn" id="cloudRefresh">Refresh backups</button><a class="btn" href="/" target="_blank" rel="noopener noreferrer">Account sign-in</a></div>
 <h3>Back up <span id="cloudProject"></span></h3>
+<section class="cloud-row"><h3>Automatic cloud sync</h3><p id="cloudSyncStatus" role="status" aria-live="polite">Automatic cloud sync is off.</p><div class="cloud-actions"><button class="btn" id="cloudSyncNow" type="button" hidden>Sync now</button><button class="btn" id="cloudSyncDisable" type="button" hidden>Turn off auto-sync</button></div><p>Local saving always comes first. Opted-in uploads are debounced while Studio is open, retry safely offline or after a failed request, and pause on conflicts. Local files and existing cloud backups are never automatically deleted.</p></section>
 <label class="cloud-opt"><input type="checkbox" id="cloudMemory"> Include recent sanitized build notes</label>
-<p>Credential-like files and recognized secret patterns are excluded. Detection cannot find every secret. Pending prompts, local versions and GitHub connection state are never uploaded.</p>
+<p>Credential-like files, recognized secret patterns and unsupported binary files are excluded. Detection cannot find every secret. Pending prompts, local versions and GitHub connection state are never uploaded.</p>
 <button class="btn" type="button" id="cloudPrepare">Review upload</button>
 <section id="cloudReview" hidden>
 <p id="cloudReviewName"></p><details open><summary>Files to upload</summary><pre id="cloudReviewFiles"></pre></details>
 <p id="cloudReviewExcluded"></p><details><summary>Inspect file contents</summary><label for="cloudFileInspect">File<select id="cloudFileInspect"></select></label><pre id="cloudFileContent"></pre></details><details><summary>Build notes to upload</summary><pre id="cloudReviewMemory"></pre></details>
 <p>Updating a linked backup replaces its prior files and build notes with the reviewed snapshot. Local files stay unchanged.</p><div class="cloud-actions"><button type="button" id="cloudSaveNew" class="btn primary">Create new backup</button><button type="button" id="cloudSaveUpdate" class="btn">Update linked backup</button></div>
+<section class="cloud-row" id="cloudSyncOptIn"><h3>Enable automatic cloud sync</h3><label for="cloudSyncSlot">Choose an empty or already linked cloud slot</label><select id="cloudSyncSlot"></select><label class="cloud-opt"><input type="checkbox" id="cloudSyncConsent"> I authorize recurring uploads of eligible files from this local project to this selected slot in my signed-in account.</label><p>Future eligible edits are uploaded without a separate review each time. Only enable for a project you want in the cloud; disable before adding confidential data. Build notes are included only if selected above. File removals pause for review.</p><button type="button" id="cloudSyncEnable" class="btn primary" disabled>Enable auto-sync</button></section>
 </section>
 <h3>Your cloud backups</h3><div id="cloudList"></div>
 <p>Restoring creates a separate local project. Conflicts never overwrite a newer cloud version. Delete only removes the selected cloud backup.</p>
 </div></dialog>
+
+<dialog id="collabDialog" class="workspace-dialog" aria-labelledby="collabTitle">
+<div class="cloud-body">
+<div class="cloud-head"><h2 id="collabTitle">Collaboration &amp; project sharing</h2><button type="button" class="btn" id="collabClose">Close</button></div>
+<p>Collaborate using reviewed shared revisions. Your browser saves local drafts first; publishing and opening a copy are explicit actions. The shared project list refreshes every 30 seconds while this dialog is open, up to 20 times, and never replaces local files. This is revision-based collaboration, not simultaneous keystroke editing.</p>
+<p id="collabStatus" role="status" aria-live="polite"></p>
+<p>Your account ID (share this ID directly with a trusted project owner): <code class="account-ref" id="collabAccount"></code></p><button class="btn" type="button" id="collabCopyId">Copy account ID</button>
+<div class="cloud-actions"><button type="button" class="btn" id="collabRefresh">Refresh shared projects</button><a class="btn" href="/" target="_blank" rel="noopener noreferrer">Account sign-in</a></div>
+<h3>Publish from <span id="collabProject"></span></h3>
+<p id="collabLocalState"></p>
+<p>Only reviewed files are shared, up to 300 files and 700 KB. Credential-like paths and recognizable credentials are excluded; detection cannot find every secret. Build notes, GitHub state, old versions and pending prompts are never included. Shared storage keeps the current revision only.</p>
+<button type="button" class="btn" id="collabPrepare">Review files for sharing</button>
+<section id="collabReview" hidden>
+<p id="collabPreviewTitle"></p>
+<details open><summary>Files to share</summary><pre id="collabPreviewFiles"></pre></details>
+<p id="collabExcluded"></p>
+<details><summary>Inspect file contents</summary><label for="collabFileSelect">File</label><select id="collabFileSelect"></select><pre id="collabFileContent"></pre></details>
+<p>Check every file before publishing. The reviewed files replace the prior shared revision only if it has not changed. Local files and history stay unchanged.</p>
+<button type="button" class="btn primary" id="collabPublish">Create private shared project</button>
+</section>
+<h3>Your shared projects &amp; invitations</h3><div id="collabList"></div>
+<section id="collabMemberPanel" hidden>
+<h3 id="collabMemberHeading">Manage members</h3>
+<p>Ask the intended collaborator to copy their exact account ID from this dialog. No public links or email lookup. Invitations require acceptance in the recipient's signed-in account. Editors can publish revisions; viewers can open copies only. Only the owner can invite or revoke.</p>
+<label for="collabMemberId">Recipient account ID</label><input type="text" id="collabMemberId" placeholder="Exact UUID" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="36">
+<label for="collabMemberRole">Permission</label><select id="collabMemberRole"><option value="viewer">Viewer</option><option value="editor">Editor</option></select>
+<button type="button" class="btn" id="collabInvite">Invite account</button><div id="collabMembers"></div>
+<button type="button" class="btn" id="collabRevokeAll">Revoke all collaborator access</button>
+</section>
+<p>Up to 5 owned shared projects, 8 collaborators each and 40 incoming memberships per recipient. Revocation stops future server access; copies already downloaded cannot be erased. Local projects stay in this browser profile after sign-out. No automatic GitHub publishing.</p>
+</div></dialog>
+
 <dialog id="paletteDialog" class="workspace-dialog" aria-labelledby="paletteTitle"><div id="palettePanel"><div class="github-dialog-head"><h2 id="paletteTitle">Command palette</h2><button type="button" class="btn" id="paletteClose" aria-label="Close command palette">×</button></div><label for="paletteQuery">Search workspace commands</label><input id="paletteQuery" type="search" role="combobox" aria-expanded="true" aria-controls="paletteResults" aria-autocomplete="list" autocomplete="off" placeholder="Find, run, open…"><div id="paletteResults" role="listbox" aria-label="Commands"></div><p>Use Up/Down and Enter, or tap a command. Ctrl/Cmd + Shift + P opens this palette.</p></div></dialog>
 <dialog id="templatesDialog" class="workspace-dialog" aria-labelledby="templatesTitle"><div id="templatePanel"><div class="github-dialog-head"><h2 id="templatesTitle">Project templates</h2><button type="button" class="btn" id="templatesClose" aria-label="Close templates">×</button></div><p>Start a separate local project from a working template without modifying any existing files.</p><div id="templateList"></div></div></dialog>
 <dialog id="professionalGalleryDialog" class="workspace-dialog" aria-labelledby="professionalGalleryTitle"><div id="professionalGalleryPanel"><div class="github-dialog-head"><h2 id="professionalGalleryTitle">Local projects</h2><button type="button" class="btn" id="professionalGalleryClose" aria-label="Close project gallery">×</button></div><p>Workspace cards show local project type and file counts without running their code.</p><div id="professionalGalleryList"></div><button type="button" class="btn primary" id="professionalGalleryTemplates">Create from template</button></div></dialog>
@@ -601,7 +666,7 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 <dialog id="professionalSettingsDialog" class="workspace-dialog" aria-labelledby="professionalSettingsTitle"><form id="professionalSettingsForm"><h2 id="professionalSettingsTitle">Editor preferences</h2><p>These settings apply only to this browser; they do not change project files or exports.</p><label>Font size<select id="professionalFontSize"><option value="11">11 px</option><option value="12">12 px</option><option value="13">13 px</option><option value="14">14 px</option><option value="15">15 px</option><option value="16">16 px</option><option value="17">17 px</option><option value="18">18 px</option><option value="19">19 px</option><option value="20">20 px</option></select></label><label class="wrap-choice"><input type="checkbox" id="professionalWrap"> Wrap long lines</label><div class="dialog-actions"><button type="button" class="btn" id="professionalSettingsClose">Cancel</button><button type="submit" class="btn primary">Apply preferences</button></div></form></dialog>
 <dialog id="integrationDialog" class="workspace-dialog" aria-labelledby="integrationHeading"><div id="integrationPanel">
 <div class="github-dialog-head"><h2 id="integrationHeading">Account integrations</h2><button type="button" class="btn" id="integrationClose" aria-label="Close integrations dialog">×</button></div>
-<p>Connect your own accounts with read-only permissions. Studio never changes your provider data or sends it to AI automatically. Sessions expire after up to one hour.</p>
+<p>Connect your own accounts with read-only permissions. Provider metadata is never sent to AI automatically. A separate, opt-in Supabase Write pilot requires explicit review and confirmation. Read sessions expire after up to one hour.</p>
 <div id="integrationProviders" role="group" aria-label="Integration providers"></div>
 <h3 id="integrationTitle">Supabase</h3><p id="integrationDescription"></p>
 <div id="integrationStatus" class="github-notice" role="status" aria-live="polite"></div>
@@ -612,6 +677,17 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 <button type="button" class="btn" id="integrationList">Fetch authorized resources</button>
 <label>Resource<select id="integrationResource"><option value="">Select an authorized resource</option></select></label><button type="button" class="btn primary" id="integrationInspect" disabled>Read overview</button>
 <pre id="integrationResult" hidden aria-label="Reviewed read-only metadata"></pre><button type="button" class="btn" id="integrationDraft" hidden>Add reviewed metadata to Ask draft</button></section>
+<details id="sbWritePanel"><summary>Supabase · Safe Write pilot</summary><div class="sb-write-body">
+<p>Draft a new empty table. Remote execution, when enabled and separately authorized, only creates a new table with row-level security forced on and no public or client grants. No arbitrary SQL, existing-table changes, policies, or automatic AI writes.</p>
+<div class="github-notice" id="sbWriteStatus" role="status" aria-live="polite">Draft mode available. Check pilot status before connecting.</div>
+<div class="github-buttons"><button type="button" class="btn" id="sbWriteRefresh">Check write status</button><button type="button" class="btn primary" id="sbWriteConnect" hidden>Connect write session</button><button type="button" class="btn" id="sbWriteDisconnect" hidden>Disconnect write session</button></div>
+<label>New table name <span style="font-weight:400;color:#b9bfd5">Lowercase letters, digits and underscores; starts with a letter.</span><input id="sbWriteTable" maxlength="48" placeholder="example_items" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+<div id="sbWriteColumns" aria-label="Table columns"></div><button type="button" class="btn" id="sbWriteAdd">+ Add column</button>
+<div class="github-buttons"><button type="button" class="btn" id="sbWriteDraft">Generate SQL draft</button><button type="button" class="btn primary" id="sbWriteReview" hidden>Review actual project</button></div>
+<pre id="sbWritePreview" hidden aria-label="Exact generated SQL preview"></pre>
+<section id="sbWriteConfirmPanel" hidden><p id="sbWriteTarget"></p><label>Type the exact confirmation shown above<input id="sbWriteConfirmation" maxlength="60" autocomplete="off" spellcheck="false" autocapitalize="off"></label><button type="button" class="btn" id="sbWriteExecute" disabled>Confirm and create new table</button></section>
+<div class="github-notice" id="sbWriteReceipt" hidden role="status" aria-live="polite"></div><p>This pilot is separate from the normal Supabase connection. Its short-lived grant allows database writes at the provider, but Studio only uses the reviewed new-table operation. Revoke in the provider dashboard when finished. A failed or interrupted write must be checked in Supabase before another attempt.</p>
+</div></details>
 <p>Provider grants can have separate expiration or revocation settings. Disconnecting Studio clears the browser session only. Review metadata carefully before including it in AI requests.</p><p><a href="/integration-privacy.html" target="_blank" rel="noopener noreferrer">Integration Privacy Policy</a> · <a href="/integration-terms.html" target="_blank" rel="noopener noreferrer">Terms of Use</a> · <a href="/integration-support.html" target="_blank" rel="noopener noreferrer">Support</a></p>
 </div></dialog>
 <dialog id="vercelDialog" class="workspace-dialog" aria-labelledby="vercelTitle"><div id="vercelPanel">
@@ -701,6 +777,7 @@ async function drainSnapshots(){
       }catch(e){snapshotIO("delete",key).catch(()=>{});throw e;}
       const previous=largeKey;
       largeKey=key;storageBaseline=raw;
+      notifyDurableCloudSnapshot(raw);
       if(previous)snapshotIO("delete",previous).catch(()=>{});
     }
     if(!timer)$("save").textContent="● Saved locally";
@@ -712,6 +789,10 @@ async function drainSnapshots(){
 async function flushWorkspace(){
   while(writing)await writing;
   requireWritableWorkspace();
+}
+function notifyDurableCloudSnapshot(raw){
+  // Called only after the real durable write/pointer swap; never inspect unsaved editor text.
+  queueMicrotask(()=>{try{if(typeof cloudSyncDurable==="function")cloudSyncDurable(raw);}catch{}});
 }
 function persistProjects(next=projects){
   requireWritableWorkspace();
@@ -728,6 +809,7 @@ function persistProjects(next=projects){
       if(!writing)writing=drainSnapshots();
     }
   }
+  if(!writing&&storageBaseline===raw)notifyDurableCloudSnapshot(raw);
   try{if(project)localStorage.setItem(ACTIVE,project.id)}catch(e){}
 }
 // @studio-end storage
@@ -2864,16 +2946,16 @@ const integrationContextMarker="[Studio integration context: review only]";
 let integrationJob=null,integrationStates=new Map(),integrationId="supabase",integrationOverview=null,integrationRows=[],integrationOwner=null,integrationContextUsed=false;
 function stopIntegrationJob(){integrationJob?.controller.abort();integrationJob=null;}
 function resetIntegrationSelection(){integrationRows=[];integrationOverview=null;$("integrationResource").replaceChildren(new Option("Select an authorized resource",""));$("integrationResult").textContent="";$("integrationResult").hidden=true;$("integrationDraft").hidden=true;$("integrationInspect").disabled=true;}
-function closeIntegrationView(){stopIntegrationJob();resetIntegrationSelection();$("integrationLocator").value="";integrationStates.clear();}
+function closeIntegrationView(){stopIntegrationJob();resetSupabaseWrite();resetIntegrationSelection();$("integrationLocator").value="";integrationStates.clear();}
 async function integrationRequest(body,signal){
  let auth,owner;try{const session=(await window.quantumStudioSupabase?.auth.getSession())?.data?.session;auth=session?.access_token;owner=session?.user?.id;}catch{}
  if(!auth||!owner)throw Error("Sign in with Google in Quantum Core AI to connect accounts.");
  if(integrationOwner&&integrationOwner!==owner){clearIntegrationAccountData();throw Error("Account changed. Open Integrations again.");}integrationOwner=owner;
  const response=await fetch("/api/github",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json",Authorization:"Bearer "+auth},body:JSON.stringify(body),signal});
- const data=await response.json().catch(()=>({}));if(!response.ok){const e=Error(typeof data.error==="string"?data.error.slice(0,240):"Integration request failed. Try again.");e.status=response.status;throw e;}return data;
+ const data=await response.json().catch(()=>({}));if(body.action==="supabase_write_execute"&&response.status===502&&data?.status==="unconfirmed")return data;if(!response.ok){const e=Error(typeof data.error==="string"?data.error.slice(0,240):"Integration request failed. Try again.");e.status=response.status;throw e;}return data;
 }
 function renderIntegrationCard(){
- const card=integrationCards.find(c=>c.id===integrationId),state=integrationStates.get(card.id)||{};
+ const card=integrationCards.find(c=>c.id===integrationId),state=integrationStates.get(card.id)||{};$("sbWritePanel").hidden=card.id!=="supabase";
  for(const button of $("integrationProviders").querySelectorAll("button")){const id=button.dataset.provider,s=integrationStates.get(id);button.classList.toggle("selected",id===card.id);button.setAttribute("aria-pressed",String(id===card.id));button.querySelector("small").textContent=s?.connected?"Connected":s?.configured?"Ready to connect":integrationStates.has(id)?"Setup pending":"Not checked";}
  $("integrationTitle").textContent=card.label;$("integrationDescription").textContent=card.description;$("integrationDashboard").href=card.dashboard;$("integrationSetup").href=card.setupUrl;
  $("integrationConnect").hidden=!state.configured||state.connected;$("integrationDisconnect").hidden=!state.connected;
@@ -2884,7 +2966,7 @@ function renderIntegrationCard(){
  for(const id of ["integrationRefresh","integrationLocator","integrationResource","integrationConnect","integrationDisconnect","integrationList","integrationDraft"])$(id).disabled=false;
 }
 async function integrationAction(fn){
- if(integrationJob||!$("integrationDialog").open)return;
+ if(integrationJob||writeJob||!$("integrationDialog").open)return;
  const job={controller:new AbortController(),target:project,id:integrationId};integrationJob=job;
  const current=()=>integrationJob===job&&project===job.target&&integrationId===job.id&&$("integrationDialog").open;
  for(const id of ["integrationRefresh","integrationLocator","integrationResource","integrationConnect","integrationDisconnect","integrationList","integrationInspect","integrationDraft"])$(id).disabled=true;
@@ -2898,18 +2980,20 @@ async function refreshIntegrationCatalog(){return integrationAction(async(job,cu
  integrationStates=new Map(data.providers.filter(s=>integrationCards.some(c=>c.id===s?.id)).map(s=>[s.id,{configured:s.configured===true,connected:s.connected===true,locatorLabel:typeof s.locatorLabel==="string"?s.locatorLabel.slice(0,100):null,locatorPlaceholder:typeof s.locatorPlaceholder==="string"?s.locatorPlaceholder.slice(0,150):null,locatorRequired:s.locatorRequired===true}]));
  resetIntegrationSelection();renderIntegrationCard();
  });}
-function selectIntegration(id){if(!integrationCards.some(c=>c.id===id))return;stopIntegrationJob();integrationId=id;resetIntegrationSelection();$("integrationLocator").value="";renderIntegrationCard();}
+function selectIntegration(id){if(!integrationCards.some(c=>c.id===id)||writeJob?.executing)return;stopIntegrationJob();resetSupabaseWrite();integrationId=id;resetIntegrationSelection();$("integrationLocator").value="";renderIntegrationCard();}
 async function openStudioIntegrations(){
  if(activeJob||githubBusy||!project||$("integrationDialog").open)return;
- const url=new URL(location.href),requested=url.searchParams.get("integration"),status=url.searchParams.get("integrationStatus");
- if(requested||status){url.searchParams.delete("integration");url.searchParams.delete("integrationStatus");window.history.replaceState(null,"",url.href);}
+ const url=new URL(location.href),requested=url.searchParams.get("integration"),status=url.searchParams.get("integrationStatus"),writeStatus=url.searchParams.get("supabaseWriteStatus");
+ if(requested||status||writeStatus){url.searchParams.delete("integration");url.searchParams.delete("integrationStatus");url.searchParams.delete("supabaseWriteStatus");window.history.replaceState(null,"",url.href);}
  closeIntegrationView();if(integrationCards.some(c=>c.id===requested))integrationId=requested;
  renderIntegrationCard();$("integrationDialog").showModal();await refreshIntegrationCatalog();
  if(status==="authorization-failed"&&$("integrationDialog").open)$("integrationStatus").textContent="Authorization was not completed. Reconnect and approve only the listed read-only permissions.";
+ if(writeStatus&&integrationId==="supabase"&&$("integrationDialog").open){$("sbWritePanel").open=true;await refreshSupabaseWrite();if(writeStatus!=="connected")$("sbWriteStatus").textContent="Write authorization was not completed. Use only the separate write app and choose exactly one project.";}
 }
 for(const card of integrationCards){const button=document.createElement("button"),name=document.createElement("strong"),small=document.createElement("small");button.type="button";button.className="btn integration-card";button.dataset.provider=card.id;button.setAttribute("aria-pressed","false");name.textContent=card.label;small.textContent="Not checked";button.append(name,small);button.onclick=()=>{selectIntegration(card.id);if(!integrationStates.has(card.id))refreshIntegrationCatalog();};$("integrationProviders").append(button);}
 $("integrationsOpen").onclick=openStudioIntegrations;
-$("integrationClose").onclick=()=>$("integrationDialog").close();
+$("integrationClose").onclick=()=>{if(!writeJob?.executing)$("integrationDialog").close();};
+$("integrationDialog").addEventListener("cancel",e=>{if(writeJob?.executing)e.preventDefault();});
 $("integrationDialog").addEventListener("close",closeIntegrationView);
 $("integrationRefresh").onclick=refreshIntegrationCatalog;
 $("integrationConnect").onclick=()=>integrationAction(async(job,current)=>{
@@ -2957,17 +3041,102 @@ function clearIntegrationAccountData(){
  if(integrationContextUsed){if(activeJob?.mode==="ask"){activeJob.activity?.dispose();activeJob.controller.abort();activeJob=null;setAgentBusy(false);}$("right").classList.remove("has-activity");$("log").replaceChildren();bubble("ai","Account changed. Private integration context was cleared.");integrationContextUsed=false;}
 }
 window.quantumStudioSupabase?.auth?.onAuthStateChange?.((event,session)=>{if(event!=="INITIAL_SESSION"&&integrationOwner&&(event==="SIGNED_OUT"||session?.user?.id!==integrationOwner))clearIntegrationAccountData();});
+
+// The write pilot is isolated from read-only connections and AI drafts. A
+// structured form produces SQL only on the server, with a separate short grant.
+const sbWriteTypes=["text","integer","bigint","boolean","uuid","timestamptz","numeric","jsonb","date"];
+let writeJob=null,writeState=null,writePlan=null,writeExpiryTimer=null;
+function clearWritePlan(){clearTimeout(writeExpiryTimer);writeExpiryTimer=null;writePlan=null;$("sbWritePreview").hidden=true;$("sbWritePreview").textContent="";$("sbWriteConfirmPanel").hidden=true;$("sbWriteConfirmation").value="";$("sbWriteExecute").disabled=true;}
+function invalidateWriteForm(){clearWritePlan();$("sbWriteReceipt").hidden=true;$("sbWriteReceipt").textContent="";}
+function renderWriteState(){
+ const ready=writeState?.configured===true,connected=writeState?.connected===true;
+ $("sbWriteConnect").hidden=!ready||connected;$("sbWriteDisconnect").hidden=!connected;$("sbWriteReview").hidden=!connected;
+ $("sbWriteStatus").textContent=connected?"Separate write access is connected for one project: "+writeState.project.ref+". Draft and review before any change.":ready?"Separate owner write app is configured. Connect and select exactly one project.":writeState?"Remote write is awaiting separate owner setup. SQL draft only; no remote changes.":"Draft mode available. Check pilot status before connecting.";
+ $("sbWriteExecute").disabled=!writePlan||Date.now()>=writePlan.expiresAt||$("sbWriteConfirmation").value!==writePlan.confirmation||!!writeJob;
+}
+function newWriteColumn(initial=false){
+ if($("sbWriteColumns").children.length>=8)return;
+ const row=document.createElement("div");row.className="sb-write-row";
+ const label=(text,field)=>{const l=document.createElement("label");l.append(document.createTextNode(text),field);return l;};
+ const name=document.createElement("input");name.maxLength=48;name.placeholder="column_name";name.autocomplete="off";name.spellcheck=false;name.setAttribute("autocapitalize","off");name.dataset.field="name";
+ const type=document.createElement("select");type.dataset.field="type";for(const value of sbWriteTypes)type.add(new Option(value,value));
+ const required=document.createElement("input");required.type="checkbox";required.dataset.field="required";
+ const pk=document.createElement("input");pk.type="checkbox";pk.dataset.field="primaryKey";
+ const check=(text,input)=>{const l=document.createElement("label");l.className="sb-write-check";l.append(input,document.createTextNode(text));return l;};
+ const remove=document.createElement("button");remove.type="button";remove.className="btn";remove.textContent="Remove column";
+ remove.onclick=()=>{if($("sbWriteColumns").children.length<=1||writeJob)return;row.remove();invalidateWriteForm();updateWriteColumnButtons();};
+ pk.onchange=()=>{if(pk.checked){required.checked=true;for(const other of $("sbWriteColumns").querySelectorAll('[data-field="primaryKey"]'))if(other!==pk)other.checked=false;}invalidateWriteForm();};
+ required.onchange=()=>{if(!required.checked)pk.checked=false;invalidateWriteForm();};name.oninput=type.onchange=invalidateWriteForm;
+ row.append(label("Column name",name),label("Type",type),check("Not null",required),check("Primary key",pk),remove);$("sbWriteColumns").append(row);
+ if(initial){name.value="id";type.value="uuid";required.checked=true;pk.checked=true;}updateWriteColumnButtons();
+}
+function updateWriteColumnButtons(){const count=$("sbWriteColumns").children.length;$("sbWriteAdd").disabled=!!writeJob||count>=8;for(const b of $("sbWriteColumns").querySelectorAll("button"))b.disabled=!!writeJob||count<=1;}
+function writeSpec(){return {table:$("sbWriteTable").value.trim(),columns:[...$("sbWriteColumns").children].map(row=>({name:row.querySelector('[data-field="name"]').value.trim(),type:row.querySelector('[data-field="type"]').value,required:row.querySelector('[data-field="required"]').checked,primaryKey:row.querySelector('[data-field="primaryKey"]').checked}))};}
+function setWriteBusy(busy,executing=false){
+ for(const el of $("sbWritePanel").querySelectorAll("input,select,button"))el.disabled=busy;
+ $("integrationClose").disabled=busy&&executing;
+ for(const b of $("integrationProviders").querySelectorAll("button"))b.disabled=busy&&executing;
+ if(!busy){updateWriteColumnButtons();$("sbWriteExecute").disabled=!writePlan||Date.now()>=writePlan.expiresAt||$("sbWriteConfirmation").value!==writePlan.confirmation;}
+}
+function resetSupabaseWrite(){writeJob?.controller.abort();writeJob=null;writeState=null;invalidateWriteForm();$("sbWriteTable").value="";$("sbWriteColumns").replaceChildren();$("sbWritePanel").open=false;newWriteColumn(true);setWriteBusy(false);renderWriteState();}
+async function writeAction(fn,{executing=false}={}){
+ if(writeJob||integrationJob||integrationId!=="supabase"||!$("integrationDialog").open)return;
+ const job={controller:new AbortController(),target:project,executing};writeJob=job;setWriteBusy(true,executing);
+ const current=()=>writeJob===job&&project===job.target&&integrationId==="supabase"&&$("integrationDialog").open;
+ try{await fn(job,current);}catch(error){if(current()){
+  if(executing){clearWritePlan();const prior=job.reviewed;if(prior){$("sbWritePreview").textContent=prior.sql;$("sbWritePreview").hidden=false;}$("sbWriteReceipt").hidden=false;const rejected=[400,401,403,409,429].includes(error.status);$("sbWriteReceipt").textContent=(rejected?"This submission was rejected before any new write. If an earlier request was attempted, verify it in the Supabase dashboard.":"Write request could not be confirmed. Do not retry blindly. Inspect the project in the Supabase dashboard before making a new review.")+(prior?"\nOperation: "+prior.operationId+"\nProject: "+prior.project.ref+"\nTable: "+prior.table:"");}
+  else $("sbWriteStatus").textContent=error.message||"Write pilot request could not be confirmed.";
+  if(error.status===401){writeState=null;clearWritePlan();$("sbWriteConnect").hidden=true;$("sbWriteDisconnect").hidden=true;$("sbWriteReview").hidden=true;}
+ }}finally{if(writeJob===job){writeJob=null;setWriteBusy(false);}}
+}
+async function refreshSupabaseWrite(){return writeAction(async(job,current)=>{
+ $("sbWriteStatus").textContent="Checking separate write access…";clearWritePlan();const d=await integrationRequest({action:"supabase_write_status"},job.controller.signal);if(!current())return;
+ if(typeof d.configured!=="boolean"||typeof d.connected!=="boolean"||d.connected&&(!d.configured||typeof d.project?.ref!=="string"||! /^[a-z]{20}$/.test(d.project.ref)))throw Error("Invalid write pilot status.");
+ writeState=d;renderWriteState();
+});}
+$("sbWriteTable").oninput=invalidateWriteForm;
+$("sbWriteAdd").onclick=()=>{if(writeJob)return;invalidateWriteForm();newWriteColumn();};
+$("sbWriteRefresh").onclick=refreshSupabaseWrite;
+$("sbWriteConnect").onclick=()=>writeAction(async(job,current)=>{
+ if(!writeState?.configured||writeState.connected)return;clearWritePlan();if(!save())throw Error("Save your workspace before connecting.");await flushWorkspace();
+ const d=await integrationRequest({action:"supabase_write_authorize"},job.controller.signal);if(!current())return;const url=new URL(d.authorizeUrl);
+ if(url.origin!=="https://api.supabase.com"||url.pathname!=="/v1/oauth/authorize"||url.username||url.password||url.hash||!url.searchParams.get("state")||url.searchParams.get("redirect_uri")!=="https://quantum-core-ai.vercel.app/api/github?provider=supabase-write")throw Error("Invalid write authorization destination.");location.href=url.href;
+});
+$("sbWriteDisconnect").onclick=()=>writeAction(async(job,current)=>{clearWritePlan();await integrationRequest({action:"supabase_write_disconnect"},job.controller.signal);if(!current())return;writeState={configured:true,connected:false};renderWriteState();$("sbWriteStatus").textContent="Separate write session disconnected. Revoke the provider grant in Supabase if you are finished.";});
+$("sbWriteDraft").onclick=()=>writeAction(async(job,current)=>{
+ invalidateWriteForm();const d=await integrationRequest({action:"supabase_write_draft",spec:writeSpec()},job.controller.signal);if(!current())return;
+ if(d.draft!==true||typeof d.sql!=="string"||!d.sql||d.sql.length>8000)throw Error("Invalid SQL draft.");$("sbWritePreview").textContent=d.sql;$("sbWritePreview").hidden=false;$("sbWriteStatus").textContent="SQL draft only. No database was read or changed.";
+});
+$("sbWriteReview").onclick=()=>writeAction(async(job,current)=>{
+ if(!writeState?.connected)return;invalidateWriteForm();const spec=writeSpec(),d=await integrationRequest({action:"supabase_write_review",spec},job.controller.signal);if(!current())return;
+ if(typeof d.plan!=="string"||!d.plan||d.plan.length>3650||d.project?.ref!==writeState.project.ref||typeof d.project?.label!=="string"||d.table!=="public."+spec.table||typeof d.operationId!=="string"||! /^[a-f0-9]{32}$/.test(d.operationId)||!Number.isSafeInteger(d.expiresAt)||d.expiresAt<=Date.now()||d.expiresAt>Date.now()+181000||d.confirmation!=="CREATE "+spec.table||typeof d.sql!=="string"||!d.sql||d.sql.length>8000)throw Error("Invalid or expired reviewed plan.");
+ writePlan=d;$("sbWritePreview").textContent=d.sql;$("sbWritePreview").hidden=false;$("sbWriteTarget").textContent="Target: "+d.project.label.slice(0,90)+" ("+d.project.ref+") · "+d.table+". Exact new-table operation above. Type "+d.confirmation+" to confirm. Plan expires in up to three minutes.";$("sbWriteConfirmPanel").hidden=false;$("sbWriteStatus").textContent="Target and unused table name checked. Nothing has been created. Review the complete SQL before confirming.";
+ writeExpiryTimer=setTimeout(()=>{if(writePlan===d&&!writeJob?.executing){clearWritePlan();$("sbWriteStatus").textContent="Reviewed plan expired. Review again before creating a table.";}},Math.max(0,d.expiresAt-Date.now()));
+});
+$("sbWriteConfirmation").oninput=()=>{$("sbWriteExecute").disabled=!writePlan||Date.now()>=writePlan.expiresAt||$("sbWriteConfirmation").value!==writePlan.confirmation||!!writeJob;};
+$("sbWriteExecute").onclick=()=>writeAction(async(job,current)=>{
+ const reviewed=writePlan,confirmation=$("sbWriteConfirmation").value;if(!reviewed||Date.now()>=reviewed.expiresAt||confirmation!==reviewed.confirmation)throw Error("Review and type the exact confirmation first.");
+ job.reviewed=reviewed;clearWritePlan();$("sbWritePreview").textContent=reviewed.sql;$("sbWritePreview").hidden=false;$("sbWriteStatus").textContent="Submitting the confirmed one-time table creation. Keep this dialog open until the verification returns.";
+ const d=await integrationRequest({action:"supabase_write_execute",plan:reviewed.plan,confirmation},job.controller.signal);if(!current())return;
+ if(d.operationId!==reviewed.operationId||d.project!==reviewed.project.ref||d.table!==reviewed.table||!["verified","unconfirmed"].includes(d.status))throw Error("Write result could not be verified.");
+ $("sbWriteReceipt").hidden=false;$("sbWriteReceipt").textContent=(d.status==="verified"?"Creation verified with RLS and no client grants. Studio inserted no rows.":"Creation could not be confirmed. Do not retry blindly. Check the Supabase dashboard.")+"\nOperation: "+d.operationId+"\nProject: "+d.project+"\nTable: "+d.table;
+ $("sbWriteStatus").textContent=d.status==="verified"?"Confirmed result. Verify in your provider dashboard if needed.":"Unconfirmed result. No automatic retry was attempted.";
+},{executing:true});
+newWriteColumn(true);
 // @studio-end integrations
 function initMonaco(){const loader=document.createElement("script");loader.src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js";loader.onload=()=>{try{window.require.config({paths:{vs:"https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs"}});window.require(["vs/editor/editor.main"],()=>{try{monacoEditor=window.monaco.editor.create($("monacoEditor"),{value:editorGet(),language:languageId(file),ariaLabel:"Source code editor",theme:"vs-dark",automaticLayout:true,fontSize:13,lineNumbersMinChars:4,glyphMargin:false,lineDecorationsWidth:12,minimap:{enabled:false},wordWrap:"on",scrollBeyondLastLine:false,renderLineHighlight:"line",padding:{top:14,bottom:14},fontFamily:"Consolas, 'Courier New', monospace"});monacoEditor.onDidChangeModelContent(()=>{$("code").value=monacoEditor.getValue();schedule()});applyProfessionalPreferences();$("monacoEditor").style.display="block";$("code").style.display="none"}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block";toast("Editor fallback enabled: "+e.message)}},()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco unavailable. Basic editor enabled.")})}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block"}};loader.onerror=()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco could not load. Basic editor enabled.")};document.head.appendChild(loader)}
 // @studio-source cloud
-// Manual per-project cloud snapshots. Local storage is always authoritative.
+// Per-project cloud snapshots. Local storage is always authoritative.
 const STUDIO_CLOUD_TABLE="studio_project_backups",STUDIO_CLOUD_SLOTS=5,STUDIO_CLOUD_BYTES=700000;
 const cloudUUID=value=>typeof value==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
 function cloudSensitive(path){
   return sensitivePath(path)||/(^|\/)(?:\.env[^/]*|\.ssh|\.aws|\.gnupg|\.npmrc|\.netrc|\.pypirc|\.docker|\.kube|\.gitconfig|\.git-credentials|credentials?[^/]*|secrets?[^/]*|service[-_]?account[^/]*|id_[^/]+|[^/]+\.(?:crt|cer|jks|keystore|kdbx|sqlite|db|log|bak))(?:$|\/)/i.test(path);
 }
 function cloudCredentialText(text){
-  return /\b(?:rl_[A-Za-z0-9_-]{24,}|tvly-[A-Za-z0-9_-]{20,})|\bBearer[ \t]+[A-Za-z0-9._~+/-]{20,}={0,2}|-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|sb_secret_[A-Za-z0-9_-]{15,}|AIza[A-Za-z0-9_-]{30,}|AKIA[A-Z0-9]{16}|eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)\b|(?:api[_ -]?key|secret|password|access[_ -]?token|refresh[_ -]?token|authorization|private[_ -]?key)\s*["']?\s*[:=]\s*["']?[^\s"'{},;]{8,}/i.test(text);
+  return /\b(?:rl_[A-Za-z0-9_-]{24,}|tvly-[A-Za-z0-9_-]{20,})|\bBearer[ \t]+[A-Za-z0-9._~+/-]{20,}={0,2}|-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:gh[pousr]_[A-Za-z0-9]{20,}|figd_[A-Za-z0-9_-]{16,}|sntry[uoap]_[A-Za-z0-9_-]{16,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|sb_secret_[A-Za-z0-9_-]{15,}|AIza[A-Za-z0-9_-]{30,}|AKIA[A-Z0-9]{16}|eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)\b|(?:api[_ -]?key|secret|password|access[_ -]?token|refresh[_ -]?token|authorization|private[_ -]?key)\s*["']?\s*[:=]\s*["']?[^\s"'{},;]{8,}/i.test(text);
+}
+function cloudBinary(path,value){
+  return /\.(?:png|jpe?g|gif|webp|avif|ico|bmp|tiff?|heic|mp[34]|wav|ogg|flac|aac|m4a|mov|webm|avi|mkv|pdf|zip|gz|tgz|7z|rar|tar|woff2?|ttf|otf|exe|dll|so|dylib|wasm|bin|class)$/i.test(path)||/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(value);
 }
 function cloudProjectName(value){
   if(typeof value!=="string"||!value.trim()||value.length>60||/[\x00-\x1f\\/:*?"<>|]/.test(value)||cloudCredentialText(value))
@@ -2979,7 +3148,7 @@ function cloudProjectSnapshot(target,includeMemory){
   const name=cloudProjectName(target.name);
   for(const [path,value] of Object.entries(target.files||{})){
     if(safeProjectPath(path)!==path||typeof value!=="string")throw Error("Invalid local file. Export a backup for recovery.");
-    if(cloudSensitive(path)||cloudCredentialText(path)||cloudCredentialText(value)){excluded.push(path);continue;}
+    if(cloudSensitive(path)||cloudBinary(path,value)||cloudCredentialText(path)||cloudCredentialText(value)){excluded.push(path);continue;}
     files[path]=value;
   }
   const buildMemory=includeMemory?projectHistory(target).filter((m,i,all)=>!cloudCredentialText(all[i-i%2].parts[0].text)&&!cloudCredentialText(all[i-i%2+1].parts[0].text)):[];
@@ -3032,19 +3201,22 @@ function cloudStatus(message){$("cloudStatus").textContent=message;}
 function cloudResetPreview(){
   if(!cloudSession)return;
   cloudSession.prepared=null;
+  if($("cloudSyncConsent"))$("cloudSyncConsent").checked=false;
+  if($("cloudSyncSlot"))$("cloudSyncSlot").replaceChildren();
   $("cloudReview").hidden=true;$("cloudFileInspect").textContent="";$("cloudFileContent").textContent="";$("cloudReviewFiles").textContent="";$("cloudReviewExcluded").textContent="";$("cloudReviewMemory").textContent="";
 }
 function cloudBackupAllowed(s){
   return !!s?.user&&(!s.target.cloudBackup||s.target.cloudBackup.owner===s.user.id);
 }
 function cloudControls(){
-  const s=cloudSession,ready=!!s?.user&&!s.busy,preview=s?.prepared,canBackup=ready&&cloudBackupAllowed(s);
-  $("cloudRefresh").disabled=!!s?.busy;$("cloudPrepare").disabled=!canBackup;
+  const s=cloudSession,ready=!!s?.user&&!s.busy&&!cloudSyncRunning,preview=s?.prepared,canBackup=ready&&cloudBackupAllowed(s);
+  $("cloudRefresh").disabled=!!s?.busy||cloudSyncRunning;$("cloudPrepare").disabled=!canBackup;
   $("cloudMemory").disabled=!canBackup;$("cloudClose").disabled=!!s?.busy;
-  $("cloudSaveNew").disabled=!canBackup||!preview||s.rows.length>=STUDIO_CLOUD_SLOTS;
+  $("cloudSaveNew").disabled=!canBackup||!preview||!!cloudSyncMetadata(s.target)||s.rows.length>=STUDIO_CLOUD_SLOTS;
   const link=s?.user&&cloudLinkFor(s.target,s.user.id);
-  $("cloudSaveUpdate").disabled=!canBackup||!preview||!link||!s.rows.some(r=>r.slot===link.slot&&r.revision===link.revision);
+  $("cloudSaveUpdate").disabled=!canBackup||!preview||!!cloudSyncMetadata(s.target)||!link||cloudSyncSlotBusy(s.user.id,link.slot)||!s.rows.some(r=>r.slot===link.slot&&r.revision===link.revision);
   for(const button of $("cloudList").querySelectorAll("button"))button.disabled=!ready;
+  cloudSyncRender();
 }
 function cloudRenderList(){
   const s=cloudSession,list=$("cloudList");
@@ -3070,6 +3242,7 @@ function cloudRenderList(){
     });
     const remove=document.createElement("button");remove.type="button";remove.className="btn";remove.textContent="Delete cloud backup";
     remove.onclick=()=>cloudAction(async s=>{
+      if(cloudSyncSlotBusy(s.user.id,row.slot))throw Error("Turn off automatic cloud sync for its linked local project before deleting this backup.");
       if(!confirm("Delete this cloud backup? This cannot be undone. Local projects stay unchanged."))return;
       const rows=await cloudQuery(window.quantumStudioSupabase.from(STUDIO_CLOUD_TABLE).delete().eq("user_id",s.user.id).eq("slot",row.slot).eq("revision",row.revision).select("slot,revision"));
       await cloudCheck(s);if(rows.length!==1||rows[0].slot!==row.slot||rows[0].revision!==row.revision)throw Error("Cloud backup changed. Refresh and review before deleting.");
@@ -3087,7 +3260,7 @@ async function cloudCheck(s){
   requireWritableWorkspace();
 }
 async function cloudAction(action,refresh=false,localOnly=false){
-  const s=cloudSession;if(!s||s.busy)return;
+  const s=cloudSession;if(!s||s.busy||cloudSyncRunning)return;
   s.busy=true;cloudControls();
   try{
     if(!refresh)await cloudCheck(s);
@@ -3126,11 +3299,13 @@ async function cloudPrepare(s){
   $("cloudReviewExcluded").textContent=preview.excluded.length?"Excluded from cloud: "+preview.excluded.join(", "):"No files matched the credential filters.";
   $("cloudReviewMemory").textContent=preview.payload.buildMemory.map(m=>(m.role==="user"?"Task: ":"Result: ")+m.parts[0].text).join("\n\n")||"No build notes included.";
   $("cloudReview").hidden=false;
+  cloudSyncPrepareOptions(s);
   const link=cloudLinkFor(s.target,s.user.id);
   cloudStatus(link&&!s.rows.some(r=>r.slot===link.slot&&r.revision===link.revision)?"Cloud conflict: the linked backup changed or was deleted. Restore the latest cloud copy or create a separate backup. Your local files are safe.":"Review the files and notes before choosing where to save.");
 }
 async function cloudUpload(s,replace){
   if(!cloudBackupAllowed(s))throw Error("This project is linked to another account.");
+  if(cloudSyncMetadata(s.target))throw Error("Turn off automatic cloud sync before using manual upload.");
   const preview=s.prepared;
   if(!preview)throw Error("Preview the upload first.");
   if(!save())throw Error("Could not save locally.");
@@ -3139,6 +3314,7 @@ async function cloudUpload(s,replace){
   const link=cloudLinkFor(s.target,s.user.id);
   const slot=replace?link?.slot:Array.from({length:STUDIO_CLOUD_SLOTS},(_,i)=>i+1).find(n=>!s.rows.some(r=>r.slot===n));
   if(!slot||replace&&!s.rows.some(r=>r.slot===slot&&r.revision===link.revision))throw Error("Cloud conflict or all slots occupied. Refresh before retrying.");
+  if(cloudSyncSlotBusy(s.user.id,slot))throw Error("This slot is linked to a different local auto-sync project.");
   const revision=crypto.randomUUID(),row={name:preview.name,payload:preview.payload,revision,updated_at:new Date().toISOString()};
   const table=window.quantumStudioSupabase.from(STUDIO_CLOUD_TABLE);
   cloudResetPreview();
@@ -3154,7 +3330,7 @@ async function cloudUpload(s,replace){
   if(!s.invalid)cloudStatus("Cloud backup saved. Local files, history and GitHub are unchanged.");
 }
 $("cloudOpen").onclick=async()=>{
-  if(activeJob||githubBusy||cloudSession)return toast("Wait for the current operation to finish.");
+  if(activeJob||githubBusy||cloudSession||cloudSyncRunning)return toast("Wait for the current operation to finish.");
   if(!save())return;
   const target=project;
   try{await flushWorkspace();if(cloudSession||project!==target||activeJob||githubBusy)return;
@@ -3165,7 +3341,7 @@ $("cloudOpen").onclick=async()=>{
 };
 $("cloudClose").onclick=()=>{if(!cloudSession?.busy)$("cloudDialog").close();};
 $("cloudDialog").addEventListener("cancel",e=>{if(cloudSession?.busy)e.preventDefault();});
-$("cloudDialog").addEventListener("close",()=>{cloudResetPreview();$("cloudList").textContent="";cloudSession=null;});
+$("cloudDialog").addEventListener("close",()=>{cloudResetPreview();$("cloudList").textContent="";cloudSession=null;cloudSyncWake();});
 $("cloudRefresh").onclick=()=>cloudAction(cloudRefresh,true);
 $("cloudPrepare").onclick=()=>cloudAction(cloudPrepare,false,true);
 $("cloudSaveNew").onclick=()=>cloudAction(s=>cloudUpload(s,false));
@@ -3178,7 +3354,459 @@ window.quantumStudioSupabase?.auth?.onAuthStateChange?.((event,session)=>{
     s.invalid=true;s.user=null;s.rows=[];cloudResetPreview();cloudRenderList();cloudStatus("Account changed. Refresh to sign in again.");cloudControls();
   }
 });
+
+// Opt-in automatic cloud syncing of durable local snapshots. Existing RLS and
+// owner/slot/revision CAS are used without a new server endpoint or migration.
+// The browser keeps only link/receipt metadata, never a second auth token.
+const CLOUD_SYNC_DEBOUNCE=3000,CLOUD_SYNC_WRITE_GAP=8000,CLOUD_SYNC_BACKOFF=[15000,30000,60000,120000,240000];
+let cloudSyncTimer=null,cloudSyncRunning=false,cloudSyncRaw=null,cloudSyncEpoch=0,cloudSyncLastWrite=0;
+const cloudSyncStates=new Map(),cloudSyncForced=new Set();
+function cloudSyncDigestValue(v){return typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);}
+function cloudSyncPaths(v){return Array.isArray(v)&&v.length<=300&&new Set(v).size===v.length&&v.every(p=>typeof p==="string"&&safeProjectPath(p)===p&&!cloudSensitive(p)&&!cloudCredentialText(p));}
+function cloudSyncMetadata(target){
+  const v=target?.cloudSync;
+  if(!v||v.enabled!==true||!cloudUUID(v.owner)||!Number.isInteger(v.slot)||v.slot<1||v.slot>STUDIO_CLOUD_SLOTS||!(v.revision===null||cloudUUID(v.revision))||!(v.digest===null||cloudSyncDigestValue(v.digest))||typeof v.includeMemory!=="boolean"||!cloudSyncPaths(v.paths)||![null,"conflict","review"].includes(v.paused))return null;
+  if(v.pending!==null&&(!v.pending||!cloudUUID(v.pending.revision)||!cloudSyncDigestValue(v.pending.digest)||!cloudSyncPaths(v.pending.paths)))return null;
+  return v;
+}
+function cloudSyncSlotBusy(owner,slot,exceptId=null){return projects.some(p=>p.id!==exceptId&&cloudSyncMetadata(p)?.owner===owner&&cloudSyncMetadata(p)?.slot===slot);}
+function cloudSyncEqual(a,b){return JSON.stringify(a??null)===JSON.stringify(b??null);}
+function cloudSyncStatusFor(id,state,message,failures=0,nextAt=0){cloudSyncStates.set(id,{state,message,failures,nextAt});cloudSyncRender();}
+function cloudSyncRender(){
+  const s=cloudSession,target=s?.target||project,meta=cloudSyncMetadata(target),state=target&&cloudSyncStates.get(target.id),panel=$("cloudSyncStatus");
+  if(!panel)return;
+  const ownerMatches=!!s?.user&&(!meta||meta.owner===s.user.id);
+  let message="Automatic cloud sync is off for this local project. Your files remain local.";
+  if(meta){
+    if(s?.user&&!ownerMatches)message="Cloud slot linked to a different Quantum account. No automatic upload to this account.";
+    else if(meta.paused==="conflict")message="Cloud conflict: another revision or device changed this slot. Local files are safe. Refresh and restore the cloud backup as a separate copy; turn off sync before reviewing a new link.";
+    else if(meta.paused==="review")message="Cloud sync paused: a previously uploaded file is missing from the eligible snapshot. Nothing was deleted in the cloud. Turn off sync and review a manual backup if you intend to replace it.";
+    else message="Auto-sync · Slot "+meta.slot+" · "+(state?.message||(meta.pending?"A pending upload will be checked safely before retrying.":"Checking durable local changes when signed in."));
+  }
+  panel.textContent=message;
+  const badge=$("cloudOpen");if(badge){badge.title=meta?(meta.paused?"Cloud sync paused — open cloud backups":message):"Cloud project backup and automatic sync";badge.dataset.syncState=meta?(meta.paused||state?.state||"linked"):"off";}
+  const ready=!!s?.user&&!s.busy&&!cloudSyncRunning;
+  $("cloudSyncDisable").hidden=!meta;$("cloudSyncDisable").disabled=!meta||!!s?.busy||cloudSyncRunning;
+  $("cloudSyncNow").hidden=!meta;$("cloudSyncNow").disabled=!ready||!meta||!ownerMatches||!!meta.paused;
+  $("cloudSyncOptIn").hidden=!!meta;
+  $("cloudSyncEnable").disabled=!ready||!s?.prepared||!cloudBackupAllowed(s)||!!meta||!$("cloudSyncConsent").checked||!$("cloudSyncSlot").value;
+  $("cloudSyncConsent").disabled=!ready||!s?.prepared||!!meta;
+  $("cloudSyncSlot").disabled=!ready||!s?.prepared||!!meta;
+}
+function cloudSyncPrepareOptions(s){
+  const select=$("cloudSyncSlot");select.replaceChildren();$("cloudSyncConsent").checked=false;
+  const add=(value,label)=>{const option=document.createElement("option");option.value=value;option.textContent=label;select.append(option);};
+  add("","Select one cloud slot");
+  if(!cloudBackupAllowed(s)||cloudSyncMetadata(s.target))return;
+  const link=cloudLinkFor(s.target,s.user.id);
+  if(link&&s.rows.some(r=>r.slot===link.slot&&r.revision===link.revision)&&!cloudSyncSlotBusy(s.user.id,link.slot,s.target.id))add("linked:"+link.slot,"Slot "+link.slot+" — update linked backup (reviewed)");
+  for(let n=1;n<=STUDIO_CLOUD_SLOTS;n++)if(!s.rows.some(r=>r.slot===n)&&!cloudSyncSlotBusy(s.user.id,n,s.target.id))add("empty:"+n,"Slot "+n+" — empty");
+}
+async function cloudSyncFingerprint(snapshot){
+  const files=Object.fromEntries(Object.keys(snapshot.payload.files).sort().map(path=>[path,snapshot.payload.files[path]]));
+  const bytes=new TextEncoder().encode(JSON.stringify({name:snapshot.name,files,buildMemory:snapshot.payload.buildMemory}));
+  const result=await crypto.subtle.digest("SHA-256",bytes);
+  return {digest:Array.from(new Uint8Array(result),n=>n.toString(16).padStart(2,"0")).join(""),paths:Object.keys(files)};
+}
+function cloudSyncDurable(raw){
+  // Storage hooks call this only for an authoritative snapshot, after the
+  // synchronous localStorage commit or IndexedDB pointer swap. Coalesce edits.
+  if(typeof raw!=="string"||raw!==storageBaseline)return;
+  if(raw===cloudSyncRaw){cloudSyncRender();return;}
+  cloudSyncRaw=raw;
+  if(raw.includes('"cloudSync"'))cloudSyncWake();
+  cloudSyncRender();
+}
+function cloudSyncWake(delay=CLOUD_SYNC_DEBOUNCE){
+  if(!booted||!writeOwner||storageConflict||!projects.some(p=>cloudSyncMetadata(p)&&!cloudSyncMetadata(p).paused))return;
+  clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(()=>{cloudSyncTimer=null;void cloudSyncPump();},Math.max(0,delay));
+}
+function cloudSyncLive(id,expected){
+  requireWritableWorkspace();
+  const target=projects.find(p=>p.id===id);
+  if(!target||!cloudSyncEqual(cloudSyncMetadata(target),expected))throw Error("Cloud sync selection changed. Refresh before retrying.");
+  return target;
+}
+async function cloudSyncPersist(id,expected,next,backup){
+  const target=cloudSyncLive(id,expected),patch={cloudSync:next};
+  if(backup)patch.cloudBackup=backup;
+  persistProjects(projects.map(p=>p===target?{...p,...patch}:p));Object.assign(target,patch);
+  await flushWorkspace();cloudSyncLive(id,next);
+}
+async function cloudSyncAuth(meta,epoch){
+  let user;try{user=await cloudUser();}catch(error){if(/^Sign in to Quantum Core/.test(error.message||""))error.syncAuth=true;throw error;}
+  if(epoch!==cloudSyncEpoch||meta.owner!==user.id)throw Object.assign(Error("Sign in to the account linked to this cloud slot. Local files remain unchanged."),{syncAuth:true});
+  requireWritableWorkspace();return user;
+}
+async function cloudSyncPause(id,meta,kind){
+  await cloudSyncPersist(id,meta,{...meta,paused:kind});
+  cloudSyncStatusFor(id,kind,kind==="conflict"?"Cloud revision changed — restore a separate copy or review a new link.":"Previously uploaded files are missing — review before replacing.");
+  if(project?.id===id)toast(kind==="conflict"?"Cloud sync paused. Your local project is safe.":"Cloud sync needs file removal review. Your local project is safe.");
+}
+async function cloudSyncAcknowledge(id,meta,receipt,row){
+  await cloudSyncPersist(id,meta,{...meta,revision:receipt.revision,digest:receipt.digest,paths:receipt.paths,pending:null},{owner:meta.owner,slot:meta.slot,revision:receipt.revision});
+  if(cloudSession?.user?.id===meta.owner&&!cloudSession.invalid&&cloudValidRow(row)){cloudSession.rows=[...cloudSession.rows.filter(r=>r.slot!==row.slot),row].sort((a,b)=>a.slot-b.slot);cloudRenderList();}
+  cloudSyncStatusFor(id,"saved","Eligible local snapshot saved to cloud.");
+}
+async function cloudSyncProject(saved,meta,prepared,fingerprint,force,epoch){
+  const id=saved.id;
+  // No network activity for clean, non-pending local projects unless explicitly requested.
+  if(!meta.pending&&meta.digest===fingerprint.digest&&!force){cloudSyncStatusFor(id,"saved","Latest eligible local snapshot has a confirmed cloud receipt. Open cloud backups to check remote changes.");return;}
+  cloudSyncLive(id,meta);await cloudSyncAuth(meta,epoch);cloudSyncLive(id,meta);
+  cloudSyncStatusFor(id,"checking","Checking account and cloud revision…");
+  const table=()=>window.quantumStudioSupabase.from(STUDIO_CLOUD_TABLE);
+  const rows=await cloudQuery(table().select("slot,revision,name,updated_at").eq("user_id",meta.owner).eq("slot",meta.slot));
+  await cloudSyncAuth(meta,epoch);cloudSyncLive(id,meta);
+  if(rows.length>1||rows.some(r=>!cloudValidRow(r)||r.slot!==meta.slot))throw Error("Cloud revision could not be verified.");
+  const remote=rows[0]?.revision||null;
+  // A prior request may have completed while the browser was offline, closed,
+  // or timed out. Match the unique receipt first; don't upload it twice.
+  if(meta.pending&&remote===meta.pending.revision){await cloudSyncAcknowledge(id,meta,meta.pending,rows[0]);return;}
+  if(remote!==meta.revision){await cloudSyncPause(id,meta,"conflict");return;}
+  if(meta.digest===fingerprint.digest){
+    if(meta.pending)await cloudSyncPersist(id,meta,{...meta,pending:null});
+    cloudSyncStatusFor(id,"saved","Cloud revision checked; no changed eligible files.");return;
+  }
+  // Never automatically remove previously uploaded paths. A local deletion,
+  // rename or newly detected credential can require review before replacing it.
+  if(meta.paths.some(path=>!fingerprint.paths.includes(path))){await cloudSyncPause(id,meta,"review");return;}
+  if(!navigator.onLine)throw Error("Offline. Your local changes are queued.");
+  const gap=CLOUD_SYNC_WRITE_GAP-(Date.now()-cloudSyncLastWrite);
+  if(gap>0){cloudSyncStatusFor(id,"queued","Changes saved locally; waiting to sync.",0,Date.now()+gap);return;}
+  const receipt=meta.pending?.digest===fingerprint.digest?meta.pending:{revision:crypto.randomUUID(),digest:fingerprint.digest,paths:fingerprint.paths};
+  if(!cloudSyncEqual(meta.pending,receipt)){
+    const next={...meta,pending:receipt};await cloudSyncPersist(id,meta,next);meta=next;
+  }
+  // Persist the exact pending revision *before* the request. After any await,
+  // revalidate account and consent; the RLS owner filter and CAS constrain races.
+  await cloudSyncAuth(meta,epoch);cloudSyncLive(id,meta);
+  if(!navigator.onLine)throw Error("Offline. Your local changes are queued.");
+  const row={revision:receipt.revision,name:prepared.name,payload:prepared.payload,updated_at:new Date().toISOString()};
+  const query=meta.revision===null?table().insert({...row,user_id:meta.owner,slot:meta.slot}):table().update(row).eq("user_id",meta.owner).eq("slot",meta.slot).eq("revision",meta.revision);
+  cloudSyncLastWrite=Date.now();cloudSyncStatusFor(id,"uploading","Uploading saved eligible files…");
+  const result=await cloudQuery(query.select("slot,revision,name,updated_at"));
+  await cloudSyncAuth(meta,epoch);cloudSyncLive(id,meta);
+  if(result.length===0&&meta.revision!==null){await cloudSyncPause(id,meta,"conflict");return;}
+  if(result.length!==1||!cloudValidRow(result[0])||result[0].slot!==meta.slot||result[0].revision!==receipt.revision)throw Error("Cloud write confirmation missing. A safe revision check will run before retrying.");
+  await cloudSyncAcknowledge(id,meta,receipt,result[0]);
+}
+async function cloudSyncPump(){
+  if(cloudSyncRunning)return;
+  if(!writeOwner||storageConflict||!booted)return;
+  if(writing||timer||activeJob||githubBusy||cloudSession?.busy||cloudSession?.prepared){cloudSyncWake(1500);return;}
+  let durable;try{durable=JSON.parse(storageBaseline||"[]");}catch{return;}
+  if(!Array.isArray(durable))return;
+  const targets=durable.filter(p=>cloudSyncMetadata(p)&&!cloudSyncMetadata(p).paused);
+  if(!targets.length)return;
+  if(!navigator.onLine){for(const p of targets)cloudSyncStatusFor(p.id,"offline","Offline — local changes are safe and queued.");return;}
+  cloudSyncRunning=true;const epoch=cloudSyncEpoch;let nextDelay=Infinity;
+  if(cloudSession)cloudControls();
+  try{
+    for(const saved of targets){
+      if(epoch!==cloudSyncEpoch||!writeOwner||storageConflict)break;
+      const meta=cloudSyncMetadata(saved),previous=cloudSyncStates.get(saved.id),force=cloudSyncForced.delete(saved.id);
+      if(previous?.nextAt>Date.now()&&!force){nextDelay=Math.min(nextDelay,previous.nextAt-Date.now());continue;}
+      if(previous?.state==="retry-paused"&&!force)continue;
+      if(cloudSyncSlotBusy(meta.owner,meta.slot,saved.id)){try{await cloudSyncPause(saved.id,meta,"conflict");}catch{}continue;}
+      let prepared,fingerprint;
+      try{prepared=cloudProjectSnapshot(saved,meta.includeMemory);fingerprint=await cloudSyncFingerprint(prepared);}catch{cloudSyncStatusFor(saved.id,"local-only","Eligible files exceed cloud limits or are unavailable. Local files stay saved; review or export them.");continue;}
+      try{
+        await cloudSyncProject(saved,meta,prepared,fingerprint,force,epoch);
+        const state=cloudSyncStates.get(saved.id);if(state?.nextAt>Date.now())nextDelay=Math.min(nextDelay,state.nextAt-Date.now());
+        // A receipt reconciliation or successful write can leave newer local
+        // changes. The durable hook also schedules another pass when needed.
+        if(state?.state==="saved"&&meta.pending)nextDelay=Math.min(nextDelay,CLOUD_SYNC_DEBOUNCE);
+      }catch(error){
+        if(!writeOwner||storageConflict||epoch!==cloudSyncEpoch)break;
+        if(error.syncAuth){cloudSyncStatusFor(saved.id,"auth","Waiting for the linked account. Local files remain saved.");continue;}
+        const failures=(previous?.failures||0)+1;
+        if(failures>CLOUD_SYNC_BACKOFF.length){cloudSyncStatusFor(saved.id,"retry-paused","Automatic retry paused after repeated failures. Use Sync now to check the cloud revision before retrying.",failures);continue;}
+        const delay=CLOUD_SYNC_BACKOFF[failures-1];cloudSyncStatusFor(saved.id,"retry","Cloud request interrupted. Local files are safe; checking the revision before retrying.",failures,Date.now()+delay);nextDelay=Math.min(nextDelay,delay);
+      }
+    }
+  }finally{
+    cloudSyncRunning=false;if(cloudSession)cloudControls();else cloudSyncRender();
+    if(Number.isFinite(nextDelay))cloudSyncWake(nextDelay);
+  }
+}
+async function cloudSyncOptIn(s){
+  if(!cloudBackupAllowed(s)||cloudSyncMetadata(s.target)||!s.prepared||!$("cloudSyncConsent").checked)throw Error("Review eligible files and confirm this project's automatic sync first.");
+  const selected=$("cloudSyncSlot").value,match=/^(empty|linked):([1-5])$/.exec(selected);
+  if(!match)throw Error("Select one available cloud slot.");
+  const slot=Number(match[2]),linked=match[1]==="linked",link=cloudLinkFor(s.target,s.user.id),remote=s.rows.find(r=>r.slot===slot);
+  if(cloudSyncSlotBusy(s.user.id,slot,s.target.id)||linked&&(!link||link.slot!==slot||remote?.revision!==link.revision)||!linked&&remote)throw Error("Cloud slot is no longer available. Refresh before trying again.");
+  if(!save())throw Error("Local save failed. Auto-sync was not enabled.");
+  await flushWorkspace();await cloudCheck(s);
+  if(!cloudSyncEqual(cloudProjectSnapshot(s.target,$("cloudMemory").checked),s.prepared))throw Error("Local project changed. Review eligible files again.");
+  // The user has reviewed the exact payload and explicitly approved recurring
+  // uploads to one account/slot. Empty slots are inserted, never upserted.
+  const meta={enabled:true,owner:s.user.id,slot,revision:linked?link.revision:null,digest:null,includeMemory:$("cloudMemory").checked,paths:[],pending:null,paused:null};
+  await cloudSyncPersist(s.target.id,null,meta);cloudResetPreview();cloudSyncStatusFor(s.target.id,"queued","Enabled. Durable eligible files are queued for upload.");cloudStatus("Automatic cloud sync enabled for this local project. Original local files remain saved.");
+  cloudSyncWake();
+}
+async function cloudSyncDisable(s){
+  const meta=cloudSyncMetadata(s.target);if(!meta)return;
+  // Disabling must be available even when signed out/offline. It never changes
+  // provider data; an already pending remote request may still have completed.
+  await cloudSyncPersist(s.target.id,meta,null);cloudSyncStates.delete(s.target.id);cloudSyncForced.delete(s.target.id);cloudResetPreview();cloudStatus("Automatic cloud sync turned off locally. Existing cloud backups were not deleted.");
+}
+$("cloudSyncConsent").onchange=cloudSyncRender;$("cloudSyncSlot").onchange=cloudSyncRender;
+$("cloudSyncEnable").onclick=()=>cloudAction(cloudSyncOptIn,false,true);
+$("cloudSyncDisable").onclick=()=>cloudAction(cloudSyncDisable,true,true);
+$("cloudSyncNow").onclick=()=>cloudAction(async s=>{
+  const meta=cloudSyncMetadata(s.target);if(!meta||meta.paused||meta.owner!==s.user.id)throw Error("Review the cloud sync connection first.");
+  if(!save())throw Error("Local save failed; no cloud upload started.");
+  await flushWorkspace();await cloudCheck(s);cloudResetPreview();cloudSyncForced.add(s.target.id);cloudSyncStates.delete(s.target.id);cloudSyncStatusFor(s.target.id,"queued","Checking the selected cloud slot…");cloudSyncWake(0);
+},false,true);
+window.addEventListener("online",()=>{cloudSyncStates.clear();cloudSyncWake(0);});
+window.addEventListener("offline",()=>{clearTimeout(cloudSyncTimer);cloudSyncTimer=null;for(const p of projects)if(cloudSyncMetadata(p)&&!cloudSyncMetadata(p).paused)cloudSyncStatusFor(p.id,"offline","Offline — local changes are safe and queued.");});
+window.addEventListener("pagehide",()=>{clearTimeout(cloudSyncTimer);cloudSyncTimer=null;cloudSyncEpoch++;});
+window.quantumStudioSupabase?.auth?.onAuthStateChange?.((event,session)=>{
+  if(event==="TOKEN_REFRESHED")return;
+  cloudSyncEpoch++;cloudSyncStates.clear();cloudSyncForced.clear();
+  // Do not perform Supabase calls synchronously in its auth callback.
+  setTimeout(()=>{cloudSyncRender();cloudSyncWake();},0);
+});
 // @studio-end cloud
+// @studio-source collaboration
+// Explicit, local-first shared snapshots. Only the authorized metadata list is
+// polled while this dialog is open; files are fetched or published on request.
+const COLLAB_POLL_MS=30000,COLLAB_POLL_MAX=20;
+let collabSession=null;
+const collabId=cloudUUID;
+const collabRoles=['owner','editor','viewer'];
+function collabStatus(message){$("collabStatus").textContent=message;}
+function collabLink(target){const l=target?.collaboration;return l&&collabId(l.account)&&collabId(l.id)&&collabId(l.revision)?l:null;}
+const collabUnsafeLabel=text=>/[\x7f-\x9f\u200e\u200f\u202a-\u202e\u2066-\u2069]/.test(text);
+const collabExtraCredential=text=>/\b(?:sba_|sntrys_|sntryu_|figd_|vcp_|vercel_)[A-Za-z0-9_-]{16,}\b|token\s*["']?\s*[:=]\s*["']?[^\s"'{},;]{8,}/i.test(text);
+function collabSnapshot(target,sharedName=target.name){
+ if(collabUnsafeLabel(sharedName)||collabExtraCredential(sharedName))throw Error("Rename this project before sharing.");
+ const snapshot=cloudProjectSnapshot({...target,name:sharedName},false),files=snapshot.payload.files,excluded=[...snapshot.excluded];
+ for(const [path,value] of Object.entries(files))if(collabUnsafeLabel(path)||/(^|\/)\.git(?:$|\/)/i.test(path)||collabExtraCredential(path)||collabExtraCredential(value)){excluded.push(path);delete files[path];}
+ if(!Object.keys(files).length)throw Error("No eligible files to share.");
+ return {name:snapshot.name,files,excluded,bytes:new TextEncoder().encode(JSON.stringify({name:snapshot.name,files})).length};
+}
+function collabRow(row){
+ return !!row&&collabId(row.id)&&collabId(row.owner)&&collabId(row.revision)&&typeof row.name==="string"&&row.name.length<=60&&collabRoles.includes(row.role)&&["active","pending"].includes(row.state)&&typeof row.updatedAt==="string"&&Number.isFinite(Date.parse(row.updatedAt));
+}
+function collabSelected(s){return s?.rows.find(row=>row.id===s.selected)||null;}
+function collabCurrent(s){return collabSession===s&&!s.invalid&&$("collabDialog").open&&s.target===project&&!activeJob&&!githubBusy;}
+function collabRequireCurrent(s){if(!collabCurrent(s))throw Error("Collaboration session changed. Reopen the dialog.");requireWritableWorkspace();}
+async function collabAuth(s){
+ collabRequireCurrent(s);
+ const session=(await cloudAwait(window.quantumStudioSupabase?.auth?.getSession()))?.data?.session;
+ if(!session||!collabId(session.user?.id)||!session.access_token||session.user.is_anonymous===true)throw Error("Sign in to Quantum Core AI with a verified account to collaborate.");
+ if(s.account&&s.account!==session.user.id){collabInvalidate(s);throw Error("Account changed. Reopen collaboration.");}
+ return session;
+}
+async function collabRequest(s,body){
+ const session=await collabAuth(s);
+ const controller=new AbortController();s.controller=controller;
+ const timer=setTimeout(()=>controller.abort(),18000);
+ try{
+  const response=await fetch("/api/github",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify(body),signal:controller.signal});
+  const data=await response.json().catch(()=>({}));
+  const after=await collabAuth(s);
+  if(after.user.id!==session.user.id){collabInvalidate(s);throw Error("Account changed. Reopen collaboration.");}
+  if(!response.ok){const e=Error(typeof data.error==="string"?data.error.slice(0,240):"Collaboration request failed. Refresh before retrying.");e.status=response.status;throw e;}
+  return data;
+ }catch(e){if(e.name==="AbortError")throw Error("Collaboration request interrupted. Refresh before retrying; local files stay saved.");throw e;}
+ finally{clearTimeout(timer);if(s.controller===controller)s.controller=null;}
+}
+function collabInvalidate(s){
+ s.invalid=true;s.controller?.abort();clearInterval(s.poll);s.rows=[];s.listReady=false;s.account=null;s.selected=null;s.prepared=null;s.members=null;
+ $("collabAccount").textContent="";$("collabList").replaceChildren();$("collabMembers").replaceChildren();
+ collabResetReview(s);collabRender(s);collabStatus("Account or workspace changed. Close and reopen collaboration.");
+}
+function collabResetReview(s){
+ if(s)s.prepared=null;
+ $("collabReview").hidden=true;$("collabPreviewFiles").textContent="";$("collabExcluded").textContent="";$("collabFileSelect").replaceChildren();$("collabFileContent").textContent="";
+}
+function collabButton(label,action,disabled=false){
+ const b=document.createElement("button");b.className="btn";b.type="button";b.textContent=label;b.disabled=disabled;b.onclick=action;return b;
+}
+function collabRender(s){
+ const ready=collabCurrent(s)&&!!s.account&&s.listReady&&!s.busy,link=collabLink(s.target),remote=link&&s.rows.find(r=>r.id===link.id&&r.state==="active");
+ $("collabAccount").textContent=s.account||"Sign-in required";
+ $("collabProject").textContent=s.target?.name||"";
+ $("collabRefresh").disabled=!!s.busy||!!s.invalid;
+ $("collabCopyId").disabled=!ready;
+ $("collabClose").disabled=!!s.busy&&!s.invalid;
+ $("collabPrepare").disabled=!ready||!!link&&(link.account!==s.account||!remote||!["owner","editor"].includes(remote.role)||remote.revision!==link.revision)||!!s.target?.collaboration&&!link;
+ $("collabPublish").disabled=!ready||!s.prepared||!s.prepared.id||!!link&&(link.account!==s.account||!remote||!["owner","editor"].includes(remote.role)||remote.revision!==link.revision);
+ $("collabPublish").textContent=link?"Publish reviewed revision":"Create private shared project";
+ $("collabLocalState").textContent=!s.account?"Local files remain yours; sign in to share selected files.":s.target?.collaboration&&!link?"This local sharing reference is invalid. Keep this project local.":!link?"This local project is not linked to a shared revision.":link.account!==s.account?"Linked to another account. Local content remains accessible only in this browser profile; shared updates require that account.":!remote?"Shared access is unavailable. Local files were kept.":remote.revision!==link.revision?"A newer shared revision exists. Open the latest as a separate copy and merge your local draft manually.":remote.role==="viewer"?"Viewer access: you can open a local copy but cannot publish changes to this shared project.":"Linked to the latest shared revision. Shared changes publish only after review.";
+ const list=$("collabList");list.replaceChildren();
+ if(!s.account||s.invalid)list.textContent="Sign in to view invitations and shared projects.";
+ else if(!s.listReady)list.textContent="Shared list unavailable. Refresh to continue.";
+ else if(!s.rows.length)list.textContent="No shared projects or invitations yet.";
+ for(const row of s.rows){
+  const box=document.createElement("div");box.className="cloud-row";
+  const title=document.createElement("strong");title.textContent=row.name;
+  const detail=document.createElement("p");detail.textContent=(row.state==="pending"?"Invitation · ":"")+row.role+" · "+(row.owner===s.account?"Owned by you":"Owner ID: "+row.owner)+" · "+new Date(row.updatedAt).toLocaleString();
+  box.append(title,detail);
+  if(row.state==="pending"){
+   box.append(collabButton("Accept invitation",()=>collabAction(async s=>{
+    if(!confirm("Accept "+row.role+" access to "+row.name+" from account "+row.owner+"? No files are downloaded until you open a copy."))return;
+    await collabRequest(s,{action:"collab_accept",projectId:row.id});await collabRefresh(s);collabStatus("Invitation accepted. Open a local copy to start working.");
+   }),!ready),collabButton("Decline invitation",()=>collabAction(async s=>{
+    if(!confirm("Decline this invitation? Your local files stay unchanged."))return;
+    await collabRequest(s,{action:"collab_decline",projectId:row.id});await collabRefresh(s);collabStatus("Invitation declined.");
+   }),!ready));
+  }else{
+   box.append(collabButton("Open latest as local copy",()=>collabAction(s=>collabOpenCopy(s,row)),!ready));
+   if(row.role==="owner")box.append(collabButton(row.id===s.selected?"Managing members":"Manage members",()=>collabAction(async s=>{
+    s.selected=row.id;s.members=null;await collabReadMembers(s);
+   }),!ready));
+   else box.append(collabButton("Leave shared project",()=>collabAction(async s=>{
+    if(!confirm("Leave this shared project? Shared access ends; downloaded local copies stay in your browser."))return;
+    await collabRequest(s,{action:"collab_leave",projectId:row.id});await collabRefresh(s);collabStatus("Left shared project. Local copies remain.");
+   }),!ready));
+  }
+  list.append(box);
+ }
+ const selected=collabSelected(s),owner=selected?.role==="owner"&&selected.state==="active";
+ $("collabMemberPanel").hidden=!owner;
+ $("collabMemberHeading").textContent=owner?"Members of "+selected.name:"";
+ $("collabInvite").disabled=!ready||!owner||!s.members||s.members.length>=8;
+ $("collabRevokeAll").disabled=!ready||!owner||!s.members?.length;
+ $("collabMemberId").disabled=!ready||!owner;$("collabMemberRole").disabled=!ready||!owner;
+ const members=$("collabMembers");members.replaceChildren();
+ if(owner){
+  if(!s.members)members.textContent="Refresh this member list.";
+  else if(!s.members.length)members.textContent="No invitations or collaborators yet.";
+  else for(const m of s.members){
+   const box=document.createElement("div");box.className="cloud-row";
+   const title=document.createElement("strong");title.textContent=m.id;
+   const line=document.createElement("p");line.textContent=m.role+" · "+m.state;
+   box.append(title,line,collabButton("Revoke "+m.id.slice(0,8),()=>collabAction(async s=>{
+    if(!confirm("Revoke access for account "+m.id+"? This stops future shared reads and writes but cannot erase copies already downloaded."))return;
+    await collabRequest(s,{action:"collab_revoke",projectId:selected.id,memberId:m.id});await collabReadMembers(s);collabStatus("Access revoked. Existing local copies remain.");
+   }),!ready));members.append(box);
+  }
+ }
+}
+async function collabReadMembers(s){
+ const row=collabSelected(s);
+ if(!row||row.role!=="owner"||row.state!=="active"){s.members=null;return;}
+ const data=await collabRequest(s,{action:"collab_members",projectId:row.id});
+ if(!Array.isArray(data.members)||data.members.length>8||data.members.some(m=>!collabId(m.id)||!["viewer","editor"].includes(m.role)||!["active","pending"].includes(m.state)))throw Error("Member list could not be verified.");
+ s.members=data.members;
+}
+async function collabRefresh(s,{poll=false}={}){
+ const data=await collabRequest(s,{action:"collab_list"});
+ if(!collabId(data.accountId)||!Array.isArray(data.projects)||data.projects.length>100||data.projects.some(r=>!collabRow(r))||new Set(data.projects.map(r=>r.id)).size!==data.projects.length)throw Error("Shared project list could not be verified.");
+ const session=await collabAuth(s);if(session.user.id!==data.accountId)throw Error("Account changed. Reopen collaboration.");
+ if(data.projects.some(r=>(r.owner===data.accountId)!==(r.role==="owner")))throw Error("Invalid shared project ownership.");
+ const previous=s.rows;s.account=data.accountId;s.rows=data.projects;s.listReady=true;
+ if(s.selected&&!s.rows.some(r=>r.id===s.selected&&r.role==="owner"&&r.state==="active")){s.selected=null;s.members=null;}
+ if(s.prepared&&s.prepared.id&&collabLink(s.target)){
+  const link=collabLink(s.target),remote=s.rows.find(r=>r.id===link.id);
+  if(!remote||remote.revision!==link.revision||!["owner","editor"].includes(remote.role)||remote.state!=="active")collabResetReview(s);
+ }
+ if(s.selected)await collabReadMembers(s);
+ if(!poll)collabStatus("Private account sharing ready. Refresh or open a reviewed revision.");
+ else if(JSON.stringify(previous)!==JSON.stringify(s.rows))collabStatus("Shared project list updated. Local files have not changed.");
+}
+async function collabAction(fn,{poll=false}={}){
+ const s=collabSession;if(!s||s.busy||s.invalid)return;
+ try{collabRequireCurrent(s);}catch(e){collabInvalidate(s);return;}
+ s.busy=true;if(!poll)collabRender(s);
+ try{await fn(s);}catch(e){
+  if(collabCurrent(s)){
+   // A timed-out write might have reached the server. Clear stale metadata and
+   // require fresh account-bound list before any retry; never retry implicitly.
+   if(e.status===401){collabInvalidate(s);return;}
+   s.rows=[];s.listReady=false;s.selected=null;s.members=null;collabResetReview(s);
+   collabStatus(e.message||"Collaboration request could not be confirmed. Refresh before retrying.");
+  }
+ }finally{if(collabSession===s){s.busy=false;collabRender(s);}}
+}
+async function collabPrepare(s){
+ if(!s.account||!s.listReady)throw Error("Refresh the shared project list first.");
+ const link=collabLink(s.target),remote=link&&s.rows.find(r=>r.id===link.id&&r.state==="active");
+ if(s.target.collaboration&&!link||link&&(link.account!==s.account||!remote||remote.revision!==link.revision||!["owner","editor"].includes(remote.role)))throw Error("This local revision cannot be published. Refresh and open the latest editable copy.");
+ if(!save())throw Error("Could not save locally. Sharing was not started.");
+ await flushWorkspace();await collabAuth(s);
+ const snapshot=collabSnapshot(s.target,remote?.name||s.target.name);
+ if(!s.prepared||link)s.prepared={id:link?.id||crypto.randomUUID(),snapshot};else s.prepared.snapshot=snapshot;
+ $("collabPreviewTitle").textContent=snapshot.name+" · "+Object.keys(snapshot.files).length+" files · "+Math.ceil(snapshot.bytes/1000)+" KB";
+ $("collabPreviewFiles").textContent=Object.keys(snapshot.files).join("\n");
+ $("collabExcluded").textContent=snapshot.excluded.length?"Excluded from sharing: "+snapshot.excluded.join(", "):"No files matched the credential filters.";
+ $("collabFileSelect").replaceChildren(...Object.keys(snapshot.files).map(path=>new Option(path,path)));
+ $("collabFileContent").textContent=snapshot.files[$("collabFileSelect").value]||"";
+ $("collabReview").hidden=false;collabStatus("Review these exact files and inspect contents before publishing.");
+}
+async function collabPublish(s){
+ const preview=s.prepared,link=collabLink(s.target);
+ if(!preview||!s.account||!s.listReady)throw Error("Review the files before publishing.");
+ const remote=link&&s.rows.find(row=>row.id===link.id&&row.state==="active");
+ if(s.target.collaboration&&!link||link&&(link.account!==s.account||!remote||remote.revision!==link.revision||!["owner","editor"].includes(remote.role)))throw Error("Shared revision changed or access is unavailable. Open a latest copy.");
+ if(!confirm(link?"Replace the current shared files with this reviewed snapshot as the next revision? Collaborators can read it. Local files and history stay unchanged.":"Store this reviewed project privately in your account? No other account can read it until you invite them."))return;
+ if(!save())throw Error("Could not save locally.");
+ await flushWorkspace();await collabAuth(s);
+ if(JSON.stringify(collabSnapshot(s.target,remote?.name||s.target.name))!==JSON.stringify(preview.snapshot))throw Error("Local project changed. Review the upload again.");
+ const body={action:link?"collab_publish":"collab_create",projectId:preview.id,name:preview.snapshot.name,files:preview.snapshot.files};
+ if(link)body.revision=link.revision;
+ collabResetReview(s);
+ const data=await collabRequest(s,body);
+ if(!collabRow(data.project)||data.project.id!==preview.id||data.project.state!=="active"||!["owner","editor"].includes(data.project.role)||!link&&data.project.role!=="owner")throw Error("Shared write could not be confirmed. Refresh before retrying.");
+ const collaboration={account:s.account,id:data.project.id,revision:data.project.revision};
+ try{
+  collabRequireCurrent(s);persistProjects(projects.map(p=>p===s.target?{...p,collaboration}:p));s.target.collaboration=collaboration;await flushWorkspace();
+ }catch(e){throw Error("Shared revision saved, but local link could not be saved. Refresh and open it as a separate local copy.");}
+ await collabRefresh(s);collabStatus(link?"Shared revision published. Local files and history stay unchanged.":"Private shared project created. Invite a selected account from Manage members.");
+}
+async function collabOpenCopy(s,row){
+ if(!confirm("Open "+row.name+" at this shared revision as a separate local project? Existing local drafts and GitHub stay unchanged."))return;
+ const data=await collabRequest(s,{action:"collab_read",projectId:row.id,revision:row.revision});
+ if(!collabRow(data.project)||data.project.id!==row.id||data.project.revision!==row.revision||data.project.state!=="active")throw Error("Shared revision could not be verified.");
+ const local=cloudValidatePayload({name:data.project.name,payload:{files:data.files,buildMemory:[]}});
+ if(collabUnsafeLabel(local.name)||collabExtraCredential(local.name)||Object.entries(local.files).some(([path,value])=>collabUnsafeLabel(path)||/(^|\/)\.git(?:$|\/)/i.test(path)||collabExtraCredential(path)||collabExtraCredential(value)))throw Error("Shared snapshot contains protected data. Local files were not changed.");
+ await collabAuth(s);
+ let suffix=" (Shared copy)",n=2,copyName;
+ do{copyName=name(local.name.slice(0,60-suffix.length)+suffix);suffix=" (Shared copy "+(n++)+")";}while(projects.some(p=>p.name.toLowerCase()===copyName.toLowerCase()));
+ const created={id:"p"+crypto.randomUUID(),name:copyName,files:{...local.files},updated:Date.now(),collaboration:{account:s.account,id:row.id,revision:row.revision}};
+ const next=[...projects,created];persistProjects(next);projects=next;render();await flushWorkspace();
+ collabStatus("Local copy saved: "+copyName+". Select it from your projects. Original files stay unchanged.");
+}
+async function openCollaboration(){
+ if(!project||activeJob||githubBusy||collabSession)return;
+ const target=project;if(!save())return;
+ try{
+  await flushWorkspace();if(project!==target||activeJob||githubBusy||collabSession)return;
+  const s={target,account:null,rows:[],listReady:false,members:null,selected:null,prepared:null,busy:false,invalid:false,polls:0,controller:null,poll:null};
+  collabSession=s;collabResetReview(s);$("collabMemberId").value="";$("collabMemberRole").value="viewer";
+  $("collabDialog").showModal();collabRender(s);
+  await collabAction(s=>collabRefresh(s));
+  if(!collabCurrent(s))return;
+  s.poll=setInterval(()=>{if(!collabCurrent(s)||s.polls>=COLLAB_POLL_MAX){clearInterval(s.poll);return;}if(document.hidden||s.busy||!s.account)return;s.polls++;void collabAction(s=>collabRefresh(s,{poll:true}),{poll:true});},COLLAB_POLL_MS);
+ }catch(e){toast("Collaboration unavailable. Your files stay local.");if(collabSession){clearInterval(collabSession.poll);collabSession=null;}}
+}
+$("collabOpen").onclick=openCollaboration;
+$("collabClose").onclick=()=>{if(!collabSession?.busy||collabSession.invalid)$("collabDialog").close();};
+$("collabDialog").addEventListener("cancel",e=>{if(collabSession?.busy&&!collabSession.invalid)e.preventDefault();});
+$("collabDialog").addEventListener("close",()=>{const s=collabSession;if(s){s.controller?.abort();clearInterval(s.poll);collabResetReview(s);}collabSession=null;$("collabAccount").textContent="";$("collabList").replaceChildren();$("collabMembers").replaceChildren();$("collabMemberId").value="";});
+$("collabRefresh").onclick=()=>collabAction(s=>collabRefresh(s));
+$("collabCopyId").onclick=async()=>{const s=collabSession;if(!s||!collabCurrent(s)||!s.account||s.busy)return;try{await navigator.clipboard.writeText(s.account);if(collabCurrent(s))collabStatus("Account ID copied. Share it directly only with a trusted project owner.");}catch{if(collabCurrent(s))collabStatus("Select the displayed account ID and copy it manually.");}};
+$("collabPrepare").onclick=()=>collabAction(collabPrepare);
+$("collabPublish").onclick=()=>collabAction(collabPublish);
+$("collabFileSelect").onchange=()=>{$("collabFileContent").textContent=collabSession?.prepared?.snapshot.files[$("collabFileSelect").value]||"";};
+$("collabInvite").onclick=()=>collabAction(async s=>{
+ const row=collabSelected(s),memberId=$("collabMemberId").value.trim().toLowerCase(),role=$("collabMemberRole").value;
+ if(!row||row.role!=="owner"||!collabId(memberId)||memberId===s.account||!["viewer","editor"].includes(role))throw Error("Enter the collaborator's exact account ID and select viewer or editor.");
+ if(!confirm("Invite account "+memberId+" as "+role+"? Verify this ID directly with the intended collaborator. They must accept before reading files."))return;
+ await collabRequest(s,{action:"collab_invite",projectId:row.id,memberId,role});$("collabMemberId").value="";await collabReadMembers(s);collabStatus("Invitation added. The selected account must accept it in Quantum Studio.");
+});
+$("collabRevokeAll").onclick=()=>collabAction(async s=>{
+ const row=collabSelected(s);if(!row||row.role!=="owner")return;
+ if(!confirm("Revoke every invitation and collaborator for "+row.name+"? Shared access ends; existing local copies cannot be erased."))return;
+ await collabRequest(s,{action:"collab_revoke_all",projectId:row.id});await collabReadMembers(s);collabStatus("All collaborator access revoked. Your private shared project and local files remain.");
+});
+window.quantumStudioSupabase?.auth?.onAuthStateChange?.((event,session)=>{
+ const s=collabSession;if(s?.account&&event!=="INITIAL_SESSION"&&(event==="SIGNED_OUT"||session?.user?.id!==s.account))collabInvalidate(s);
+});
+// @studio-end collaboration
 // @studio-source diagnostics
 // Only the pinned parser and this handler are executable in the worker.
 // Project text crosses the boundary exclusively as structured message data.
@@ -3707,6 +4335,7 @@ const professionalCommands=[
  ["Vercel deployments","",()=>openStudioVercel()],
  ["Local version history","",()=>$("versionsOpen").click()],
  ["Cloud project backup","",()=>$("cloudOpen").click()],
+ ["Collaboration and project sharing","",openCollaboration],
  ["Run a local syntax check","",()=>$("syntaxOpen").click()],
  ["Visual Builder","",()=>$("visualOpen").click()],
  ["Open isolated terminal","",()=>$("terminalOpen").click()],

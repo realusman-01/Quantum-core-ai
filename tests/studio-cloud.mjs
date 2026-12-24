@@ -39,3 +39,10 @@ for(const secret of syntheticSecrets){
  assert.throws(()=>cloudValidatePayload({name:'Synthetic',payload:{files:{'index.html':'safe','private.txt':secret},buildMemory:[]}}),/protected/);
 }
 console.log('Standalone provider credentials and bearer tokens excluded from files and optional notes PASS');
+
+// Automatic sync uses the same snapshot builder. Unsupported binary and
+// newly supported provider-token patterns never enter the shared payload.
+const binaryAndKeys=cloudProjectSnapshot({name:'Cloud-safe synthetic',files:{'index.html':'<p>Safe</p>','image.png':'synthetic binary placeholder','bad.txt':'hello\u0000world','design-note.txt':'figd_'+'x'.repeat(28),'monitoring-note.txt':'sntryu_'+'x'.repeat(28),'vector.svg':'<svg></svg>'}},false);
+assert.deepEqual(Object.keys(binaryAndKeys.payload.files),['index.html','vector.svg']);
+assert.equal(binaryAndKeys.excluded.length,4);
+console.log('Cloud automatic snapshot filters: binary and provider credential patterns PASS');

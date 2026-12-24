@@ -105,6 +105,7 @@ const professionalCommands=[
  ["Vercel deployments","",()=>openStudioVercel()],
  ["Local version history","",()=>$("versionsOpen").click()],
  ["Cloud project backup","",()=>$("cloudOpen").click()],
+ ["Collaboration and project sharing","",openCollaboration],
  ["Run a local syntax check","",()=>$("syntaxOpen").click()],
  ["Visual Builder","",()=>$("visualOpen").click()],
  ["Open isolated terminal","",()=>$("terminalOpen").click()],
