@@ -160,7 +160,9 @@ const deepseek=(patch=valid,finish='stop')=>({choices:[{finish_reason:finish,mes
 const orModels=['z-ai/glm-5.3:free','prime-intellect/intellect-4:free','particle-ai/particle-1:free'];
 const endpoint=(model,tag='decart/fp4',overrides={})=>({model_id:model,tag,safety_retention:false,status:0,pricing:{prompt:'0',completion:'0',discount:0},supported_parameters:['max_tokens','temperature','response_format','structured_outputs'],max_completion_tokens:100000,context_length:100000,...overrides});
 const defaultRoutes=orModels.map((model,index)=>endpoint(model,'test-provider/'+index));
-const runPilot=async({reply=deepseek(),identity=pilotUser,quota=1,guest=false,gemini=candidate(),payload=body,openRouterReplies=[],freeRemaining=50,routeRecords=defaultRoutes,routeError=false,xKiroReply=null,xKiroQuota=1000000,xKiroCatalog=null}={})=>{
+const rwModel='gemma-4-26b-a4b-it-chimerax:free';
+const rwRecord={id:rwModel,available:true,context_length:62000,endpoints:['/v1/chat/completions'],supported_parameters:['response_format','max_completion_tokens','temperature'],pricing:{input:{unit:'1M tokens',price_per_million_t:0},output:{unit:'1M tokens',price_per_million_t:0},caching:{read:{unit:'1M tokens',price_per_million_t:0}}}};
+const runPilot=async({reply=deepseek(),identity=pilotUser,quota=1,guest=false,gemini=candidate(),payload=body,openRouterReplies=[],freeRemaining=50,routeRecords=defaultRoutes,routeError=false,xKiroReply=null,xKiroQuota=1000000,xKiroCatalog=null,rwReply=null,rwCatalog=[rwRecord]}={})=>{
  const requests=[];
  const runner=mockChat(async (url,opt)=>{
   if(url.includes('/auth/v1/user'))return j(identity);
@@ -178,6 +180,11 @@ const runPilot=async({reply=deepseek(),identity=pilotUser,quota=1,guest=false,ge
    requests.push({provider:'openrouter',body:b,redirect:opt.redirect});
    const answer=openRouterReplies[index];
    return answer instanceof Response?answer:j({...deepseek(answer||valid),model:b.model,usage:{cost:0}});
+  }
+  if(url==='https://api.routeway.ai/v1/models')return j({data:rwCatalog});
+  if(url==='https://api.routeway.ai/v1/chat/completions'){
+   const b=JSON.parse(opt.body);requests.push({provider:'routeway',body:b,redirect:opt.redirect});
+   return rwReply instanceof Response?rwReply:j({...deepseek(rwReply||valid),model:b.model,usage:{cost:0}});
   }
   if(url==='https://api.xkiro.com/v1/usage')return j({free_tokens:{remaining:xKiroQuota,limit_per_day:1000000,bonus_remaining:30000000}});
   if(url==='https://api.xkiro.com/v1/models')return j({data:xKiroCatalog||[{id:'qwen/qwen3.8-max:free',modality:'chat',access_tier:'free',billing:'free',access:{available:true},pricing:{unit:'per_1m_tokens',input:0,output:0}}]});
@@ -222,6 +229,7 @@ for(const args of [{guest:true},{identity:{...pilotUser,email:'someone@example.i
 // OpenRouter is the middle provider; all choices are explicitly free and
 // bounded by zero pricing plus non-collecting/ZDR policy, never the paid router.
 env.OPENROUTER_API_KEY='test-key-not-real';
+env.STUDIO_ENABLE_OPENROUTER_BACKUP='true';
 pilot=await runPilot({reply:j({error:'quota'},402)});
 assert.deepEqual(pilot.requests.map(r=>r.provider),['deepseek','openrouter']);
 assert.equal(pilot.requests[1].body.model,orModels[0]);
@@ -334,6 +342,43 @@ assert.match(JSON.stringify(pilot.requests.at(-1).body.contents),/Invalid plain 
 assert(pilot.events.some(e=>e.stage==='repair_check'));
 pilot=await runPilot({payload:{...body,studioBackupTest:'xkiro'},xKiroReply:j({},403)});
 assert.deepEqual(pilot.requests.map(r=>r.provider),['xkiro']);assert(!pilot.events.some(e=>e.type==='chunk'));
+// Routeway replaces OpenRouter while preserving its dormant configuration.
+env.ROUTEWAY_API_KEY='test-key-not-real';
+pilot=await runPilot({reply:j({},402)});
+assert.deepEqual(pilot.requests.map(r=>r.provider),['deepseek','routeway']);
+assert.equal(pilot.requests[1].body.model,rwModel);
+assert.equal(pilot.requests[1].body.max_completion_tokens,12288);
+assert.equal(pilot.requests[1].body.response_format.type,'json_object');
+assert.equal(pilot.requests[1].body.messages[1].content,'project context');
+assert.equal(pilot.requests[1].redirect,'error');
+assert.equal(pilot.events.filter(e=>e.type==='chunk').length,1);
+for(const rwReply of [j({},429),j({},503),j({...deepseek(),model:'paid-model'}),j({...deepseek(),model:rwModel,usage:{cost:1}}),j({...deepseek(valid,'length'),model:rwModel}),j({...deepseek(),model:rwModel,choices:[{finish_reason:'stop',message:{content:'{partial'}}]})]){
+ pilot=await runPilot({payload:{...body,studioBackupTest:'routeway'},rwReply});
+ assert.deepEqual(pilot.requests.map(r=>r.provider),['routeway','xkiro']);
+ assert.equal(pilot.requests[1].body.messages[1].content,'project context');
+ assert.equal(pilot.events.filter(e=>e.type==='chunk').length,1);
+}
+for(const rwCatalog of [[],[{...rwRecord,available:false}],[{...rwRecord,context_length:100}],[{...rwRecord,supported_parameters:['temperature']}],[{...rwRecord,pricing:{...rwRecord.pricing,output:{unit:'1M tokens',price_per_million_t:1}}}],[{...rwRecord,pricing:{...rwRecord.pricing,caching:{read:{unit:'1M tokens',price_per_million_t:1}}}}]]){
+ pilot=await runPilot({payload:{...body,studioBackupTest:'routeway'},rwCatalog});
+ assert.deepEqual(pilot.requests.map(r=>r.provider),['xkiro']);
+}
+pilot=await runPilot({payload:{...body,studioBackupTest:'routeway'},rwReply:broken,xKiroReply:repaired});
+assert.deepEqual(pilot.requests.map(r=>r.provider),['routeway','xkiro']);
+assert.match(JSON.stringify(pilot.requests[1].body.messages),/Invalid plain JavaScript syntax/);
+assert(pilot.events.some(e=>e.stage==='repair_check'));
+pilot=await runPilot({payload:{...body,studioBackupTest:'routeway'},rwReply:j({},403)});
+assert.deepEqual(pilot.requests.map(r=>r.provider),['routeway']);assert(!pilot.events.some(e=>e.type==='chunk'));
+pilot=await runPilot({reply:j({},402),rwReply:j({},429),xKiroReply:j({},429)});
+assert.deepEqual(pilot.requests.map(r=>r.provider),['deepseek','routeway','xkiro','gemini']);
+assert.deepEqual(pilot.requests.at(-1).body.contents,body.contents);
+for(const args of [{guest:true},{identity:{...pilotUser,email:'someone@example.invalid'}},{identity:{...pilotUser,email_confirmed_at:null}},{quota:21}]){
+ pilot=await runPilot({...args,payload:{...body,studioBackupTest:'routeway'}});
+ assert.deepEqual(pilot.requests.map(r=>r.provider),['gemini']);
+}
+delete env.ROUTEWAY_API_KEY;delete env.STUDIO_ENABLE_OPENROUTER_BACKUP;
+pilot=await runPilot({reply:j({},402)});
+assert.deepEqual(pilot.requests.map(r=>r.provider),['deepseek','xkiro']);
+console.log('Routeway replacement PASS: exact free catalog, viable context, no paid or old router, atomic fallback, policy stop, quota and identity.');
 delete env.XKIRO_API_KEY;
 console.log('xKiro free pilot PASS: free catalog gate, identity, quota, four-provider context preservation, repair and policy stop');
 delete env.OPENROUTER_API_KEY;

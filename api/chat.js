@@ -469,7 +469,10 @@ const studioOpenRouterModel = model => OPENROUTER_STUDIO_MODELS.includes(model);
 // an authenticated catalog check confirms both price and access.
 const XKIRO_STUDIO_MODELS=['qwen/qwen3.8-max:free','qwen/qwen3-coder-plus:free'];
 const studioXKiroModel=model=>XKIRO_STUDIO_MODELS.includes(model);
-const studioProviderName = model => model===INFERAFT_STUDIO_MODEL?'DeepSeek':studioOpenRouterModel(model)?'OpenRouter':studioXKiroModel(model)?'xKiro':'Gemini';
+// Exact free Gemma variants, confirmed in Routeway's public live catalog.
+const ROUTEWAY_STUDIO_MODELS=['gemma-4-26b-a4b-it-chimerax:free','gemma-4-26b-a4b-it-darksoul:free','gemma-4-26b-a4b-it-luminous:free','gemma-4-26b-a4b-it-moonlight:free','gemma-4-26b-a4b-it-musica:free','gemma-4-26b-a4b-it-meromero:free'];
+const studioRoutewayModel=model=>ROUTEWAY_STUDIO_MODELS.includes(model);
+const studioProviderName = model => model===INFERAFT_STUDIO_MODEL?'DeepSeek':studioOpenRouterModel(model)?'OpenRouter':studioRoutewayModel(model)?'Routeway':studioXKiroModel(model)?'xKiro':'Gemini';
 const studioPolicyFailure = error => ['prompt_blocked','provider_policy'].includes(error.category) ||
   ['SAFETY','BLOCKLIST','PROHIBITED_CONTENT','SPII'].includes(error.finishReason);
 
@@ -484,7 +487,54 @@ function studioInferaftEligible(authUser) {
   return Boolean(process.env.INFERAFT_API_KEY && studioPilotEligible(authUser) && Date.now() < INFERAFT_FREE_PILOT_END);
 }
 function studioOpenRouterEligible(authUser) {
-  return Boolean(process.env.OPENROUTER_API_KEY && studioPilotEligible(authUser));
+  // Retain the implementation and key for a future explicit operator decision.
+  return Boolean(process.env.STUDIO_ENABLE_OPENROUTER_BACKUP==='true' && process.env.OPENROUTER_API_KEY && studioPilotEligible(authUser));
+}
+function studioRoutewayEligible(authUser) {
+  // Free models are for personal development and prototyping; upstream
+  // retention policies are not verified for public/customer project data.
+  return Boolean(process.env.ROUTEWAY_API_KEY && studioPilotEligible(authUser));
+}
+function studioRoutewayMessages(requestContents,instruction) {
+  return [{role:'system',content:instruction+'\nReturn exactly one JSON object with summary and operations; each write must contain complete file content. No Markdown fences.'},
+    ...requestContents.map(m=>({role:m.role==='model'?'assistant':'user',content:m.parts.map(p=>p.text||'').join('\n')}))];
+}
+async function studioRoutewayCatalog(requestContents,instruction,requestedMax,signal) {
+  const response=await fetch('https://api.routeway.ai/v1/models',{method:'GET',redirect:'error',signal,headers:{Authorization:'Bearer '+process.env.ROUTEWAY_API_KEY}});
+  if(!response.ok)throw new StudioFailure('provider_http',{status:response.status,reason:'key_preflight_rejected'});
+  const catalog=await response.json();
+  const zero=value=>(typeof value==='number'||typeof value==='string'&&value.trim()!=='')&&Number.isFinite(Number(value))&&Number(value)===0;
+  const rateZero=rate=>rate?.unit==='1M tokens'&&zero(rate.price_per_million_t);
+  // Conservative upper estimate; never truncate project context. Skip if
+  // the selected model cannot fit a useful complete patch and original files.
+  const promptUpperBound=Buffer.byteLength(JSON.stringify(studioRoutewayMessages(requestContents,instruction)),'utf8')+1024;
+  const candidates=Array.isArray(catalog?.data)?catalog.data:[];
+  for(const model of ROUTEWAY_STUDIO_MODELS){
+    const m=candidates.find(m=>m.id===model&&m.available===true&&m.endpoints?.includes('/v1/chat/completions')&&
+      Array.isArray(m.supported_parameters)&&['response_format','max_completion_tokens','temperature'].every(p=>m.supported_parameters.includes(p))&&
+      Number.isSafeInteger(m.context_length)&&rateZero(m.pricing?.input)&&rateZero(m.pricing?.output)&&
+      (!m.pricing.caching||Object.values(m.pricing.caching).every(rate=>rateZero(rate))));
+    if(!m)continue;
+    const maxTokens=Math.min(requestedMax,12288,Math.min(m.context_length,60000)-promptUpperBound);
+    if(maxTokens>=4096)return {model,maxTokens};
+  }
+  throw new StudioFailure('provider_unavailable');
+}
+async function callStudioRouteway(model,requestContents,instruction,maxTokens,signal){
+  if(!studioRoutewayModel(model))throw new StudioFailure('provider_unconfigured');
+  const response=await fetch('https://api.routeway.ai/v1/chat/completions',{
+    method:'POST',redirect:'error',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+process.env.ROUTEWAY_API_KEY},
+    body:JSON.stringify({model,messages:studioRoutewayMessages(requestContents,instruction),max_completion_tokens:maxTokens,temperature:0.15,response_format:{type:'json_object'},stream:false})
+  });
+  if(response.status===403)throw new StudioFailure('provider_policy',{status:403});
+  if(!response.ok)throw new StudioFailure('provider_http',{status:response.status});
+  let data;try{data=await response.json();}catch{throw new StudioFailure(signal.aborted?'timeout':'provider_envelope');}
+  if(data?.error)throw new StudioFailure(Number(data.error.code)===403?'provider_policy':'provider_envelope');
+  if(data?.model!==model)throw new StudioFailure('provider_model_mismatch');
+  if(data?.usage?.cost!=null&&(!Number.isFinite(Number(data.usage.cost))||Number(data.usage.cost)!==0))throw new StudioFailure('provider_cost_mismatch');
+  const result=studioInferaftPayload(data);
+  console.info('[Studio Agent] Routeway response validated',{model});
+  return result;
 }
 function studioXKiroEligible(authUser) {
   // Personal development only; xKiro forbids providing raw API access to third parties.
@@ -1022,12 +1072,12 @@ async function callRadoxAI(model, messages, systemPrompt, temperature, stream = 
   }, 60000);
   if (!res.ok) {
     const err = await res.text();
-    throw new Error(`Radox ${model} HTTP ${res.status}: ${err.substring(0, 200)}`);
+    const error=new Error(`Radox ${model} HTTP ${res.status}: ${err.substring(0, 200)}`);error.status=res.status;error.routewayPolicyBlocked=routewayPolicyMarker(err);throw error;
   }
   return res;
 }
 
-async function callGemini(model, contents, systemInstruction, generationConfig, stream = true, timeout = 60000) {
+async function callGemini(model, contents, systemInstruction, generationConfig, stream = true, timeout = 60000, routewayPilotCheck=false) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error('GEMINI_API_KEY not configured');
   const endpoint = stream ? 'streamGenerateContent?alt=sse' : 'generateContent';
@@ -1043,9 +1093,65 @@ async function callGemini(model, contents, systemInstruction, generationConfig, 
   }, timeout);
   if (!res.ok) {
     const error = new Error(`Gemini HTTP ${res.status}`); error.status = res.status;
+    // Policy-related error bodies can use a transient HTTP status. Inspect only
+    // the pilot generation path, without retaining/logging provider material.
+    if(routewayPilotCheck)error.routewayPolicyBlocked=await res.text().then(routewayPolicyMarker,()=>true);
     throw error;
   }
   return res;
+}
+
+// Only an explicit synthetic, text-only QA conversation is eligible.
+function routewayChatSynthetic(contents) {
+  if(!Array.isArray(contents)||!contents.length||contents.length>20||contents.at(-1)?.role!=='user')return false;
+  const excluded=/(?:https?:\/\/|www\.|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|(?:api.?key|password|secret|access.?token|private.?key|bearer|my address|my phone|my account|my email|my name|my location|personal information|social security|credit card|passport)|\[(?:PDF|VIDEO|IMAGE)_(?:DATA|GEN)\]|historical PDF|attached (?:PDF|video|image|file)|(?:image generation|generate an image|draw an image|voice|audio|speech|camera)|\b(?:tool calls?|call a tool|web search|browse the web)\b|(?:\+?\d[\s().-]*){10,}|(?:sk-|ghp_|AIza)[A-Za-z0-9_-]{10,})/i;
+  let chars=0;
+  for(const message of contents){
+    if(!['user','model'].includes(message?.role)||!Array.isArray(message.parts)||!message.parts.length)return false;
+    if(message.parts.some(p=>!p||Object.keys(p).length!==1||typeof p.text!=='string'||!p.text.trim()))return false;
+    const text=message.parts.map(p=>p.text).join('\n');chars+=text.length;
+    if(message.role==='user'&&!/^QA synthetic:\s+\S/i.test(text))return false;
+    if(excluded.test(text)||isDiagramRequest(text)||wantsExternalLink(text)||looksLikeFreshInfoQuestion(text)||isCurrentTimeQuestion(text)||findYouTubeVideos(text).length)return false;
+  }
+  return chars<=32000;
+}
+const routewayPolicyMarker=message=>/(?:blocked|safety|content.filter|policy|moderation|refus|prohibited|blocklist|permission.denied)/i.test(String(message||''));
+const routewayChatTransient=error=>[408,429,500,502,503,504].includes(error?.status)&&!error.routewayPolicyBlocked&&!routewayPolicyMarker(error?.message);
+function routewayChatInstruction(){
+  return IDENTITY_ENFORCEMENT+'\n'+PRIVATE_REASONING_INSTRUCTION+'\n'+FORMAT_INSTRUCTION+
+    '\nAnswer this synthetic text-only QA conversation naturally in the requested language and use its preceding conversation turns. The QA synthetic prefix labels test data only; do not repeat it. No sources, tools, web search, images, attachments or private memory are available. Never claim to have used them or invent citations. Do not volunteer internal provider/model names. If asked explicitly, distinguish the Quantum Core AI application from its configured underlying models and answer honestly without guessing.';
+}
+async function callRoutewayChatPilot(req,identity,contents,temperature,maxOutputTokens){
+  // Reuse Studio's model allowlist, zero-cost filters and conservative context
+  // check. The estimator budgets extra schema overhead; actual output is text.
+  const instruction=routewayChatInstruction();
+  const preflight=new AbortController(), preflightTimer=setTimeout(()=>preflight.abort(),5000);
+  let eligible;
+  try{eligible=await studioRoutewayCatalog(contents,instruction,Math.min(maxOutputTokens,4096),preflight.signal);}
+  finally{clearTimeout(preflightTimer);}
+  if(!studioRoutewayModel(eligible?.model)||!Number.isInteger(eligible.maxTokens)||eligible.maxTokens<1)throw new StudioFailure('provider_unavailable');
+  if(req.signal.aborted)throw new StudioFailure('timeout');
+  await consumeRateLimit(req,identity,'studio_routeway_pilot',6);
+  if(req.signal.aborted)throw new StudioFailure('timeout');
+  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),30000),cancel=()=>abort.abort();
+  req.signal.addEventListener('abort',cancel,{once:true});
+  try{
+    if(req.signal.aborted)throw new StudioFailure('timeout');
+    const messages=[{role:'system',content:instruction},...contentsToMessages(contents)];
+    const response=await fetch('https://api.routeway.ai/v1/chat/completions',{
+      method:'POST',redirect:'error',signal:abort.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+process.env.ROUTEWAY_API_KEY},
+      body:JSON.stringify({model:eligible.model,messages,max_completion_tokens:eligible.maxTokens,temperature,stream:false})
+    });
+    if(!response.ok)throw new StudioFailure(response.status===403?'provider_policy':'provider_http',{status:response.status});
+    const data=await response.json(),choice=data?.choices?.[0];
+    if(data?.error||data?.model!==eligible.model||data?.choices?.length!==1||choice?.finish_reason!=='stop'||
+      choice?.message?.refusal||choice?.message?.tool_calls?.length||typeof choice?.message?.content!=='string')throw new StudioFailure('provider_envelope');
+    if(data?.usage?.cost!=null&&(!Number.isFinite(Number(data.usage.cost))||Number(data.usage.cost)!==0))throw new StudioFailure('provider_cost_mismatch');
+    const result=stripUnsupportedProductCitations(choice.message.content.replace(/<think>[\s\S]*?(?:<\/think>|$)/gi,''));
+    if(!result||/\[(?:IMAGE|VIDEO|PDF)_(?:GEN|DATA)\]|IMAGE_GENERATION_TRIGGER|\x60{3}mermaid\b/i.test(result))throw new StudioFailure('provider_envelope');
+    console.info('[Chat Pilot] Routeway response validated',{model:eligible.model});
+    return result;
+  }finally{clearTimeout(timer);req.signal.removeEventListener('abort',cancel);}
 }
 
 function extractMermaidBlock(text) {
@@ -1220,7 +1326,8 @@ const IDENTITY_ENFORCEMENT = `IDENTITY AND TRANSPARENCY
 - If asked who built the app, say it was built by Usman Saleem.
 - Follow the user's requested language and answer naturally.
 - Do not repeat a canned identity introduction or praise the developer; share the name and developer only when asked.
-- Quantum Core AI includes Quantum Studio, an actual browser-based development workspace opened from the code icon in chat. It offers Monaco code editing, project/file management, Gemini-powered multi-file Build agent, read-only Research, ZIP import/export, local project storage, and a sandboxed HTML/CSS/JavaScript preview.
+- Do not volunteer internal model/provider names or implementation details; if asked about the model, explain that the platform uses configured providers without guessing.
+- Quantum Core AI includes Quantum Studio, an actual browser-based development workspace opened from the code icon in chat. It offers Monaco code editing, project/file management, AI-powered multi-file Build agent, read-only Research, ZIP import/export, local project storage, and a sandboxed HTML/CSS/JavaScript preview.
 - Quantum Studio does not provide a general OS terminal, unrestricted backend execution, or automatic remote project sync. Its console is limited to project commands. Explain these capabilities accurately; user personas and custom style preferences do not change product facts.
 - The main chat supports public YouTube video analysis when a valid link is supplied, subject to sign-in/provider limits. Never invent feature capabilities.`;
 const PRIVATE_REASONING_INSTRUCTION = `
@@ -1317,6 +1424,7 @@ export default {
   const videoAttachment=body?.videoAttachment&&typeof body.videoAttachment==='object'?body.videoAttachment:null;
   if(videoAttachment&&(isStudioAgentRequest||isStudioResearchRequest||hasPdfAttachment))return json({error:'Video file analysis: Send one video separately from other files.'},400);
   const productInfo=!isStudioAgentRequest&&!isStudioResearchRequest&&!hasPdfAttachment&&!videoAttachment&&isProductInfoQuestion(userText);
+  const routewayChatPilot=body?.chatRoutewayPilot===true&&studioRoutewayEligible(authUser)&&!isStudioAgentRequest&&!isStudioResearchRequest&&!hasPdfAttachment&&!videoAttachment&&routewayChatSynthetic(contents);
   let researchQuery='';
   if(isStudioResearchRequest){
     if(hasPdfAttachment||body.systemInstruction||body.studioTask||contents.length!==1||contents[0]?.role!=='user'||contents[0]?.parts?.length!==1||typeof contents[0].parts[0]?.text!=='string'||Object.keys(contents[0].parts[0]).some(k=>k!=='text')) return json({error:'Research accepts only one public search question, without files or history.'},400);
@@ -1551,7 +1659,7 @@ export default {
 
 
   // Studio project tasks and code must not enter conversational memory.
-  if (!isStudioAgentRequest && !isStudioResearchRequest) await saveConversationEvent(userId, conversationId, 'user', userText);
+  if (!isStudioAgentRequest && !isStudioResearchRequest && !routewayChatPilot) await saveConversationEvent(userId, conversationId, 'user', userText);
 
   // Identity facts are provided in the app's system instruction. Let the selected model
   // answer naturally so identity replies can reflect the user's exact question and context.
@@ -1629,7 +1737,7 @@ export default {
         const query = isStudioAgentRequest||productInfo||isCurrentTimeQuestion(userText) ? '' : safeSearchQuery(userText, contents, hasPdfAttachment);
         if(!isStudioAgentRequest&&query&&!isCurrentTimeQuestion(query))chatStatus('search_check','Checking if web search is needed');
         const [memories, shouldSearchDecision] = await Promise.all([
-          isStudioAgentRequest ? Promise.resolve([]) : fetchMemories(userId, userText),
+          isStudioAgentRequest||routewayChatPilot ? Promise.resolve([]) : fetchMemories(userId, userText),
           !query || isCurrentTimeQuestion(query) ? Promise.resolve(false) : askSearchDecision(query)
         ]);
         const shouldSearch = !!query && !isCurrentTimeQuestion(query) && (wantsExternalLink(query)||!definitelyDoesNotNeedSearch(query)) && (shouldSearchDecision || looksLikeFreshInfoQuestion(query));
@@ -1696,25 +1804,30 @@ export default {
 
         let lastError = null;
         let succeeded = false;
+        let routewayPreviousFailuresTransient=true;
+        const generationStartedAt=Date.now();
 
         if (!isDiagram && !hasPdfAttachment) {
           if (isStudioAgentRequest) {
             const agentChain = GEMINI_MODEL_CHAIN.core;
             const useXKiro=studioXKiroEligible(authUser);
             const xKiroTest=useXKiro&&body?.studioBackupTest==='xkiro';
-            const useOpenRouter=studioOpenRouterEligible(authUser)&&!xKiroTest;
+            const useRouteway=studioRoutewayEligible(authUser)&&!xKiroTest;
+            const routewayTest=useRouteway&&body?.studioBackupTest==='routeway';
+            const useOpenRouter=studioOpenRouterEligible(authUser)&&!xKiroTest&&!useRouteway;
             // A dedicated, verified pilot user may exercise the backup directly
             // without exhausting the primary. Public or guest requests cannot.
             const backupTest=useOpenRouter && body?.studioBackupTest===true;
-            let useInferaft=studioInferaftEligible(authUser)&&!backupTest&&!xKiroTest;
+            let useInferaft=studioInferaftEligible(authUser)&&!backupTest&&!xKiroTest&&!routewayTest;
             if (useInferaft) {
               try { await consumeRateLimit(req,{kind:'user',id:userId},'studio_inferaft_pilot',12); }
               catch { useInferaft=false; studioStatus('provider_fallback','Using backup model','DeepSeek pilot allowance unavailable. Project context is preserved.'); }
             }
             if(backupTest) studioStatus('backup_test','Testing OpenRouter backup','Authorized pilot verification; primary provider skipped for this request only.');
+            if(routewayTest)studioStatus('backup_test','Testing Routeway backup','Authorized personal pilot verification; earlier provider skipped for this request only.');
             if(xKiroTest)studioStatus('backup_test','Testing xKiro backup','Authorized personal pilot verification; earlier providers skipped for this request only.');
-            const candidates=[...(useInferaft?[INFERAFT_STUDIO_MODEL]:[]),...(useOpenRouter?OPENROUTER_STUDIO_MODELS:[]),...(useXKiro?XKIRO_STUDIO_MODELS:[]),...agentChain];
-            const deadline=Date.now()+((useOpenRouter||useXKiro)?155000:145000);
+            const candidates=[...(useInferaft?[INFERAFT_STUDIO_MODEL]:[]),...(useOpenRouter?OPENROUTER_STUDIO_MODELS:[]),...(useRouteway?[ROUTEWAY_STUDIO_MODELS[0]]:[]),...(useXKiro?XKIRO_STUDIO_MODELS:[]),...agentChain];
+            const deadline=Date.now()+((useOpenRouter||useRouteway||useXKiro)?155000:145000);
             const triedOpenRouter=new Set();
             let openRouterDeadline=0, openRouterBlocked=false, policyBlocked=false, openRouterRetried=false;
             let openRouterRoutes=null;
@@ -1732,12 +1845,27 @@ export default {
               }
             };
             const nextOpenRouter=()=>useOpenRouter&&!openRouterBlocked&&openRouterRoutes&&openRouterDeadline-Date.now()>4000?OPENROUTER_STUDIO_MODELS.find(m=>openRouterRoutes.has(m)&&!triedOpenRouter.has(m)):undefined;
-                        let xKiroModels=null, xKiroAttempted=false;
+            let routewayAttempted=false;
+            const nextRouteway=()=>useRouteway&&!routewayAttempted&&deadline-Date.now()>(useXKiro?70000:45000)?ROUTEWAY_STUDIO_MODELS[0]:undefined;
+            let xKiroModels=null, xKiroAttempted=false;
             const nextXKiro=()=>useXKiro&&!xKiroAttempted&&deadline-Date.now()>45000?(xKiroModels||XKIRO_STUDIO_MODELS)[0]:undefined;
-            const nextProvider=()=>nextOpenRouter()||nextXKiro()||agentChain[0];
+            const nextProvider=()=>nextOpenRouter()||nextRouteway()||nextXKiro()||agentChain[0];
             let transientModel = null;
             const runStudio = async (model, requestContents = contents, phase='implementation') => {
-              const isInferaft=model===INFERAFT_STUDIO_MODEL, isOpenRouter=studioOpenRouterModel(model), isXKiro=studioXKiroModel(model);
+              const isInferaft=model===INFERAFT_STUDIO_MODEL, isOpenRouter=studioOpenRouterModel(model), isXKiro=studioXKiroModel(model), isRouteway=studioRoutewayModel(model);
+              let routewayMaxTokens=0;
+              if(isRouteway){
+                if(routewayAttempted||deadline-Date.now()<(useXKiro?70000:45000))throw new StudioFailure('deadline');
+                routewayAttempted=true;
+                const preflight=new AbortController(), preflightTimer=setTimeout(()=>preflight.abort(),5000);
+                try{
+                  const eligible=await studioRoutewayCatalog(requestContents,finalInstruction,generationConfig.maxOutputTokens,preflight.signal);
+                  model=eligible.model;routewayMaxTokens=eligible.maxTokens;
+                  // Six calls/day at <=60K conservative total context each.
+                  try{await consumeRateLimit(req,{kind:'user',id:userId},'studio_routeway_pilot',6);}catch{throw new StudioFailure('provider_http',{status:429,reason:'local_pilot_quota'});}
+                }catch(error){throw error instanceof StudioFailure?error:new StudioFailure('provider_unavailable');}
+                finally{clearTimeout(preflightTimer);}
+              }
               if(isXKiro){
                 if(xKiroAttempted||deadline-Date.now()<45000)throw new StudioFailure('deadline');
                 xKiroAttempted=true; // one generation maximum, including repair
@@ -1756,12 +1884,12 @@ export default {
                 try{await consumeRateLimit(req,{kind:'user',id:userId},'studio_openrouter_pilot',20);}
                 catch{openRouterBlocked=true;throw new StudioFailure('provider_http',{status:429,reason:'local_pilot_quota'});}
               }
-              const remaining=(isOpenRouter?Math.min(deadline,openRouterDeadline):isXKiro?deadline-40000:deadline)-Date.now();
+              const remaining=(isOpenRouter?Math.min(deadline,openRouterDeadline):isRouteway?deadline-(useXKiro?65000:40000):isXKiro?deadline-40000:deadline)-Date.now();
               if (remaining < 1000) throw new StudioFailure('deadline');
-              const key = isInferaft ? process.env.INFERAFT_API_KEY : isOpenRouter ? process.env.OPENROUTER_API_KEY : isXKiro ? process.env.XKIRO_API_KEY : process.env.GEMINI_API_KEY;
+              const key = isInferaft ? process.env.INFERAFT_API_KEY : isOpenRouter ? process.env.OPENROUTER_API_KEY : isRouteway ? process.env.ROUTEWAY_API_KEY : isXKiro ? process.env.XKIRO_API_KEY : process.env.GEMINI_API_KEY;
               if (!key) throw new StudioFailure('provider_unconfigured');
               const abort = new AbortController();
-              const attemptBudget=Math.min(isInferaft?45000:(isOpenRouter||isXKiro)?35000:60000,remaining);
+              const attemptBudget=Math.min(isInferaft?45000:(isOpenRouter||isRouteway||isXKiro)?35000:60000,remaining);
               const attemptDeadline=Date.now()+attemptBudget;
               const timer = setTimeout(()=>abort.abort(),attemptBudget);
               try {
@@ -1788,6 +1916,7 @@ export default {
                     return await attempt();
                   }
                 }
+                if(isRouteway)return await callStudioRouteway(model,requestContents,finalInstruction,routewayMaxTokens,abort.signal);
                 if(isXKiro){
                   const result=await callStudioXKiro(model,requestContents,finalInstruction,generationConfig.maxOutputTokens,abort.signal);
                   console.info('[Studio Agent] xKiro response validated',{model});
@@ -1833,7 +1962,7 @@ export default {
                   const priorOps = new Map(JSON.parse(result).operations.map(op => [op.path, op]));
                   const invalidPaths = new Set(verification.diagnostics.map(d => d.path));
                   if(model===INFERAFT_STUDIO_MODEL||studioOpenRouterModel(model))await prepareOpenRouter();
-                  const repairModel = model===INFERAFT_STUDIO_MODEL||studioOpenRouterModel(model)||studioXKiroModel(model) ? nextProvider() : model;
+                  const repairModel = model===INFERAFT_STUDIO_MODEL||studioOpenRouterModel(model)||studioRoutewayModel(model)||studioXKiroModel(model) ? nextProvider() : model;
                   if(repairModel!==model) studioStatus('provider_fallback',studioProviderName(repairModel)+' is repairing the proposal','The complete proposed patch and original project context are retained; no files have been applied.');
                   result = await runStudio(repairModel, repairContents, 'repair');
                   studioStatus('repair_check','Checking repaired proposal','Comparing operations and rechecking syntax.');
@@ -1865,7 +1994,7 @@ export default {
               const diagnostic=studioDiagnostic(error);
               failures.push(diagnostic);
               console.warn('[Studio Agent] Completion rejected',{model,phase,...diagnostic});
-              const reason = diagnostic.repairFailed ? 'Syntax repair did not pass checks.' : (model===INFERAFT_STUDIO_MODEL||studioOpenRouterModel(model)||studioXKiroModel(model)) && diagnostic.category==='provider_http' && [402,429].includes(diagnostic.status) ? studioProviderName(model)+' quota or rate limit reached.' : diagnostic.category==='provider_http' && [429,500,502,503,504].includes(diagnostic.status) ? 'Provider temporarily unavailable or busy.' : ['timeout','deadline','provider_network'].includes(diagnostic.category) ? 'Provider connection or time limit.' : diagnostic.finishReason==='MAX_TOKENS' ? 'Provider reached its output limit.' : 'Provider response did not pass validation.';
+              const reason = diagnostic.repairFailed ? 'Syntax repair did not pass checks.' : (model===INFERAFT_STUDIO_MODEL||studioOpenRouterModel(model)||studioRoutewayModel(model)||studioXKiroModel(model)) && diagnostic.category==='provider_http' && [402,429].includes(diagnostic.status) ? studioProviderName(model)+' quota or rate limit reached.' : diagnostic.category==='provider_http' && [429,500,502,503,504].includes(diagnostic.status) ? 'Provider temporarily unavailable or busy.' : ['timeout','deadline','provider_network'].includes(diagnostic.category) ? 'Provider connection or time limit.' : diagnostic.finishReason==='MAX_TOKENS' ? 'Provider reached its output limit.' : 'Provider response did not pass validation.';
               studioStatus('attempt_rejected',studioProviderName(model)+' attempt unsuccessful',model+' · '+reason+' No files were applied.');
             };
             for (const model of candidates) {
@@ -1873,10 +2002,11 @@ export default {
                 await prepareOpenRouter();
                 if(openRouterBlocked||triedOpenRouter.has(model)||!openRouterRoutes?.has(model)||openRouterDeadline-Date.now()<4000)continue;
               }
+              if(studioRoutewayModel(model)&&(!nextRouteway()))continue;
               if(studioXKiroModel(model)&&(xKiroAttempted||deadline-Date.now()<=45000))continue;
               try {
                 const result = await validatedStudio(model);
-                console.info('[Studio Agent] Completion validated',studioXKiroModel(model)?{provider:'xKiro'}:{model});
+                console.info('[Studio Agent] Completion validated',studioRoutewayModel(model)?{provider:'Routeway'}:studioXKiroModel(model)?{provider:'xKiro'}:{model});
                 send({type:'chunk',text:result});
                 send({type:'done'});
                 controller.close();
@@ -1884,7 +2014,7 @@ export default {
               } catch (error) {
                 reportFailure(model,error,'initial');
                 if(studioPolicyFailure(error)){policyBlocked=true;break;}
-                if(model===INFERAFT_STUDIO_MODEL||studioOpenRouterModel(model)||studioXKiroModel(model)){
+                if(model===INFERAFT_STUDIO_MODEL||studioOpenRouterModel(model)||studioRoutewayModel(model)||studioXKiroModel(model)){
                   if(studioOpenRouterModel(model)&&([401,402,429].includes(error.status)||error.category==='provider_cost_mismatch'))openRouterBlocked=true;
                   // Never splice partial/unvalidated output into another model's
                   // answer. The complete task and unchanged project are retained.
@@ -1956,6 +2086,7 @@ export default {
                   const parsed = JSON.parse(raw);
                   const choice = parsed.choices?.[0];
                   if (choice?.finish_reason) finishReason = choice.finish_reason;
+                  if(choice?.finish_reason==='content_filter'||choice?.delta?.refusal||parsed?.error)routewayPreviousFailuresTransient=false;
                   const delta = choice?.delta?.content;
                   if (typeof delta === 'string' && delta) {
                     attemptScrubber.push(delta);
@@ -1996,13 +2127,14 @@ export default {
               const finalText=productInfo?stripUnsupportedProductCitations(accumulatedResponse):stripThoughts(accumulatedResponse);
               if(productInfo&&finalText)send({type:'chunk',text:finalText});
               chatStatus('finishing','Finishing response');
-              await saveConversationEvent(userId, conversationId, 'assistant', finalText);
+              if(!routewayChatPilot)await saveConversationEvent(userId, conversationId, 'assistant', finalText);
               send({ type: 'done' });
               succeeded = true;
               controller.close();
               return;
             } catch (error) {
               lastError = error;
+              if(!routewayChatTransient(error)||attemptText.trim())routewayPreviousFailuresTransient=false;
               if (attemptText.trim()) {
                 attemptScrubber.flush();
                 accumulatedResponse += attemptText;
@@ -2019,7 +2151,7 @@ export default {
             const finalText=productInfo?stripUnsupportedProductCitations(accumulatedResponse)+continuationNote:stripThoughts(accumulatedResponse+continuationNote);
             send({type:'chunk',text:productInfo?finalText:continuationNote});
             chatStatus('finishing','Finishing response');
-            await saveConversationEvent(userId, conversationId, 'assistant', finalText);
+            if(!routewayChatPilot)await saveConversationEvent(userId, conversationId, 'assistant', finalText);
             send({ type: 'done' });
             succeeded = true;
             controller.close();
@@ -2038,7 +2170,7 @@ export default {
             });
             try {
               providerStart(false,hasPdfAttachment);
-              const geminiRes = await callGemini(model, contents, finalInstruction, generationConfig);
+              const geminiRes = await callGemini(model, contents, finalInstruction, generationConfig,true,60000,routewayChatPilot);
               if (!geminiRes.body) throw new Error('No stream body');
 
               const reader = geminiRes.body.getReader();
@@ -2061,6 +2193,7 @@ export default {
                   try {
                     const parsed = JSON.parse(raw);
                     if (parsed?.candidates?.[0]?.finishReason) finishReason = parsed.candidates[0].finishReason;
+                    if(parsed?.promptFeedback?.blockReason||parsed?.error||['SAFETY','BLOCKLIST','PROHIBITED_CONTENT','SPII'].includes(finishReason))routewayPreviousFailuresTransient=false;
                     const text = extractModelText(parsed);
                     if (text) { attemptScrubber.push(text); fullAiResponse += text; }
                   } catch {}
@@ -2072,6 +2205,7 @@ export default {
                   try {
                     const parsed = JSON.parse(raw);
                     if (parsed?.candidates?.[0]?.finishReason) finishReason = parsed.candidates[0].finishReason;
+                    if(parsed?.promptFeedback?.blockReason||parsed?.error||['SAFETY','BLOCKLIST','PROHIBITED_CONTENT','SPII'].includes(finishReason))routewayPreviousFailuresTransient=false;
                     const finalText = extractModelText(parsed);
                     if (finalText) { attemptScrubber.push(finalText); fullAiResponse += finalText; }
                   } catch {}
@@ -2092,7 +2226,7 @@ export default {
               const finalText=productInfo?stripUnsupportedProductCitations(fullAiResponse):stripThoughts(fullAiResponse);
               if(productInfo&&finalText)send({type:'chunk',text:finalText});
               chatStatus('finishing','Finishing response');
-              await saveConversationEvent(userId, conversationId, 'assistant', finalText);
+              if(!routewayChatPilot)await saveConversationEvent(userId, conversationId, 'assistant', finalText);
               send({ type: 'done' });
               succeeded = true;
               controller.close();
@@ -2100,10 +2234,24 @@ export default {
             } catch (error) {
               if (attemptSent) throw error;
               lastError = error;
+              if(!routewayChatTransient(error))routewayPreviousFailuresTransient=false;
             }
           }
         }
 
+        // Never use the additional model to work around a refusal, incomplete
+        // response or unknown failure. Normal provider order is unchanged.
+        if(routewayChatPilot&&!shouldSearch&&!searchResults.length&&!memories.length&&!isDiagram&&routewayPreviousFailuresTransient&&providerAttempts>0&&Date.now()-generationStartedAt<240000&&!req.signal.aborted){
+          try{
+            chatStatus('provider_fallback','Trying another AI model');
+            const answer=await callRoutewayChatPilot(req,{kind:'user',id:userId},contents,generationConfig.temperature,generationConfig.maxOutputTokens);
+            chatStatus('receiving','Receiving AI response');
+            send({type:'chunk',text:answer});
+            chatStatus('finishing','Finishing response');
+            send({type:'done'});
+            controller.close();return;
+          }catch(error){console.warn('[Chat Pilot] Routeway unavailable',studioDiagnostic(error));}
+        }
         send({ type:'error', error:'AI providers are temporarily unable to complete the request.', message:'AI providers are temporarily unable to complete the request.' });
         controller.close();
 

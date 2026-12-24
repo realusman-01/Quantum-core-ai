@@ -2626,6 +2626,7 @@ function sendQuick(text){userInput.value=text;resizeInput(userInput);mainAction(
 function mainAction(){if(isGenerating)stopGeneration();else sendMessage();}
 function setGenerating(v){isGenerating=v;actionBtn.setAttribute("aria-label",v?"Stop generation":"Send message");actionBtn.title=v?"Stop generation":"Send";document.getElementById("chat-status").textContent=v?"Sending request":"Ready";if(v)streamFollowEnabled=true;if(v){actionBtn.classList.add("stop");actionIcon.innerHTML='<rect x="6" y="6" width="12" height="12" rx="2"/>';}else{actionBtn.classList.remove("stop");actionIcon.innerHTML='<path d="m21 3-7.2 18-3.7-7.1L3 10.2 21 3Z"/><path d="M10.1 13.9 21 3"/>';}}
 
+let dictatedDraft=false;
 async function sendMessage(overrideText){
   if(isGenerating||backupRestoreInProgress){showToast("Please wait for the current request.");return;}
   overrideText=(overrideText===undefined)?null:overrideText;
@@ -2650,7 +2651,9 @@ async function sendMessage(overrideText){
   const bot=createMessageElement("bot","Thinking...",null,-1);
   streamFollowEnabled=true;chatBox.appendChild(bot.wrapper);chatBox.scrollTop=chatBox.scrollHeight;setGenerating(true);
   abortController=new AbortController();
-  try{await streamAIResponse(bot.message,finalContent,abortController.signal,imageToSend,bot,pdfToSend,undefined,videoToSend);}
+  const routewaySyntheticPilot=overrideText===null&&!callActive&&!isListening&&!dictatedDraft&&!imageToSend&&!pdfToSend&&!videoToSend&&new URLSearchParams(location.search).get("verifyChatFallback")==="routeway"&&/^QA synthetic:\s+\S/i.test(text);
+  dictatedDraft=false;
+  try{await streamAIResponse(bot.message,finalContent,abortController.signal,imageToSend,bot,pdfToSend,undefined,videoToSend,routewaySyntheticPilot);}
   catch(error){if(error.name==="AbortError")bot.message.innerHTML="<span style='color:var(--muted)'>Stopped.</span>";else showErrorInMessage(bot.message,error);}
   finally{setGenerating(false);abortController=null;}
 }
@@ -2838,7 +2841,7 @@ function buildSystemInstruction(){
   return finalInstruction;
 }
 
-async function streamAIResponse(botElement,userPrompt,signal,imageOverride,botRef,pdfOverride,contextLimit,videoOverride){
+async function streamAIResponse(botElement,userPrompt,signal,imageOverride,botRef,pdfOverride,contextLimit,videoOverride,routewaySyntheticPilot=false){
   const originId=currentChatId;
   const chatHasPdf=!!(chatHistories[originId]?.messages||[]).some(function(m){return !!m.pdfPathname;});
   const useLocalKey=LOCAL_TEST_API_KEY&&LOCAL_TEST_API_KEY.trim()!==""&&!chatHasPdf&&!(pdfOverride&&pdfOverride.pathname)&&!videoOverride;
@@ -2901,6 +2904,7 @@ async function streamAIResponse(botElement,userPrompt,signal,imageOverride,botRe
     return;
   }
   const payload={contents:contents,systemInstruction:{parts:[{text:finalInstruction}]},generationConfig:{temperature:aiTemperature},mode:activeMode,guestId:QUANTUM_USER_ID,conversationId:originId};
+  if(routewaySyntheticPilot&&!activePersonaId&&!customSystemPrompt&&!chatHasPdf&&!currentPdfRecord&&!videoRecord&&contents.every(m=>m.parts.every(p=>Object.keys(p).length===1&&typeof p.text==="string")&&(m.role!=="user"||/^QA synthetic:\s+\S/i.test(m.parts.map(p=>p.text).join("\n")))))payload.chatRoutewayPilot=true;
   if(currentPdfRecord)payload.pdfAttachment=currentPdfRecord;
   if(videoRecord)payload.videoAttachment=videoRecord;
   const authHeaders=await getQuantumAuthHeaders();
@@ -3217,7 +3221,7 @@ function setupSpeechRecognition(){
       }else if(!failed)scheduleLiveRestart(350);
     }else if(mode==="dictation"){
       if(!discard&&!failed&&heard&&!callActive){
-        userInput.value=heard;resizeInput(userInput);
+        dictatedDraft=true;userInput.value=heard;resizeInput(userInput);
         const label=document.getElementById("speech-state-label");if(label)label.innerText="Voice captured";
         const box=document.getElementById("speech-transcript-box");if(box)box.classList.add("captured");
         setTimeout(function(){const b=document.getElementById("speech-transcript-box");if(b&&!isListening)b.classList.remove("show","captured");},1000);
