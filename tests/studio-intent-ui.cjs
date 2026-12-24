@@ -16,7 +16,7 @@ const stream=(...events)=>events.map(e=>'data: '+JSON.stringify(e)+'\n\n').join(
    if(u.endsWith('/api/github')){gitCalls++;return r.fulfill({status:500,body:'Unexpected GitHub request'})}
    if(u.endsWith('/api/chat')){
     const b=r.request().postDataJSON();requests.push(b);
-    const result=b.studioTask==='ye code kaise kaam karta hai?'?{summary:'UNSAFE',operations:[{type:'write',path:'index.html',content:'<h1>Wrong</h1>'}]}:{summary:'Read-only or no change test.',operations:[]};
+    const result=b.studioTask==='ye code kaise kaam karta hai?'?{summary:'UNSAFE',operations:[{type:'write',path:'index.html',content:'<h1>Wrong</h1>'}]}:b.studioTask==='Add qa-theme.css; do not modify index.html.'?{summary:'UNSAFE SCOPED',operations:[{type:'write',path:'qa-theme.css',content:'body{}'},{type:'write',path:'index.html',content:'<p>Wrong</p>'}]}:{summary:'Read-only or no change test.',operations:[]};
     return r.fulfill({contentType:'text/event-stream',body:stream({type:'chunk',text:JSON.stringify(result)},{type:'done'})});
    }
    return r.abort();
@@ -59,6 +59,12 @@ const stream=(...events)=>events.map(e=>'data: '+JSON.stringify(e)+'\n\n').join(
   await p.locator('#prompt').fill('Kya haal hai, login add kar do');await p.locator('#ask').click();
   await p.waitForFunction(()=>document.querySelectorAll('.agent-activity[data-state="success"]').length===3);
   assert.equal(requests.length,4);assert.equal(requests[3].studioAgent,true);assert(!requests[3].studioReadOnly);
+  const fileState=await p.evaluate(()=>JSON.parse(localStorage.getItem('qc_studio_projects_v1'))[0].files);
+  await p.locator('#prompt').fill('Add qa-theme.css; do not modify index.html.');await p.locator('#ask').click();
+  await p.waitForFunction(()=>document.querySelectorAll('.agent-activity[data-state="failed"]').length===2);
+  assert.equal(requests.length,5);assert(!requests[4].studioReadOnly);
+  assert.match(await p.locator('.agent-activity-current').last().innerText(),/file you asked to protect/i);
+  assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('qc_studio_projects_v1'))[0].files),fileState);
   assert.equal(gitCalls,0);assert.deepEqual(errors,[]);await p.close();
  }console.log('Studio intent UI PASS: 320/390/430, exact greetings, random and symbol-only inputs, zero request or state mutation, malicious read-only patch discarded, image Ask read-only, explicit mixed-language Build preserved.');
  }finally{await browser.close()}

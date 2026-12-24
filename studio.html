@@ -1484,6 +1484,7 @@ async function ask(){
       payload.studioExcerpts=true;
       payload.systemInstruction.parts[0].text+="\nEXCEPTION: files marked partial:true contain excerpts with original offsets. For these paths ONLY, never write or delete. Use one operation per path {type:'replace',path:string,find:string,content:string}. Copy a unique exact substring including whitespace from ONE excerpt into find. Put only its replacement in content. Preserve surrounding code. If insufficient evidence, ask for a more specific target with operations:[]";
     }
+    if(intent.protectedPaths?.length)payload.systemInstruction.parts[0].text+="\nUser-protected files: "+JSON.stringify(intent.protectedPaths)+". Never write, replace or delete these files.";
     payload.systemInstruction.parts[0].text+="\nTask checklist: "+plan.steps.join(" ")+" Do not claim any checks have run.";
     activity.add("request_sent","Sending project request","Submitting the selected file context and task to Quantum Core.");
     async function requestProposal(payload){
@@ -1502,7 +1503,11 @@ async function ask(){
     activity.add("workspace_validation","Validating workspace changes","Checking paths, current project state and supported source syntax.");
     let result=extractAgentPayload(answer);
     if(!result)throw Error("Invalid structured AI response. No files changed.");
-    const stage=proposal=>stageOperations(proposal,job.base,context.sent,context.partial);
+    const stage=proposal=>{
+      if(intent.protectedPaths?.length&&proposal.operations.some(op=>gate.isProtectedPath(op?.path,intent.protectedPaths)))
+        throw Error("The proposal attempted to change a file you asked to protect. No files changed.");
+      return stageOperations(proposal,job.base,context.sent,context.partial);
+    };
     let staged;
     try{staged=stage(result);}
     catch(error){

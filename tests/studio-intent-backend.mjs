@@ -39,5 +39,22 @@ calls=[];const discarded=await send('ye code kaise kaam karta hai?');assert.deep
 calls=[];modelResult={summary:'Four.',operations:[]};const general=await send('What is 2+2?');assert.equal(general.summary,'Four.');const passed=calls.find(c=>c.url.includes('generativelanguage'));assert.deepEqual(passed.body.contents,[{role:'user',parts:[{text:'What is 2+2?'}]}]);assert(!JSON.stringify(calls).includes('PRIVATE_CODE_MARKER'));
 calls=[];const readOnlyEdit=await send('Can you add login?',{studioReadOnly:true});assert.deepEqual(readOnlyEdit.operations,[]);assert.equal(calls.length,0);
 calls=[];modelResult={summary:'Implemented',operations:[{type:'write',path:'index.html',content:'<h1>OK</h1>'}]};const build=await send('Kya haal hai, login add kar do');assert.equal(build.operations.length,1);assert(calls.some(c=>c.url.includes('generativelanguage')));
+
+const scopedTask='Add qa-theme.css and link it from index.html. Preserve the banner; do not modify app.js.';
+assert.deepEqual(classify(scopedTask),{kind:'implement',includeCode:true,protectedPaths:['app.js']});
+assert.equal(classify('Add a button; do not modify app.js or any files').kind,'ask');
+assert.equal(classify('Add a button; do not modify app.js; no file changes.').kind,'ask');
+assert.equal(classify('Add a button; do not modify app.js. Do not make any changes.').kind,'ask');
+assert.deepEqual(classify('Login system add karo; app.js ko modify mat karo.'),{kind:'implement',includeCode:true,protectedPaths:['app.js']});
+assert.notEqual(classify('Do not modify app.js.').kind,'implement');
+assert(globalThis.QuantumStudioIntent.isProtectedPath('APP.js',['app.js']));
+assert(globalThis.QuantumStudioIntent.isProtectedPath('./app.js',['app.js']));
+calls=[];modelResult={summary:'Implemented',operations:[{type:'write',path:'qa-theme.css',content:'body{color:teal}'}]};
+const scoped=await send(scopedTask);assert.equal(scoped.operations.length,1);
+calls=[];modelResult={summary:'Unsafe patch',operations:[{type:'write',path:'qa-theme.css',content:'body{color:teal}'},{type:'delete',path:'app.js'}]};
+const protectedPatch=await send(scopedTask);assert.deepEqual(protectedPatch.operations,[]);
+assert.match(protectedPatch.summary,/file you asked to protect/);
+assert.equal(calls.filter(c=>c.url.includes('generativelanguage')).length,1);
+console.log('Scoped file protection allows Build and rejects entire forbidden patch PASS');
 assert(!calls.some(c=>/conversation_events|memories|radox/i.test(c.url)));
 console.log('Studio intent backend PASS: greeting/unclear zero provider/quota, language-aware explicit changes, read-only patch discarded, general answer no project context.');

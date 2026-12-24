@@ -2,6 +2,12 @@
 // authorizes file changes. It is not a language model or a security classifier.
 (function(root){
   "use strict";
+  function protectionPath(value){
+    return String(value||"").normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g,"").trim().replace(/\\/g,"/").replace(/^\.\//,"").toLowerCase();
+  }
+  function isProtectedPath(path,protectedPaths){
+    return Array.isArray(protectedPaths)&&protectedPaths.includes(protectionPath(path));
+  }
   function classify(task){
     const raw=String(task||"").normalize("NFKC").trim();
     const q=raw.toLowerCase().replace(/[’']/g,"'").replace(/\s+/g," ");
@@ -23,7 +29,15 @@
     // Advice or questions about implementation never silently turn into edits.
     // A read-only question followed by explicit "and implement/fix" can be
     // requested as a second Build turn. When uncertain, refuse mutation.
-    const explicitNoEdit=/(?:\b(?:do not|don't|dont|never|without)\s+(?:change|edit|modify|write|touch|update|implement|delete)\b|\b(?:explain|answer|read.only)\s+only\b|(?:change|edit|modify)\s+(?:mat|nahi)\s+kar|फाइल(?:ों)?\s+(?:मत|नहीं)\s+(?:बदलो|बदलना)|(?:فائلیں|کوڈ)\s+(?:مت|نہ)\s+بدلو)/iu.test(q);
+    // A clearly scoped, terminal prohibition such as "do not modify app.js"
+    // protects that path without treating an otherwise explicit Build as Ask.
+    // Unrecognized or global prohibitions remain read-only.
+    const protectedPaths=[];
+    const scopedNoEdit=/\b(?:do not|don't|dont|never)\s+(?:change|edit|modify|write|touch|update|delete)\s+(?:the\s+file\s+)?["'`]?((?:\.\/)?(?:[a-z0-9_-]+\/)*[a-z0-9_-]+(?:\.[a-z0-9_-]+)+)["'`]?(?=\s*(?:[.;!?]|$))/giu;
+    const scopedRoman=/["'`]?((?:\.\/)?(?:[a-z0-9_-]+\/)*[a-z0-9_-]+(?:\.[a-z0-9_-]+)+)["'`]?\s+(?:ko\s+)?(?:change|edit|modify|update|delete|touch)\s+(?:mat|nahi)\s+kar(?:o|na|na hai| do| dena)?(?=\s*(?:[.;!?]|$))/giu;
+    const recordProtection=(_,path)=>{protectedPaths.push(protectionPath(path));return " ";};
+    const unscoped=q.replace(scopedNoEdit,recordProtection).replace(scopedRoman,recordProtection);
+    const explicitNoEdit=/(?:\b(?:do not|don't|dont|never|without)\s+(?:change|edit|modify|write|touch|update|implement|delete|change\s+any)\b|\b(?:explain|answer|read.only)\s+only\b|\b(?:no|without)\s+(?:file|project|workspace)\s+(?:changes|edits|modifications)\b|\b(?:do not|don't|dont|never)\s+(?:make|apply|perform)\s+(?:any\s+)?(?:changes|edits|modifications)\b|\b(?:only|just)\s+(?:explain|answer|describe)\b|\b(?:do not|don't|dont|never|without)\s+(?:changing|editing|modifying|writing|touching|updating|deleting)\b|(?:change|edit|modify|update|delete|touch)\s+(?:mat|nahi)\s+kar|फाइल(?:ों)?\s+(?:मत|नहीं)\s+(?:बदलो|बदलना)|(?:فائلیں|کوڈ)\s+(?:مت|نہ)\s+بدلو)/iu.test(unscoped);
     if(explain||explicitNoEdit)return {kind:"ask",includeCode:projectReference};
     // Permit clear editing imperatives, polite English requests and mixed
     // Roman Urdu/Hindi commands. Match an explicit action plus an object,
@@ -32,7 +46,7 @@
     const romanEdit=/(?:\b(?:add|fix|update|change|implement|build|create|remove|delete|redesign|integrate|refactor|repair|replace|improve)\s+(?:karo|kro|kardo|karna\s+hai?|(?:kar|ker|kr)\s*(?:do|de|dena|dain|d[oae]n|lo|dijiye|na))\b|\b(?:banao|banado|bana|jod|jor|theek|sahi|badal|hat[a-z]*|likh|laga)\s+(?:do|de|dena|dain|lo|dijiye)\b|\b(?:website|app|page|project|code|system|dashboard)\s+(?:banao|banado)\b|(?:बना(?:ऊ|ओ)?|जोड़|जोड़|हटा|बदल|लिख|ठीक|सही|फिक्स|अपडेट|ऐड|इम्प्लीमेंट)\s*(?:कर\s*)?(?:दो|दें|दीजिए|करो|करें)|(?:بناؤ|بنا دو|شامل کرو|شامل کر دو|درست کرو|درست کر دو|تبدیل کرو|تبدیل کر دو|ہٹا دو|لکھ دو))/iu.test(q);
     const invalidOnly=words.length<2 || !/[\p{L}]/u.test(q);
     if(!invalidOnly&&(editPrefix.test(actionable)||romanEdit)){
-      if(/^(?:implement|build)\s*:\s*\S/i.test(actionable)||/^resume\b.*\bbuild\b/i.test(actionable)||codeTopic)return {kind:"implement",includeCode:true};
+      if(/^(?:implement|build)\s*:\s*\S/i.test(actionable)||/^resume\b.*\bbuild\b/i.test(actionable)||codeTopic)return {kind:"implement",includeCode:true,...(protectedPaths.length?{protectedPaths:[...new Set(protectedPaths)]}:{})};
       if(/\b(?:it|that|this)\s*$/i.test(actionable))return {kind:"clarify",reply:"Please describe what you want to change in the project. No files were changed.",includeCode:false};
       return {kind:"ask",includeCode:false};
     }
@@ -41,5 +55,5 @@
     if(/^(?:is|are|do|does|can|could|would|will|should|did|has|have)\s+(?:i|you|we|it|this|there|the|a)\b/iu.test(q)&&/[?؟]/u.test(raw))return {kind:"ask",includeCode:projectReference};
     return {kind:"clarify",reply:"I couldn't understand a clear task. Please describe what you want to change, or use Ask for a question. No files were changed.",includeCode:false};
   }
-  root.QuantumStudioIntent=Object.freeze({classify});
+  root.QuantumStudioIntent=Object.freeze({classify,isProtectedPath});
 })(globalThis);

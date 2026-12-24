@@ -2053,6 +2053,10 @@ export default {
                 studioStatus('answer_ready','Read-only answer ready','No file operations were proposed.');
                 return JSON.stringify({summary:answer.summary,operations:[]});
               }
+              if(studioIntent.protectedPaths?.length&&JSON.parse(result).operations.some(op=>globalThis.QuantumStudioIntent.isProtectedPath(op.path,studioIntent.protectedPaths))){
+                studioStatus('protected_file','Protected file change discarded','The user-protected file was in the proposal. No file operations were allowed.');
+                return JSON.stringify({summary:'The response attempted to change a file you asked to protect. No files were changed. Please retry with a more specific request.',operations:[]});
+              }
               if(body.studioExcerpts!==true&&JSON.parse(result).operations.some(op=>op.type==='replace'))throw new StudioFailure('operation_invalid');
               studioStatus('proposal_received','Structured proposal received',JSON.parse(result).operations.length+' proposed file operation(s). Checking supported syntax.');
               studioStatus('syntax_check','Checking JavaScript and JSON syntax','Static parsing only; framework builds and runtime behavior have not been tested.');
