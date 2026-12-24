@@ -121,3 +121,13 @@ console.log('Framework alias reference warning PASS');
  assert.throws(()=>apply({...op,additional:[{find:'first=1',content:'x'}]}),/Overlapping/);
  console.log('TSX index, dependency traversal, multibyte budget and atomic multi-edit PASS');
 }
+
+const searchPaths=Function('own',read('src/studio/context.js')+';return studioSearchPaths')(Object.hasOwn);
+const searchFiles={'.env':'Widget',...Object.fromEntries(Array.from({length:6},(_,i)=>[i+'.js','Widget']))};
+const omittedRows=Object.keys(searchFiles).map(path=>({path,omitted:'context limit'}));
+assert.deepEqual(searchPaths(searchFiles,omittedRows,'Widget'),['0.js','1.js','2.js','3.js']);
+assert.throws(()=>searchPaths(searchFiles,omittedRows,'.*?'));
+assert.throws(()=>searchPaths(searchFiles,omittedRows,' '.repeat(4)));
+assert.throws(()=>searchPaths({...searchFiles,'0.js':'x'.repeat(1500000)},omittedRows,'Widget'));
+const focused=buildContext({'large.txt':'z'.repeat(95000)+'Widget'+'x'.repeat(95000)},'large.txt','update file',[],['large.txt'],'Widget');
+assert(focused.partial.get('large.txt').some(w=>w.content.includes('Widget')));

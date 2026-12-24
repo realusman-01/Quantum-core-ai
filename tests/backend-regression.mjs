@@ -438,3 +438,7 @@ assert.throws(()=>api.studioPayload(candidate({...readMore,operations:[excerptOp
 const grouped={...excerptOp,additional:[{find:'old',content:'new'}]};
 assert.deepEqual(JSON.parse(api.studioPayload(candidate({summary:'edit',operations:[grouped]}))).operations,[grouped]);
 assert.throws(()=>api.studioPayload(candidate({summary:'edit',operations:[{...grouped,additional:Array(8).fill(grouped.additional[0])}]})));
+const searchOnly={summary:'Search',operations:[],searchCode:'Widget'};
+assert.deepEqual(JSON.parse(api.studioPayload(candidate(searchOnly))),searchOnly);
+for(const bad of [{searchCode:'  '},{searchCode:'a'.repeat(81)},{searchCode:42},{readPaths:['other.js']},{operations:[excerptOp]}])
+  assert.throws(()=>api.studioPayload(candidate({...searchOnly,...bad})));

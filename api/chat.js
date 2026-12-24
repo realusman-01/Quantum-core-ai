@@ -504,6 +504,7 @@ const STUDIO_RESPONSE_SCHEMA = {
 const excerptSchema = structuredClone(STUDIO_RESPONSE_SCHEMA);
 const excerptFields = excerptSchema.properties.operations.items.properties;
 excerptFields.type.enum.push('replace');
+excerptSchema.properties.searchCode={type:'string',minLength:3,maxLength:80};
 excerptSchema.properties.readPaths={type:'array',maxItems:4,items:{type:'string'}};
 excerptFields.additional={type:'array',maxItems:7,items:{type:'object',properties:{find:{type:'string'},content:{type:'string'}},required:['find','content']}};
 excerptFields.find={type:'string',description:'For replace only: unique exact source text from a single supplied excerpt.'};
@@ -817,6 +818,9 @@ function studioPayload(data) {
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || typeof parsed.summary !== 'string' || !Array.isArray(parsed.operations)) throw new StudioFailure('patch_shape_invalid');
   if (parsed.summary.length > 12000 || parsed.operations.length > 80) throw new StudioFailure('patch_limit');
   const reads=parsed.readPaths??[];
+  const search=parsed.searchCode;
+  if(search!==undefined&&(typeof search!=='string'||search.trim().length<3||search.length>80||/[\x00-\x1f]/.test(search)||reads.length||parsed.operations.length))
+    throw new StudioFailure('patch_shape_invalid');
   if(!Array.isArray(reads)||reads.length>4||(reads.length&&parsed.operations.length)||reads.some(p=>typeof p!=='string'||!p||p.length>180))throw new StudioFailure('patch_shape_invalid');
   const paths = new Set();
   let size = 0;
@@ -845,7 +849,7 @@ function studioPayload(data) {
     }
     if (size > 10000000) throw new StudioFailure('patch_limit');
   }
-  return JSON.stringify({ summary: parsed.summary,...(reads.length?{readPaths:reads}:{}), operations: parsed.operations.map(op => op.type === 'replace' ? {type:op.type,path:op.path,find:op.find,content:op.content,...(op.additional?.length?{additional:op.additional}:{})} : op.type === 'write' ? {type:op.type,path:op.path,content:op.content} : {type:op.type,path:op.path}) });
+  return JSON.stringify({ summary: parsed.summary,...(search?{searchCode:search}:{}),...(reads.length?{readPaths:reads}:{}), operations: parsed.operations.map(op => op.type === 'replace' ? {type:op.type,path:op.path,find:op.find,content:op.content,...(op.additional?.length?{additional:op.additional}:{})} : op.type === 'write' ? {type:op.type,path:op.path,content:op.content} : {type:op.type,path:op.path}) });
 }
 
 // Parse proposed writes as text only. No code execution, module loading, or

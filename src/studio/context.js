@@ -41,7 +41,7 @@ function moduleSpecifiers(code,path){
   return ids;
 }
 // Keep offsets in original JS string units. Never concatenate disjoint slices.
-function sourceWindows(source,terms,symbols=[]){
+function sourceWindows(source,terms,symbols=[],literal=""){
   const lower=source.toLowerCase(),hits=[];
   for(const symbol of symbols)if(terms.includes(symbol.name.toLowerCase())&&hits.length<12)
     hits.push({at:symbol.start,score:1000,end:symbol.end});
@@ -56,6 +56,10 @@ function sourceWindows(source,terms,symbols=[]){
   }
   for(const hit of hits)hit.score+=hits.filter(other=>Math.abs(hit.at-other.at)<900).length;
   hits.sort((a,b)=>b.score-a.score);
+  if(literal){
+    const at=source.indexOf(literal);
+    if(at>=0)hits.unshift({at});
+  }
   const windows=[];
   for(const {at,end} of [...hits,{at:0},{at:source.length}]){
     if(windows.some(w=>at>=w.start&&at<w.start+w.content.length))continue;
@@ -65,7 +69,7 @@ function sourceWindows(source,terms,symbols=[]){
   }
   return windows;
 }
-function buildContext(files,current,task,prior,requested=[]){
+function buildContext(files,current,task,prior,requested=[],literal=""){
   const q=task.toLowerCase(),sent=new Set(),partial=new Map(),included=[];
   const terms=[...new Set(q.match(/[\p{L}\p{N}_$-]{3,}/gu)||[])]
     .filter(t=>!['the','and','this','that','file','current','change','update','add','fix','please','html','css','function','code'].includes(t))
@@ -130,7 +134,7 @@ function buildContext(files,current,task,prior,requested=[]){
     }
     if(remaining<220)continue;
     const item={path,partial:true,excerpts:[]};
-    for(const w of sourceWindows(content,terms,indexes.get(path)?.symbols)){
+    for(const w of sourceWindows(content,terms,indexes.get(path)?.symbols,requested.includes(path)?literal:"")){
       item.excerpts.push(w);
       if(bytes(JSON.stringify(item))+1>remaining){
         item.excerpts.pop();
@@ -151,4 +155,21 @@ function buildContext(files,current,task,prior,requested=[]){
   }
   const text=body();
   return {text,sent,manifest,partial,estimatedTokens:Math.ceil(bytes(text)/3)};
+}
+
+// Search only files eligible for the existing follow-up read. No regex or shell.
+function studioSearchPaths(files,manifest,query){
+  if(typeof query!=='string'||query.trim().length<3||query.length>80||/[\x00-\x1f]/.test(query))
+    throw Error('Invalid code search. No files changed.');
+  const paths=[];
+  let remaining=1500000;
+  for(const {path,omitted} of manifest){
+    if(omitted!=='context limit'||sensitivePath(path)||!own(files,path))continue;
+    const source=files[path].slice(0,remaining);
+    remaining-=source.length;
+    if(source.includes(query))paths.push(path);
+    if(!remaining||paths.length===4)break;
+  }
+  if(!paths.length)throw Error('No match in the bounded search of omitted files. Name the target file and retry. No files changed.');
+  return paths;
 }
