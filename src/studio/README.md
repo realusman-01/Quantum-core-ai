@@ -46,3 +46,18 @@ creates a separately named local copy (including explicitly saved memory)
 without GitHub state or auto-running downloaded code. Uploads are manual,
 not a continuous background mirror. No additional server endpoints, paid
 services, model calls or changes to existing request quotas are required.
+
+## Local syntax checks
+
+Choose Check code in Project Explorer, then Run check. The browser passes
+eligible JS/JSX/TS/TSX sources to a temporary worker as message data. The
+worker parses syntax only. It reports the first error per file with one-based
+line and column numbers. It skips protected paths. No project code runs.
+Type checking, package installation and Node/Python/backend execution are
+outside this tool. Existing Preview is a separate feature.
+
+Limits are 40 source files, 200,000 UTF-16 code units each, 600,000 UTF-8
+bytes total and a five-second timeout. The browser manages worker memory.
+Stop, dialog close, project switch and page exit release the worker and
+object URL. When updating the vendored parser, verify its SHA-256 digest
+and update the pinned value in diagnostics.js before syncing Studio.
