@@ -22,8 +22,11 @@ const fetchImpl=async (url,opt={})=>{
  if(path==='/repos/example/demo')return j({full_name:repo,default_branch:'main',private:false,permissions:{push:true}});
  if(path==='/user/installations')return j({installations:[{id:1}]});
  if(path==='/user/installations/1/repositories')return j({repositories:[{full_name:repo,permissions:{push:true},default_branch:'main'}]});
+ if(path.startsWith('/repos/example/demo/git/ref/heads/')){
+  const branch=decodeURIComponent(path.slice('/repos/example/demo/git/ref/heads/'.length));return heads[branch]?j({ref:'refs/heads/'+branch,object:{type:'commit',sha:heads[branch].sha}}):j({message:'Reference does not exist'},404);
+ }
  if(path.startsWith('/repos/example/demo/commits/')){
-  const branch=decodeURIComponent(path.slice('/repos/example/demo/commits/'.length));return heads[branch]?j(heads[branch]):j({},404);
+  const id=decodeURIComponent(path.slice('/repos/example/demo/commits/'.length));const found=Object.values(heads).find(x=>x.sha===id);return found?j(found):j({message:'No commit found for SHA'},422);
  }
  if(path.startsWith('/repos/example/demo/git/trees/')&&method==='GET'){
   const id=path.split('/').at(-1);return j({truncated:false,tree:trees[id]||[]});
@@ -50,7 +53,13 @@ const changes=[{type:'write',path:'src/app.js',content:'let x=2;'},{type:'write'
 await assert.rejects(commitRepository({snapshot:snap,changes:[{type:'delete',path:'.env'}],token:authToken,owner,operationId:op,fetchImpl}),/protected|untracked/);
 await assert.rejects(commitRepository({snapshot:snap,changes:[{type:'write',path:'src/bad.js',content:'let a = ;'}],token:authToken,owner,operationId:op,fetchImpl}),/syntax/);
 assert.equal(remoteOps,0);
+// Only a definitive 404 from the exact work-branch reference permits creation.
+const refRejected=async(url,opt)=>url.endsWith('/git/ref/heads/'+work)?j({message:'Validation failed'},422):fetchImpl(url,opt);
+await assert.rejects(commitRepository({snapshot:snap,changes,token:authToken,owner,operationId:op,fetchImpl:refRejected}),/rejected/);assert.equal(remoteOps,0);
+const refExistsButCommitMissing=async(url,opt)=>url.endsWith('/git/ref/heads/'+work)?j({ref:'refs/heads/'+work,object:{type:'commit',sha:commit}}):url.endsWith('/commits/'+commit)?j({},404):fetchImpl(url,opt);
+await assert.rejects(commitRepository({snapshot:snap,changes,token:authToken,owner,operationId:op,fetchImpl:refExistsButCommitMissing}),/not found/);assert.equal(remoteOps,0);
 const receipt=await commitRepository({snapshot:snap,changes,message:'QA implementation',token:authToken,owner,operationId:op,fetchImpl});assert.equal(receipt.snapshot.branch,work);assert.equal(receipt.snapshot.head,commit);assert.equal(heads.main.sha,head);assert(trees[nextTree].some(x=>x.path==='.env'&&x.sha===privateFile.sha));assert(trees[nextTree].some(x=>x.path==='logo.png'&&x.sha===binary.sha));assert.equal(receipt.snapshot.manifest.length,2);assert(verifySnapshot(receipt.snapshot,owner));assert(calls.every(c=>!(c.method==='PATCH'&&c.url.endsWith('/main'))));
+assert(calls.some(c=>c.url.endsWith('/git/ref/heads/'+work)));assert(!calls.some(c=>c.url.includes('/commits/qc-studio')));
 const before=remoteOps;const recovered=await commitRepository({snapshot:snap,changes,message:'QA implementation',token:authToken,owner,operationId:op,fetchImpl});assert(recovered.recovered);assert.equal(recovered.snapshot.head,receipt.snapshot.head);assert.equal(remoteOps,before);
 await assert.rejects(commitRepository({snapshot:snap,changes:[{type:'write',path:'src/app.js',content:'let x=3;'}],token:authToken,owner,operationId:op,fetchImpl}),/did not match/);assert.equal(remoteOps,before);
 const secret=sealSession({owner,token:'some-private-provider-token',exp:Date.now()+10000});assert(!secret.includes('some-private'));assert.equal(openSession(secret)?.owner,owner);assert.equal(openSession(secret.slice(0,-4)+'AAAA'),null);assert.equal(openSession(sealSession({owner,exp:Date.now()-1})),null);
