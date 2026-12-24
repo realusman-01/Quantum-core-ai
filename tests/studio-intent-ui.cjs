@@ -1,6 +1,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {chromium}=require('playwright');
 const url='https://qa.invalid/studio.html',html=fs.readFileSync(path.join(__dirname,'../studio.html'),'utf8'),intent=fs.readFileSync(path.join(__dirname,'../vendor/studio-intent.js'),'utf8');
+const markdown="## Ask formatting\n\n**Bold** and *italic* with _underscore italics_, __strong__, ***both*** and some_variable_name.\n- First item\n- Second item with `const x = 1`\n\n3. Third\n4. Fourth\n\n```python\nif True:\n    print('preserved')\n```\n\n[1] [unsafe](javascript:alert(1)) <img src=x onerror=alert(1)>";
 const source='<h1>PRIVATE_CODE_MARKER</h1>',blob=crypto.createHash('sha1').update('blob '+Buffer.byteLength(source)+'\0').update(source).digest('hex');
 const project={id:'one',name:'Intent QA',files:{'index.html':source},pendingBuild:{task:'Update project heading',created:1},github:{snapshot:{repo:'example/qa',branch:'main',baseBranch:'main',head:'a'.repeat(40),tree:'b'.repeat(40),manifest:[{path:'index.html',sha:blob,mode:'100644',size:Buffer.byteLength(source)}],writable:true},autoCommit:true,pending:null}};
 const stream=(...events)=>events.map(e=>'data: '+JSON.stringify(e)+'\n\n').join('');
@@ -16,7 +17,7 @@ const stream=(...events)=>events.map(e=>'data: '+JSON.stringify(e)+'\n\n').join(
    if(u.endsWith('/api/github')){gitCalls++;return r.fulfill({status:500,body:'Unexpected GitHub request'})}
    if(u.endsWith('/api/chat')){
     const b=r.request().postDataJSON();requests.push(b);
-    const result=b.studioTask==='ye code kaise kaam karta hai?'?{summary:'UNSAFE',operations:[{type:'write',path:'index.html',content:'<h1>Wrong</h1>'}]}:b.studioTask==='Add qa-theme.css; do not modify index.html.'?{summary:'UNSAFE SCOPED',operations:[{type:'write',path:'qa-theme.css',content:'body{}'},{type:'write',path:'index.html',content:'<p>Wrong</p>'}]}:{summary:'Read-only or no change test.',operations:[]};
+    const result=b.studioTask==='ye code kaise kaam karta hai?'?{summary:'UNSAFE',operations:[{type:'write',path:'index.html',content:'<h1>Wrong</h1>'}]}:b.studioTask==='Add qa-theme.css; do not modify index.html.'?{summary:'UNSAFE SCOPED',operations:[{type:'write',path:'qa-theme.css',content:'body{}'},{type:'write',path:'index.html',content:'<p>Wrong</p>'}]}:{summary:b.studioTask==='What is 2+2?'?markdown:'Read-only or no change test.',operations:[]};
     return r.fulfill({contentType:'text/event-stream',body:stream({type:'chunk',text:JSON.stringify(result)},{type:'done'})});
    }
    return r.abort();
@@ -40,6 +41,16 @@ const stream=(...events)=>events.map(e=>'data: '+JSON.stringify(e)+'\n\n').join(
   await p.locator('#prompt').fill('What is 2+2?');await p.locator('#ask').click();
   await p.locator('.agent-activity[data-state="success"]').last().waitFor();
   assert.equal(requests.length,2);assert.deepEqual(requests[1].contents,[{role:'user',parts:[{text:'What is 2+2?'}]}]);await noWrite();
+  const formatted=p.locator('.bubble.ai.ask-answer').last();
+  assert.equal(await formatted.locator('h4').textContent(),'Ask formatting');
+  assert.deepEqual(await formatted.locator('strong').allTextContents(),['Bold','strong','both']);
+  assert.deepEqual(await formatted.locator('em').allTextContents(),['italic','underscore italics','both']);
+  assert.equal(await formatted.locator('ul li').count(),2);assert.equal(await formatted.locator('ol').getAttribute('start'),'3');
+  assert.equal(await formatted.locator('li code').textContent(),'const x = 1');
+  assert.equal(await formatted.locator('pre code').textContent(),"if True:\n    print('preserved')");
+  assert.match(await formatted.textContent(),/some_variable_name/);assert.match(await formatted.textContent(),/\[1\] \[unsafe\]/);
+  assert.equal(await formatted.locator('img,script,a').count(),0);assert.match(await formatted.textContent(),/<img src=x onerror=alert\(1\)>/);
+  assert(await formatted.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await p.locator('#modeResearch').click();
   for(const q of ['.','--','#;+#','!!']){await p.locator('#prompt').fill(q);await p.locator('#ask').click();assert.match(await p.locator('.bubble.ai').last().innerText(),/understand/i);}
   assert.equal(requests.length,2);await noWrite();

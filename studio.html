@@ -320,14 +320,14 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 .agent-mode-switch button:focus-visible{outline:2px solid #c4b5fd;outline-offset:2px}
 .agent-mode-switch button:disabled{opacity:.55;cursor:not-allowed}
 .research-result{padding:12px;border:1px solid #465473;border-radius:12px;background:#171f30;overflow-wrap:anywhere;color:#e2e7f7;font-size:12px;line-height:1.65}
-.research-result>strong{font-size:13px;color:#d9d1ff}.research-answer{margin:10px 0 14px;min-width:0;font-size:13px;line-height:1.7}
-.research-answer p{margin:0 0 10px;white-space:pre-wrap}.research-answer h3,.research-answer h4,.research-answer h5{margin:14px 0 6px;color:#f1eaff;font-weight:700;line-height:1.4}
-.research-answer h3{font-size:15px}.research-answer h4{font-size:14px}.research-answer h5{font-size:13px}
-.research-answer strong{color:#f2eaff;font-weight:700}.research-answer ul,.research-answer ol{padding-left:20px;margin:5px 0 12px;display:grid;gap:5px}.research-answer li{padding-left:2px;white-space:pre-wrap}
-.research-answer code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#0d1422;color:#c9d4ff;border-radius:4px;padding:2px 4px;overflow-wrap:anywhere;font-size:12px}
-.research-answer pre{max-width:100%;overflow-x:auto;margin:8px 0 12px;padding:10px;background:#0d1422;border:1px solid #34415d;border-radius:8px;white-space:pre}.research-answer pre code{background:none;padding:0;white-space:pre;overflow-wrap:normal}
+.research-result>strong{font-size:13px;color:#d9d1ff}.research-answer{margin:10px 0 14px;min-width:0;font-size:13px;line-height:1.7}.ask-answer{min-width:0;max-width:100%;font-size:13px;line-height:1.7}
+:is(.research-answer,.ask-answer) p{margin:0 0 10px;white-space:pre-wrap}:is(.research-answer,.ask-answer) h3,:is(.research-answer,.ask-answer) h4,:is(.research-answer,.ask-answer) h5{margin:14px 0 6px;color:#f1eaff;font-weight:700;line-height:1.4}
+:is(.research-answer,.ask-answer) h3{font-size:15px}:is(.research-answer,.ask-answer) h4{font-size:14px}:is(.research-answer,.ask-answer) h5{font-size:13px}
+:is(.research-answer,.ask-answer) strong{color:#f2eaff;font-weight:700}:is(.research-answer,.ask-answer) ul,:is(.research-answer,.ask-answer) ol{padding-left:20px;margin:5px 0 12px;display:grid;gap:5px}:is(.research-answer,.ask-answer) li{padding-left:2px;white-space:pre-wrap}
+:is(.research-answer,.ask-answer) code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#0d1422;color:#c9d4ff;border-radius:4px;padding:2px 4px;overflow-wrap:anywhere;font-size:12px}
+:is(.research-answer,.ask-answer) pre{max-width:100%;overflow-x:auto;margin:8px 0 12px;padding:10px;background:#0d1422;border:1px solid #34415d;border-radius:8px;white-space:pre}:is(.research-answer,.ask-answer) pre code{background:none;padding:0;white-space:pre;overflow-wrap:normal}
 .research-answer .research-citation{display:inline-block;color:#c7baff;background:#352951;border:1px solid #675299;border-radius:5px;padding:0 4px;margin:0 1px;text-decoration:none;font-size:11px;font-weight:700}.research-answer .research-citation:focus-visible{outline:2px solid #c4b5fd;outline-offset:2px}
-.research-answer>hr{border:0;border-top:1px solid #465473;margin:12px 0}.research-answer>:first-child{margin-top:0}.research-answer>:last-child{margin-bottom:0}
+:is(.research-answer,.ask-answer)>hr{border:0;border-top:1px solid #465473;margin:12px 0}:is(.research-answer,.ask-answer)>:first-child{margin-top:0}:is(.research-answer,.ask-answer)>:last-child{margin-bottom:0}
 .research-sources{display:grid;gap:6px;margin:8px 0 0;padding-left:19px}.research-sources a{display:block;min-height:44px;padding:8px;color:#b7c9ff;background:#222c41;border-radius:8px;overflow-wrap:anywhere;text-decoration:underline}
 .research-sources small{display:block;color:#abb6cd;font-size:10px}.research-result .research-note{font-size:10px;color:#aab5ca;margin:8px 0 0}.research-use{margin-top:10px;width:100%;min-height:44px}
 @media(max-width:400px){.agent-mode-switch{margin:7px 9px 0}.agent-mode-switch button{font-size:11px}}
@@ -2070,22 +2070,23 @@ async function exportProject(){
 }
 
 // Render a deliberately limited Markdown subset using only DOM nodes and text.
-// Research text is untrusted; never interpret HTML or model-supplied link targets.
+// Ask and Research text is untrusted; never interpret HTML or model-supplied link targets.
 function safeResearchUrl(value){
   try{const u=new URL(value);if(["http:","https:"].includes(u.protocol)&&!u.username&&!u.password&&u.href.length<=2000)return u;}catch{}
   return null;
 }
 function appendResearchInline(parent,text,sources){
-  const pattern=/`([^`\n]+)`|\*\*([^*\n]+)\*\*|__([^_\n]+)__|\*([^*\n]+)\*|\[(\d{1,2})\]/g;
+  const pattern=/`([^`\n]+)`|\*\*\*([^*\n]+)\*\*\*|\*\*([^*\n]+)\*\*|(?<![\p{L}\p{N}_])__([^_\n]+)__(?![\p{L}\p{N}_])|\*([^*\n]+)\*|(?<![\p{L}\p{N}_])_([^_\n]+)_(?![\p{L}\p{N}_])|\[(\d{1,2})\]/gu;
   let from=0;
   for(const m of text.matchAll(pattern)){
     parent.append(document.createTextNode(text.slice(from,m.index)));
     let element=null;
     if(m[1]!==undefined){element=document.createElement("code");element.textContent=m[1];}
-    else if(m[2]!==undefined||m[3]!==undefined){element=document.createElement("strong");element.textContent=m[2]??m[3];}
-    else if(m[4]!==undefined){element=document.createElement("em");element.textContent=m[4];}
+    else if(m[2]!==undefined){element=document.createElement("strong");const em=document.createElement("em");em.textContent=m[2];element.append(em);}
+    else if(m[3]!==undefined||m[4]!==undefined){element=document.createElement("strong");element.textContent=m[3]??m[4];}
+    else if(m[5]!==undefined||m[6]!==undefined){element=document.createElement("em");element.textContent=m[5]??m[6];}
     else {
-      const number=Number(m[5]),source=number>=1&&number<=8?sources[number-1]:null,url=safeResearchUrl(source?.url);
+      const number=Number(m[7]),source=number>=1&&number<=8?sources[number-1]:null,url=safeResearchUrl(source?.url);
       if(url){element=document.createElement("a");element.className="research-citation";element.href=url.href;element.target="_blank";element.rel="noopener noreferrer";element.textContent=m[0];element.setAttribute("aria-label","Open source "+number+": "+String(source.title||url.hostname).slice(0,120));}
     }
     parent.append(element||document.createTextNode(m[0]));from=m.index+m[0].length;
@@ -2110,6 +2111,11 @@ function renderResearchMarkdown(parent,answer,sources){
     endList();paragraph.push(line);
   }
   if(fence)flushCode();flushParagraph();
+}
+function renderAskResult(answer){
+  const content=bubble("ai","");content.classList.add("ask-answer");
+  renderResearchMarkdown(content,answer,[]);
+  $("log").scrollTop=$("log").scrollHeight;
 }
 function renderResearchResult(answer,sources){
   const card=document.createElement("section");card.className="research-result";
@@ -2193,7 +2199,7 @@ async function askReadOnly(q,includeCode){
     // Never stage, validate as a patch, apply, save a checkpoint, or sync.
     // Even a syntactically valid injected operation is discarded.
     if(rejected||result.operations.length)throw Error("The read-only response attempted to modify files. It was discarded; no files were changed.");
-    bubble("ai",result.summary||"I couldn't answer that question. Please clarify.");if(job.image)clearStudioImage(job.image);
+    renderAskResult(result.summary||"I couldn't answer that question. Please clarify.");if(job.image)clearStudioImage(job.image);
     activity.finish("success","Read-only answer completed","No workspace files or GitHub branches changed.");
   }catch(error){if(activeJob===job){const stopped=error?.name==="AbortError";activity.finish(stopped?"stopped":"failed",stopped?"Read-only request stopped or timed out":"Read-only error: "+agentErrorMessage(error),"No workspace files or GitHub branches changed.");}}
   finally{clearTimeout(timeout);activity.dispose();if(activeJob===job){activeJob=null;setAgentBusy(false);}}
