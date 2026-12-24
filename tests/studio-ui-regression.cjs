@@ -19,7 +19,27 @@ const target=path.join(__dirname,'../studio.html');
   const dialog=p.getByRole('dialog');assert(await dialog.isVisible());assert.equal(await p.evaluate(()=>document.activeElement.id),'dialogInput');
   const rect=await dialog.boundingBox();assert(rect.x>=0&&rect.x+rect.width<=width);
   await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});await p.waitForTimeout(30);assert.equal(await p.evaluate(()=>document.activeElement.id),'newProject');
-  await p.locator('#closeFiles').click();await p.locator('#run').click();assert.equal(await p.frameLocator('#frame').locator('h1').textContent(),'One');
+  // Open sections have a full-width surface with all four navigation tabs
+  // continually accessible; editor controls behind them cannot receive input.
+  for(const section of ['files','ai']){
+   await p.locator('[data-tab='+section+']').click();
+   const panel=p.locator(section==='files'?'#side':'#right');
+   const r=await panel.boundingBox(),nav=await p.locator('.mobile-tabs').boundingBox();
+   assert(Math.abs(r.width-width)<=1&&r.x>=0&&r.y>=nav.y+nav.height-1,JSON.stringify({width,section,r,nav}));
+   assert(await p.locator(".toolbar").evaluate(e=>e.inert));
+   assert(await p.locator(".work").evaluate(e=>e.inert));
+   assert.equal(await p.locator('[data-tab='+section+']').getAttribute('aria-pressed'),'true');
+   assert(await p.locator('[data-tab=code]').isEnabled());
+  }
+  for(const [shortW,shortH] of [[width,480],[740,375]]){
+   await p.setViewportSize({width:shortW,height:shortH});
+   await p.locator('[data-tab=ai]').click();
+   const prompt=await p.locator('#prompt').boundingBox(),ask=await p.locator('#ask').boundingBox();
+   assert(prompt&&ask&&prompt.y+prompt.height<=shortH&&ask.y+ask.height<=shortH&&ask.height>=44,JSON.stringify({shortW,shortH,prompt,ask}));
+  }
+  await p.setViewportSize({width,height:780});
+  await p.locator('[data-tab=files]').click();
+  await p.locator('#closeFiles').click();assert(!await p.locator(".toolbar").evaluate(e=>e.inert));await p.locator('#run').click();assert.equal(await p.frameLocator('#frame').locator('h1').textContent(),'One');
   await p.locator('[data-tab=code]').click();assert(await p.locator('#code').isVisible()); 
   const toolbar=await p.locator('.toolbar').evaluate(e=>({scroll:e.scrollWidth,client:e.clientWidth}));assert(toolbar.scroll<=toolbar.client+1,JSON.stringify(toolbar));
   if(width!==390){assert.deepEqual(errors,[]);await p.close();continue}

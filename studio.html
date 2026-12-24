@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0d12"><title>Quantum Studio | Quantum Core AI</title><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"><script src="/vendor/jszip.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#0b0d12"><title>Quantum Studio | Quantum Core AI</title><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"><script src="/vendor/jszip.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><style>
 :root{color-scheme:dark;--bg:#0b0d12;--panel:#141720;--panel2:#1b1f2a;--line:#2a2e3a;--text:#ececf3;--muted:#969bad;--accent:#a78bfa;font-family:Inter,system-ui,sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text)}button,input,textarea{font:inherit}button{cursor:pointer;color:inherit}.app{height:100dvh;display:grid;grid-template-rows:58px 1fr 25px}.top{display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--line);background:#11141c}.brand{font-weight:850;letter-spacing:.7px}.brand small{display:block;font-size:9px;color:var(--muted);letter-spacing:1.7px}.mark{display:inline-grid;place-items:center;width:32px;height:32px;margin-right:8px;border-radius:10px;background:linear-gradient(135deg,#8b5cf6,#6366f1)}.actions{margin-left:auto;display:flex;gap:7px;flex-shrink:0}.actions .btn{white-space:nowrap}.btn{border:1px solid var(--line);background:var(--panel2);padding:8px 11px;border-radius:9px;font-size:12px;font-weight:650}.btn.primary{background:linear-gradient(135deg,#8b5cf6,#6366f1);border:0}.main{min-height:0;display:grid;grid-template-columns:220px minmax(0,1fr) 300px;gap:1px;background:var(--line)}.side,.center,.right{min-width:0;min-height:0;background:var(--panel)}.side,.right{display:flex;flex-direction:column}.head{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 13px;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:1px;font-weight:800}.project-name{padding:14px 13px 8px;color:var(--muted);font-size:10px;text-transform:uppercase}.tree{flex:1;overflow:auto;padding:0 7px}.file{width:100%;display:flex;gap:8px;align-items:center;padding:9px;border:0;border-radius:7px;background:transparent;text-align:left;font-size:12px;color:#c9cbd5}.file.active,.file:hover{background:#282437;color:white}.file i{color:#b39ce9}.side-foot{padding:10px;border-top:1px solid var(--line);display:flex;gap:6px;flex-wrap:wrap}.side-foot .btn{flex:1 1 auto;padding:8px 7px;font-size:10px}.mobile-only{display:none}.center{display:flex;flex-direction:column;overflow:hidden}.toolbar{height:46px;display:flex;align-items:center;gap:7px;padding:0 10px;border-bottom:1px solid var(--line)}.tabs{flex:1;overflow:auto;font-size:11px;color:#d8d8e1}.work{position:relative;flex:1;min-height:0}.editor{position:absolute;inset:0}.editor textarea{width:100%;height:100%;resize:none;border:0;outline:0;background:#0e1118;color:#e7e7ef;padding:18px;font:13px/1.65 ui-monospace,Consolas,monospace;white-space:pre;tab-size:2}.preview{position:absolute;inset:0;display:none;background:white}.preview iframe{width:100%;height:100%;border:0;background:white}.console{position:absolute;left:0;right:0;bottom:0;height:190px;background:#090c12;border-top:1px solid var(--line);display:none;z-index:3;flex-direction:column}.console.show{display:flex}.console-log{flex:1;overflow:auto;padding:10px;font:11px/1.6 ui-monospace,monospace;color:#b8c2d8;white-space:pre-wrap}.console-entry{display:flex;gap:8px;padding:8px;border-top:1px solid var(--line)}.console-entry span{color:#a78bfa;font:12px monospace}.console-entry input{flex:1;min-width:0;background:transparent;color:white;border:0;outline:0;font:12px monospace}.right{overflow:hidden}.intro{padding:13px;border-bottom:1px solid var(--line)}.intro strong{font-size:13px}.intro p{font-size:11px;color:var(--muted);line-height:1.5}.log{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:12px}.bubble{font-size:12px;line-height:1.6;overflow-wrap:anywhere}.bubble.user{align-self:flex-end;background:#302743;padding:9px 11px;border-radius:12px 12px 3px 12px}.bubble pre{white-space:pre-wrap;background:#0b0d12;padding:10px;border:1px solid var(--line);border-radius:8px}.agent{padding:10px;border-top:1px solid var(--line)}.agent textarea{width:100%;height:82px;resize:vertical;background:#0d1017;color:white;border:1px solid var(--line);border-radius:9px;padding:10px;font-size:12px}.agent-foot{display:flex;justify-content:space-between;align-items:center;margin-top:7px;font-size:10px;color:var(--muted)}.bottom{display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#171a23;border-top:1px solid var(--line);font-size:10px;color:var(--muted)}#toast{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);background:#302743;border:1px solid #66518e;border-radius:9px;padding:10px 14px;font-size:12px;opacity:0;pointer-events:none}#toast.show{opacity:1}.mobile-tabs{display:none}
 @media(max-width:900px){.main{grid-template-columns:190px minmax(0,1fr)}.right{display:none}.right.mobile-show{display:flex;position:absolute;inset:0;z-index:6}.hide-mobile{display:none}}
 @media(max-width:620px){.top{padding:0 7px;gap:5px}.brand{font-size:11px;letter-spacing:.3px}.brand small{font-size:8px}.mark{width:29px;height:29px;margin-right:4px}.actions{gap:4px}.actions .btn{padding:8px 9px}.main{display:block;position:relative}.side{position:absolute;inset:0 22% 0 0;z-index:4;display:none;box-shadow:0 15px 50px #0009}.side.open{display:flex}.center{height:100%}.mobile-only{display:inline-flex}.mobile-tabs{display:flex;gap:5px;padding:6px;border-bottom:1px solid var(--line)}.mobile-tabs button{flex:1;background:transparent;border:1px solid var(--line);padding:8px;border-radius:8px;font-size:11px}.mobile-tabs button.active{background:#302743}.toolbar{height:42px}}
@@ -242,6 +242,34 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
  .top{grid-template-rows:38px 44px}
  .top>.brand .brand-title{font-size:10px}
 }
+/* Make mobile sections full-width under one persistent navigation row.
+   No exposed strip of editor controls behind an open panel. */
+@media(max-width:900px){
+ .main{position:relative}
+ .mobile-tabs{position:relative;z-index:20;flex:0 0 56px;height:56px;min-height:56px;padding:5px;gap:4px;background:#111622}
+ .side.open,.right.mobile-show{position:absolute;inset:56px 0 0;width:100%;max-width:none;box-shadow:none}
+ .side.open{background:#101420}
+ .main.mobile-panel-open .toolbar,.main.mobile-panel-open .work{visibility:hidden}
+}
+/* Keyboard and short-landscape viewports: reserve space for the composer. */
+@media(max-width:900px) and (max-height:620px){
+ #right .intro{display:none}
+ #right .head{height:46px;flex:0 0 46px}
+ #right .agent-mode-switch{flex-shrink:0;margin:5px 9px 0}
+ #right .agent-mode-switch button{min-height:34px;padding:7px 5px}
+ #right .log{flex:1 1 0;min-height:0;padding:6px 9px}
+ #right .agent{flex:0 0 auto;padding:6px 9px}
+ #right .agent textarea{height:54px;min-height:44px;resize:none}
+ #right .agent-foot{margin-top:4px;flex-wrap:nowrap}
+}
+@media(min-width:621px) and (max-width:900px) and (max-height:480px){
+ .app{grid-template-rows:60px minmax(0,1fr)!important}
+ .top{grid-template-columns:minmax(0,1fr) minmax(170px,240px) max-content;grid-template-rows:44px;gap:7px;padding:6px 9px}
+ .top>.brand{grid-column:1;grid-row:1}
+ .project-switcher{grid-column:2;grid-row:1}
+ .top>.actions{grid-column:3;grid-row:1}
+ .project-label{display:none}
+}
 /* Real agent activity: observed pipeline events, no simulated percentages. */
 .agent-activity{padding:12px;border:1px solid #484166;border-radius:13px;background:#171b2a;min-width:0;overflow-wrap:anywhere}
 #right.has-activity .intro{padding:8px 12px}#right.has-activity .intro>strong,#right.has-activity .intro>p,#right.has-activity .intro>.agent-capabilities{display:none}.agent-activity-top{position:sticky;top:0;background:#171b2a;z-index:2;padding:2px 0 4px}.agent-activity-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:9px}
@@ -409,8 +437,12 @@ function activateSection(section,persist=true){
   const valid=["files","code","preview","ai"];if(!valid.includes(section))section="files";
   activeSection=section;
   document.querySelectorAll("[data-tab]").forEach(button=>{const selected=button.dataset.tab===section;button.classList.toggle("active",selected);button.setAttribute("aria-pressed",String(selected));});
-  $("side").classList.toggle("open",section==="files"&&window.innerWidth<=900);
-  $("right").classList.toggle("mobile-show",section==="ai"&&window.innerWidth<=900);
+  const mobile=window.innerWidth<=900, panelOpen=mobile&&(section==="files"||section==="ai");
+  $("side").classList.toggle("open",section==="files"&&mobile);
+  $("right").classList.toggle("mobile-show",section==="ai"&&mobile);
+  document.querySelector(".main").classList.toggle("mobile-panel-open",panelOpen);
+  document.querySelector(".toolbar").inert=panelOpen;
+  document.querySelector(".work").inert=panelOpen;
   if(section==="preview")showPreview();else showCode();
   if(persist){try{localStorage.setItem(ACTIVE_SECTION_KEY,section)}catch(e){}}
 }
@@ -654,6 +686,18 @@ async function readAgentStream(response,onStatus,onSources=()=>{}){
   try{while(true){const {value,done:end}=await reader.read();if(end)break;buffer+=decoder.decode(value,{stream:true});const lines=buffer.split(/\r?\n/);buffer=lines.pop()||"";for(const line of lines)consume(line)}buffer+=decoder.decode();if(buffer.trim())consume(buffer);if(!done||!answer.trim())throw Error("AI response ended before completion. No files changed.");return answer;}finally{try{await reader.cancel()}catch(e){}}
 }
 
+function publicAgentStatus(event){
+ const stage=String(event.stage||"server_status");
+ const titles={generation_request:"Generating implementation",repair_request:"Requesting syntax repair",retry_request:"Retrying implementation",provider_fallback:"Continuing with backup model",attempt_rejected:"Model attempt unsuccessful",backup_test:"Testing backup model"};
+ if(!Object.prototype.hasOwnProperty.call(titles,stage))return {stage,title:event.status,detail:typeof event.detail==="string"?event.detail:""};
+ const detail=String(event.detail||"");
+ const retry=detail.match(/retry in (\d{1,2})s/i);
+ const safeDetail=stage==="attempt_rejected" ? (/quota|rate limit/i.test(detail)?"Provider quota or rate limit reached. No files were applied.":/connection|time limit/i.test(detail)?"Provider connection or time limit. No files were applied.":"Provider response did not pass validation or was unavailable. No files were applied.") :
+   stage==="retry_request"&&retry?"Capacity retry in "+retry[1]+"s; project context is unchanged.":
+   stage==="generation_request"||stage==="repair_request"?"Waiting for a complete structured file patch.":
+   stage==="backup_test"?"Authorized pilot verification; project context is preserved.":"Original project context is preserved; no partial files were applied.";
+ return {stage,title:titles[stage],detail:safeDetail};
+}
 function createAgentActivity(job){
   const start=performance.now(),card=document.createElement("section"),top=document.createElement("div"),head=document.createElement("div"),brand=document.createElement("div"),indicator=document.createElement("span"),timer=document.createElement("span"),stop=document.createElement("button"),current=document.createElement("p"),details=document.createElement("details"),summary=document.createElement("summary"),events=document.createElement("ol");
   card.className="agent-activity";card.dataset.state="running";card.setAttribute("aria-label","Agent activity");
@@ -859,7 +903,7 @@ async function askResearch(q){
     activity.add("research_sent","Sending research request","Submitting only the public research question.");
     const response=await fetch("/api/chat",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},auth),body:JSON.stringify(payload),signal:job.controller.signal});
     if(!response.ok){let message="Request failed ("+response.status+")";try{const data=await response.json();if(data?.error)message=data.error;else if(data?.message)message=data.message}catch(e){}throw Error(message);}
-    const answer=await readAgentStream(response,event=>{if(activeJob===job&&project.id===job.projectId)activity.add(event.stage||"server_status",event.status,typeof event.detail==="string"?event.detail:"");},items=>{if(activeJob===job&&project.id===job.projectId)sources=items.slice(0,8);});
+    const answer=await readAgentStream(response,event=>{if(activeJob===job&&project.id===job.projectId){const visible=publicAgentStatus(event);activity.add(visible.stage,visible.title,visible.detail)};},items=>{if(activeJob===job&&project.id===job.projectId)sources=items.slice(0,8);});
     if(activeJob!==job||project.id!==job.projectId)return;if(job.controller.signal.aborted)throw new DOMException("Stopped","AbortError");
     renderResearchResult(answer,sources);
     activity.finish(sources.length?"success":"empty",sources.length?"Research completed":"Research returned no usable sources","No workspace files changed.");
@@ -881,7 +925,7 @@ async function ask(){
     activity.add("request_sent","Sending project request","Submitting the selected file context and task to Quantum Core.");
     const response=await fetch("/api/chat",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},auth),body:JSON.stringify(payload),signal:job.controller.signal});
     if(!response.ok){let message="Request failed ("+response.status+")";try{const data=await response.json();if(data?.error)message=data.error;else if(data?.message)message=data.message}catch(e){}throw new Error(message)}
-    const answer=await readAgentStream(response,event=>{if(activeJob===job&&project.id===job.projectId)activity.add(event.stage||"server_status",event.status,typeof event.detail==="string"?event.detail:"");});
+    const answer=await readAgentStream(response,event=>{if(activeJob===job&&project.id===job.projectId){const visible=publicAgentStatus(event);activity.add(visible.stage,visible.title,visible.detail)};});
     if(activeJob!==job||project.id!==job.projectId)return;if(job.controller.signal.aborted)throw new DOMException("Stopped","AbortError");
     activity.add("workspace_validation","Validating workspace changes","Checking file paths, permissions, current project state and supported source syntax before applying any edits.");
     if(!save())throw Error("Workspace is not writable. No agent files changed.");if(!sameFiles(project.files,job.base))throw Error("Project was edited while AI was working. No files changed; retry against the latest files.");

@@ -1717,7 +1717,7 @@ export default {
         }
         if(videoUrl){
           try{
-            const result=await analyzeYouTubeVideo({url:videoUrl,question:userText,signal:req.signal,notify:status=>chatStatus(status==='Video input verified'?'youtube_verified':status==='Trying alternate Gemini video model'?'youtube_fallback':'youtube_video',status)});
+            const result=await analyzeYouTubeVideo({url:videoUrl,question:userText,signal:req.signal,notify:status=>chatStatus(status==='Video input verified'?'youtube_verified':status==='Trying alternate Gemini video model'?'youtube_fallback':'youtube_video',status==='Trying alternate Gemini video model'?'Trying alternate video model':status)});
             const answer=result.answer+'\n\n_Video analysis uses sampled content. For a new inspection, include the video link with your question._';
             send({type:'sources',sources:[{title:'YouTube video',url:result.video,source:'YouTube'}]});
             chatStatus('receiving','Receiving AI response');send({type:'chunk',text:answer});chatStatus('finishing','Finishing response');await saveConversationEvent(userId,conversationId,'assistant',answer);
@@ -1821,11 +1821,11 @@ export default {
             let useInferaft=studioInferaftEligible(authUser)&&!backupTest&&!xKiroTest&&!routewayTest;
             if (useInferaft) {
               try { await consumeRateLimit(req,{kind:'user',id:userId},'studio_inferaft_pilot',12); }
-              catch { useInferaft=false; studioStatus('provider_fallback','Using backup model','DeepSeek pilot allowance unavailable. Project context is preserved.'); }
+              catch { useInferaft=false; studioStatus('provider_fallback','Using backup model','Primary pilot allowance unavailable. Project context is preserved.'); }
             }
-            if(backupTest) studioStatus('backup_test','Testing OpenRouter backup','Authorized pilot verification; primary provider skipped for this request only.');
-            if(routewayTest)studioStatus('backup_test','Testing Routeway backup','Authorized personal pilot verification; earlier provider skipped for this request only.');
-            if(xKiroTest)studioStatus('backup_test','Testing xKiro backup','Authorized personal pilot verification; earlier providers skipped for this request only.');
+            if(backupTest) studioStatus('backup_test','Testing backup model','Authorized pilot verification; primary provider skipped for this request only.');
+            if(routewayTest)studioStatus('backup_test','Testing backup model','Authorized personal pilot verification; earlier provider skipped for this request only.');
+            if(xKiroTest)studioStatus('backup_test','Testing backup model','Authorized personal pilot verification; earlier providers skipped for this request only.');
             const candidates=[...(useInferaft?[INFERAFT_STUDIO_MODEL]:[]),...(useOpenRouter?OPENROUTER_STUDIO_MODELS:[]),...(useRouteway?[ROUTEWAY_STUDIO_MODELS[0]]:[]),...(useXKiro?XKIRO_STUDIO_MODELS:[]),...agentChain];
             const deadline=Date.now()+((useOpenRouter||useRouteway||useXKiro)?155000:145000);
             const triedOpenRouter=new Set();
@@ -1841,7 +1841,7 @@ export default {
               }catch(error){
                 openRouterBlocked=true;
                 console.warn('[Studio Agent] OpenRouter preflight rejected',studioDiagnostic(error));
-                studioStatus('provider_fallback','OpenRouter unavailable','No confirmed free private endpoint or available quota. Project context is preserved.');
+                studioStatus('provider_fallback','Backup model unavailable','No confirmed eligible endpoint or available quota. Project context is preserved.');
               }
             };
             const nextOpenRouter=()=>useOpenRouter&&!openRouterBlocked&&openRouterRoutes&&openRouterDeadline-Date.now()>4000?OPENROUTER_STUDIO_MODELS.find(m=>openRouterRoutes.has(m)&&!triedOpenRouter.has(m)):undefined;
@@ -1893,7 +1893,7 @@ export default {
               const attemptDeadline=Date.now()+attemptBudget;
               const timer = setTimeout(()=>abort.abort(),attemptBudget);
               try {
-                studioStatus(phase==='repair'?'repair_request':phase==='retry'?'retry_request':'generation_request',phase==='repair'?'Requesting syntax repair':phase==='retry'?'Retrying Gemini implementation':'Generating implementation with '+studioProviderName(model),model+' · Waiting for a complete structured file patch.');
+                studioStatus(phase==='repair'?'repair_request':phase==='retry'?'retry_request':'generation_request',phase==='repair'?'Requesting syntax repair':phase==='retry'?'Retrying implementation':'Generating implementation','Waiting for a complete structured file patch.');
                 if(isInferaft) return await callStudioInferaft(requestContents,finalInstruction,generationConfig.maxOutputTokens,abort.signal);
                 if(isOpenRouter){
                   const attempt=()=>callStudioOpenRouter(model,requestContents,finalInstruction,generationConfig.maxOutputTokens,abort.signal,openRouterRoutes.get(model));
@@ -1907,7 +1907,7 @@ export default {
                     openRouterRetried=true;
                     const waitSeconds=Math.max(1,error.retryAfterSeconds);
                     console.warn('[Studio Agent] OpenRouter upstream retry',{model,...studioDiagnostic(error)});
-                    studioStatus('retry_request','Retrying OpenRouter implementation',model+' · Provider capacity retry in '+waitSeconds+'s; project context is unchanged.');
+                    studioStatus('retry_request','Retrying implementation','Provider capacity retry in '+waitSeconds+'s; project context is unchanged.');
                     await new Promise(resolve=>setTimeout(resolve,waitSeconds*1000));
                     if(abort.signal.aborted||attemptDeadline-Date.now()<10000)throw error;
                     try{await consumeRateLimit(req,{kind:'user',id:userId},'studio_openrouter_pilot',20);}
@@ -1963,7 +1963,7 @@ export default {
                   const invalidPaths = new Set(verification.diagnostics.map(d => d.path));
                   if(model===INFERAFT_STUDIO_MODEL||studioOpenRouterModel(model))await prepareOpenRouter();
                   const repairModel = model===INFERAFT_STUDIO_MODEL||studioOpenRouterModel(model)||studioRoutewayModel(model)||studioXKiroModel(model) ? nextProvider() : model;
-                  if(repairModel!==model) studioStatus('provider_fallback',studioProviderName(repairModel)+' is repairing the proposal','The complete proposed patch and original project context are retained; no files have been applied.');
+                  if(repairModel!==model) studioStatus('provider_fallback','Backup model is repairing the proposal','The complete proposed patch and original project context are retained; no files have been applied.');
                   result = await runStudio(repairModel, repairContents, 'repair');
                   studioStatus('repair_check','Checking repaired proposal','Comparing operations and rechecking syntax.');
                   const repairedOps = JSON.parse(result).operations;
@@ -1994,8 +1994,8 @@ export default {
               const diagnostic=studioDiagnostic(error);
               failures.push(diagnostic);
               console.warn('[Studio Agent] Completion rejected',{model,phase,...diagnostic});
-              const reason = diagnostic.repairFailed ? 'Syntax repair did not pass checks.' : (model===INFERAFT_STUDIO_MODEL||studioOpenRouterModel(model)||studioRoutewayModel(model)||studioXKiroModel(model)) && diagnostic.category==='provider_http' && [402,429].includes(diagnostic.status) ? studioProviderName(model)+' quota or rate limit reached.' : diagnostic.category==='provider_http' && [429,500,502,503,504].includes(diagnostic.status) ? 'Provider temporarily unavailable or busy.' : ['timeout','deadline','provider_network'].includes(diagnostic.category) ? 'Provider connection or time limit.' : diagnostic.finishReason==='MAX_TOKENS' ? 'Provider reached its output limit.' : 'Provider response did not pass validation.';
-              studioStatus('attempt_rejected',studioProviderName(model)+' attempt unsuccessful',model+' · '+reason+' No files were applied.');
+              const reason = diagnostic.repairFailed ? 'Syntax repair did not pass checks.' : (model===INFERAFT_STUDIO_MODEL||studioOpenRouterModel(model)||studioRoutewayModel(model)||studioXKiroModel(model)) && diagnostic.category==='provider_http' && [402,429].includes(diagnostic.status) ? 'Provider quota or rate limit reached.' : diagnostic.category==='provider_http' && [429,500,502,503,504].includes(diagnostic.status) ? 'Provider temporarily unavailable or busy.' : ['timeout','deadline','provider_network'].includes(diagnostic.category) ? 'Provider connection or time limit.' : diagnostic.finishReason==='MAX_TOKENS' ? 'Provider reached its output limit.' : 'Provider response did not pass validation.';
+              studioStatus('attempt_rejected','Model attempt unsuccessful',reason+' No files were applied.');
             };
             for (const model of candidates) {
               if(studioOpenRouterModel(model)){
@@ -2020,7 +2020,7 @@ export default {
                   // answer. The complete task and unchanged project are retained.
                   await prepareOpenRouter();
                   const next=nextProvider();
-                  studioStatus('provider_fallback','Continuing with '+studioProviderName(next),'The previous provider was unavailable or its proposal failed checks. Original project context is preserved; no partial files were applied.');
+                  studioStatus('provider_fallback','Continuing with backup model','The previous provider was unavailable or its proposal failed checks. Original project context is preserved; no partial files were applied.');
                   repairAttempted=false;
                   continue;
                 }
@@ -2041,9 +2041,9 @@ export default {
             const message = policyBlocked ? 'The provider could not process this request. No files were applied.' : repairFailed
               ? 'Studio could not repair generated JavaScript/JSON syntax. No files were applied. Try a smaller task.'
               : capacityOnly
-                ? 'Gemini is temporarily unavailable or overloaded. Please retry shortly. No files were applied.'
+                ? 'Coding models are temporarily unavailable or overloaded. Please retry shortly. No files were applied.'
                 : truncated
-                  ? 'Gemini reached its output limit. Split the task into smaller steps. No files were applied.'
+                  ? 'The coding model reached its output limit. Split the task into smaller steps. No files were applied.'
                   : 'Studio could not complete a valid implementation. Please retry shortly or split the task; no files were applied.';
             send({type:'error',message,error:message});
             controller.close();

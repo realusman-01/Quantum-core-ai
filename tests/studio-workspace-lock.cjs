@@ -9,8 +9,8 @@ try{
   await c.route('**/*',r=>{const u=r.request().url();if(u==='https://qa.invalid/studio.html')return r.fulfill({contentType:'text/html',body:html});if(u==='https://qa.invalid/vendor/jszip.min.js')return r.fulfill({contentType:'text/javascript',body:vendor});if(u.includes('/api/'))modelCalls++;return r.abort();});
   const a=await c.newPage(),b=await c.newPage(),errors=[];for(const p of [a,b])p.on('pageerror',e=>errors.push(e.message));
   const stored=()=>a.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
-  await a.goto('https://qa.invalid/studio.html');await a.locator('#code').waitFor({state:'visible'});
-  if(width===390&&await a.locator('#side').evaluate(e=>e.classList.contains('open')))await a.locator('#closeFiles').click();
+  await a.goto('https://qa.invalid/studio.html');await a.waitForFunction(()=>!document.querySelector('.app').inert);
+  if(width===390&&await a.locator('#side').evaluate(e=>e.classList.contains('open')))await a.locator('#closeFiles').click();await a.locator('#code').waitFor({state:'visible'});
   await a.locator('#code').fill('first saved value');await a.waitForFunction(k=>JSON.parse(localStorage.getItem(k))?.[0].files['index.html']==='first saved value',key);
   await b.goto('https://qa.invalid/studio.html');await b.locator('#workspaceLockDialog').waitFor({state:'visible'});
   assert.match(await b.locator('#workspaceLockMessage').innerText(),/already open in another tab/);

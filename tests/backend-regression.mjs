@@ -33,7 +33,7 @@ assert.equal(calls.filter(([url])=>url.includes('generativelanguage')).length,2)
 const eventsOf=raw=>raw.split(/\r?\n/).filter(line=>line.startsWith('data:')).map(line=>JSON.parse(line.slice(5)));
 const fallbackEvents=eventsOf(out);
 assert.deepEqual(fallbackEvents.filter(e=>e.type==='status').map(e=>e.stage),['accepted','generation_request','attempt_rejected','generation_request','proposal_received','syntax_check','patch_ready']);
-assert(!out.includes('Writing answer'));assert(fallbackEvents.find(e=>e.stage==='generation_request').detail.includes('gemini-3.6-flash'));
+assert(!out.includes('Writing answer'));assert(fallbackEvents.find(e=>e.stage==='generation_request').status==='Generating implementation');assert(!JSON.stringify(fallbackEvents.filter(e=>e.type==='status')).includes('gemini-3.6-flash'));assert(calls.some(([url])=>url.includes('gemini-3.6-flash')));
 assert(fallbackEvents.findIndex(e=>e.stage==='patch_ready')<fallbackEvents.findIndex(e=>e.type==='chunk'));
 // The waiting status must arrive while the provider is still pending, not be manufactured after it finishes.
 let resolveProvider;const providerGate=new Promise(resolve=>{resolveProvider=resolve;});
@@ -378,6 +378,10 @@ for(const args of [{guest:true},{identity:{...pilotUser,email:'someone@example.i
 delete env.ROUTEWAY_API_KEY;delete env.STUDIO_ENABLE_OPENROUTER_BACKUP;
 pilot=await runPilot({reply:j({},402)});
 assert.deepEqual(pilot.requests.map(r=>r.provider),['deepseek','xkiro']);
+// Public real-time events expose phases, not model or provider identifiers.
+for(const event of pilot.events.filter(e=>e.type==='status')){
+ assert(!/DeepSeek|OpenRouter|Routeway|xKiro|Gemini|gemma-4|qwen3|gemini-/i.test(JSON.stringify(event)),JSON.stringify(event));
+}
 console.log('Routeway replacement PASS: exact free catalog, viable context, no paid or old router, atomic fallback, policy stop, quota and identity.');
 delete env.XKIRO_API_KEY;
 console.log('xKiro free pilot PASS: free catalog gate, identity, quota, four-provider context preservation, repair and policy stop');

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#2563eb">
 <title>Quantum Core AI</title>
 <script src="/error-handler.js"></script>
@@ -921,6 +921,12 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 #call-overlay:not(.no-camera) .call-transcript-card{background:rgba(13,19,33,.9)}
 @media(max-height:520px){#call-header{padding-block:8px}#call-center{gap:6px;justify-content:flex-start;padding-block:9px}#call-avatar{width:68px;height:68px}#call-waveform{height:18px}.call-subtitle{display:none}#call-controls{padding-top:9px;padding-bottom:calc(9px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){#call-avatar.speaking,#call-waveform.active span,#call-status-dot{animation:none!important}}
+
+/* Keep controls comfortably tappable on phones in landscape as well. */
+@media(max-width:900px) and (hover:none) and (pointer:coarse){
+ #action-btn{min-width:44px;min-height:44px}
+ #live-btn{min-height:44px}
+}
 </style>
 </head>
 
