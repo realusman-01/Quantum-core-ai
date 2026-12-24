@@ -45,3 +45,13 @@ for(const path of ['app.mjs','app.js']){
  delete globalThis.acorn;assert.throws(()=>apply('export function paintBanner(){return "blue"}'),/syntax checker could not load/);globalThis.acorn=acorn;
 }
 console.log('Excerpt module validation and missing-parser fail-closed PASS');
+
+const {studioLinkWarnings,studioBuildPlan}=Function('own',html.slice(html.indexOf('function safeProjectPath'),html.indexOf('async function readAgentStream'))+';return {studioLinkWarnings,studioBuildPlan}')(Object.hasOwn);
+const graph={'src/view.js':'import "../theme.js"; import "./legacy.js";','theme.js':'export const color=1;'};
+const updated={'src/view.js':graph['src/view.js']+'export {foo} from "./missing.js";import "react";import "./helper";','src/helper.ts':'export {};'};
+assert.deepEqual(studioLinkWarnings(graph,updated,[{path:'theme.js',type:'delete'},{path:'src/view.js',type:'update'}],new Set(Object.keys(graph))),['src/view.js → theme.js','src/view.js → src/missing.js']);
+assert.deepEqual(studioLinkWarnings(graph,graph,[{path:'src/view.js',type:'update'}],new Set()),[]);
+const planned=studioBuildPlan('Refactor src/view.js',buildContext({...graph,'.env':'PRIVATE'},'src/view.js','Refactor src/view.js',[]),true);
+assert(!planned.targets.includes('.env'));
+assert.match(planned.steps.join(' '),/visual reference.*callers/);
+console.log('Planning, relative imports, deletions and legacy issues PASS');
