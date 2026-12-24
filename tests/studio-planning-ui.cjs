@@ -30,7 +30,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    const body=r.request().postDataJSON(),data=JSON.parse(body.contents[0].parts[0].text);
    requests.push(data);
    let operations=[note,broken];
-   if(mode==='links')operations=[{type:'write',path:'index.html',content:'<script src="./absent.js"></script><link rel="stylesheet" href="style.css"><script src="https://example.com/external.js"></script>'}];
+   if(mode==='links')operations=[{type:'write',path:'index.html',content:'<script src="./absent.js"></script><link rel="stylesheet" href="style.css"><script src="https://example.com/external.js"></script><script type="module">import("./lazy-inline.js");import React from "react";</script>'}];
    if(mode==='unsafe')operations.push({type:'delete',path:'.env'});
    if(data.syntaxRepair){
     if(mode==='cancel'||mode==='manual')await new Promise(resolve=>{release=resolve});
@@ -64,7 +64,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    if(mode==='links'){
     assert.equal(state,'success');
     const message=await card.locator('[data-stage=link_warning]').textContent();
-    assert.match(message,/absent.js/);assert.match(message,/style.css/);assert(!message.includes('external.js'));
+    assert.match(message,/absent.js/);assert.match(message,/style.css/);assert.match(message,/lazy-inline.js/);assert(!message.includes('external.js'));assert(!message.includes('react'));
     assert.equal(requests.length,1);
     assert.equal(githubCalls,0);assert.match(await card.textContent(),/Auto-commit paused/);
     console.log('HTML linked assets and auto-commit pause PASS');continue;

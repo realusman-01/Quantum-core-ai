@@ -55,3 +55,13 @@ const planned=studioBuildPlan('Refactor src/view.js',buildContext({...graph,'.en
 assert(!planned.targets.includes('.env'));
 assert.match(planned.steps.join(' '),/visual reference.*callers/);
 console.log('Planning, relative imports, deletions and legacy issues PASS');
+
+// Deleting a target must check omitted callers locally, not send their code.
+const omittedGraph={'app.js':'import "./theme.js";','theme.js':'export const theme=1;','.env':'import "./theme.js"'};
+const omittedAfter={'app.js':omittedGraph['app.js'],'.env':omittedGraph['.env']};
+assert.deepEqual(studioLinkWarnings(omittedGraph,omittedAfter,[{path:'theme.js',type:'delete'}],new Set(['theme.js'])),['app.js → theme.js']);
+const dynamicGraph={'app.js':'const loader=()=>import("./lazy.js");const config=require("./config.cjs");import "/src/root.js";import "react";const name="x";import(name);'};
+const dynamicWarnings=studioLinkWarnings({},dynamicGraph,[{path:'app.js',type:'create'}],new Set());
+assert.deepEqual(new Set(dynamicWarnings),new Set(['app.js → lazy.js','app.js → config.cjs','app.js → src/root.js']));
+assert.deepEqual(studioLinkWarnings(dynamicGraph,dynamicGraph,[{path:'app.js',type:'update'}],new Set()),[]);
+console.log('Omitted caller deletion, literal dynamic import, CommonJS require and root imports PASS');
