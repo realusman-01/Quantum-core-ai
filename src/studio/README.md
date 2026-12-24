@@ -16,3 +16,33 @@ History uses a full newest checkpoint and older file deltas. Always read via ver
 The editor uses @babel/parser 7.28.5 for static imports and declaration locations. Build the allowlisted browser asset from a temporary directory with @babel/parser@7.28.5 and esbuild@0.25.12 installed. Run `node_modules/.bin/esbuild node_modules/@babel/parser/lib/index.js --bundle --platform=browser --minify --global-name=StudioParser --outfile=studio-parser.js`. Copy the result and the parser LICENSE to vendor under their allowlisted names. Never publish the source tree.
 
 Build ranks all eligible files and indexes up to 24 reachable files, two dependency hops and 1.5 million source characters. Invalid buffers fall back to best-effort tokenization. The serialized text limit is 80,000 UTF-8 bytes. The token count shown excludes instructions and images and is approximate. A Build may request one more model turn with up to four omitted paths under normal quota checks. Only the final context authorizes edits. Excerpt operations allow seven additional non-overlapping original-text matches. Invalid grouped edits fail together without automatic syntax repair.
+
+## Phase 10 cloud project backup
+
+Cloud backup uses the existing signed-in Supabase user and the additive
+`supabase/migrations/20261224142845_studio_project_backups.sql` migration.
+Apply this migration to the existing Quantum Core AI project before deploying
+the corresponding Studio client. It creates a dedicated RLS-protected table.
+Run `supabase/tests/studio_project_backups.sql` as the database owner to check
+isolated synthetic role access, conditional revision updates and limits in a
+rolled-back transaction.
+
+The user opens Cloud backup in the project explorer, reviews selected files
+and optionally the last three sanitized build notes, then explicitly creates
+or updates a backup. Local edits, history, pending Build drafts and GitHub
+connection metadata are never automatically sent. Known credential paths and
+credential-like content are excluded, but filtering cannot identify every
+secret; inspect files before uploading. Browser-local copies remain on the
+device even after sign-out, as before. A project linked to one cloud account
+cannot be uploaded to another account through the Cloud backup dialog.
+
+A signed-in non-anonymous user has five numbered backup slots. Each snapshot
+has a 700 KB UTF-8 client limit and a 750,000-byte database payload cap. The
+table has an owner/slot primary key and row-level policies, with ownership and
+slot immutable for ordinary users. New backups use inserts; updates and
+deletions match the owner, slot and previous random revision. Concurrent
+changes cause a visible conflict without modifying local files. Restore
+creates a separately named local copy (including explicitly saved memory)
+without GitHub state or auto-running downloaded code. Uploads are manual,
+not a continuous background mirror. No additional server endpoints, paid
+services, model calls or changes to existing request quotas are required.
