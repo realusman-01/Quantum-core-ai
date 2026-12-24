@@ -157,7 +157,7 @@ env.INFERAFT_API_KEY='test-key-not-real';
 env.INFERAFT_STUDIO_PILOT_EMAIL='pilot@example.invalid';
 const pilotUser={id:'pilot-user',email:'pilot@example.invalid',email_confirmed_at:'2026-12-01T00:00:00Z'};
 const deepseek=(patch=valid,finish='stop')=>({choices:[{finish_reason:finish,message:{content:JSON.stringify(patch),reasoning_content:'PRIVATE_REASONING'}}]});
-const runPilot=async({reply=deepseek(),identity=pilotUser,quota=1,guest=false,gemini=candidate(),payload=body}={})=>{
+const runPilot=async({reply=deepseek(),identity=pilotUser,quota=1,guest=false,gemini=candidate(),payload=body,openRouterReplies=[]}={})=>{
  const requests=[];
  const runner=mockChat(async (url,opt)=>{
   if(url.includes('/auth/v1/user'))return j(identity);
@@ -166,6 +166,13 @@ const runPilot=async({reply=deepseek(),identity=pilotUser,quota=1,guest=false,ge
   if(url==='https://inferaft.com/v1/chat/completions'){
    requests.push({provider:'deepseek',body:JSON.parse(opt.body),redirect:opt.redirect});
    return reply instanceof Response ? reply : j(reply);
+  }
+  if(url==='https://openrouter.ai/api/v1/chat/completions'){
+   const b=JSON.parse(opt.body);
+   const index=requests.filter(r=>r.provider==='openrouter').length;
+   requests.push({provider:'openrouter',body:b,redirect:opt.redirect});
+   const answer=openRouterReplies[index];
+   return answer instanceof Response?answer:j({...deepseek(answer||valid),model:b.model,usage:{cost:0}});
   }
   if(url.includes('generativelanguage')){requests.push({provider:'gemini',body:JSON.parse(opt.body)});return j(gemini);}
   throw Error('Unexpected');
@@ -201,6 +208,52 @@ for(const args of [{guest:true},{identity:{...pilotUser,email:'someone@example.i
  pilot=await runPilot(args);
  assert.deepEqual(pilot.requests.map(r=>r.provider),['gemini']);
 }
+// OpenRouter is the middle provider; all choices are explicitly free and
+// bounded by zero pricing plus non-collecting/ZDR policy, never the paid router.
+env.OPENROUTER_API_KEY='test-key-not-real';
+const orModels=['prime-intellect/intellect-4:free','particle-ai/particle-1:free','z-ai/glm-5.3:free'];
+pilot=await runPilot({reply:j({error:'quota'},402)});
+assert.deepEqual(pilot.requests.map(r=>r.provider),['deepseek','openrouter']);
+assert.equal(pilot.requests[1].body.model,orModels[0]);
+assert.equal(pilot.requests[1].body.messages[1].content,'project context');
+assert.deepEqual(pilot.requests[1].body.provider.max_price,{prompt:0,completion:0,request:0});
+assert.equal(pilot.requests[1].body.provider.data_collection,'deny');
+assert.equal(pilot.requests[1].body.provider.zdr,true);
+assert.equal(pilot.requests[1].body.provider.require_parameters,true);
+assert.equal(pilot.requests[1].body.provider.allow_fallbacks,false);
+assert.equal(pilot.requests[1].redirect,'error');
+assert.equal(pilot.events.filter(e=>e.type==='chunk').length,1);
+pilot=await runPilot({reply:j({},503),openRouterReplies:[j({},503),j({},404),j({},503)]});
+assert.deepEqual(pilot.requests.map(r=>r.provider),['deepseek','openrouter','openrouter','openrouter','gemini']);
+assert.deepEqual(pilot.requests.filter(r=>r.provider==='openrouter').map(r=>r.body.model),orModels);
+assert.deepEqual(pilot.requests.at(-1).body.contents,body.contents);
+assert.equal(pilot.events.filter(e=>e.type==='chunk').length,1);
+for(const orReply of [j({},429),j({},402),j({},401),j({...deepseek(),model:orModels[0],usage:{cost:1}}),j({...deepseek(),model:orModels[0]})]){
+ pilot=await runPilot({reply:j({},402),openRouterReplies:[orReply]});
+ assert.deepEqual(pilot.requests.map(r=>r.provider),['deepseek','openrouter','gemini']);
+ assert.equal(pilot.events.filter(e=>e.type==='chunk').length,1);
+}
+pilot=await runPilot({reply:deepseek(broken),openRouterReplies:[repaired]});
+assert.deepEqual(pilot.requests.map(r=>r.provider),['deepseek','openrouter']);
+assert.match(JSON.stringify(pilot.requests[1].body.messages),/Invalid plain JavaScript syntax/);
+assert(pilot.events.some(e=>e.stage==='repair_check'));
+assert.equal(pilot.events.filter(e=>e.type==='chunk').length,1);
+pilot=await runPilot({reply:j({},402),openRouterReplies:[broken,repaired]});
+assert.deepEqual(pilot.requests.map(r=>r.provider),['deepseek','openrouter','openrouter']);
+assert.match(JSON.stringify(pilot.requests[2].body.messages),/Invalid plain JavaScript syntax/);
+assert(pilot.events.some(e=>e.stage==='repair_check'));
+pilot=await runPilot({reply:j({},402),openRouterReplies:[j({...deepseek(valid,'content_filter'),model:orModels[0]})]});
+assert.deepEqual(pilot.requests.map(r=>r.provider),['deepseek','openrouter']);
+assert(pilot.events.some(e=>e.type==='error'));assert(!pilot.events.some(e=>e.type==='chunk'));
+pilot=await runPilot({payload:{...body,studioBackupTest:true}});
+assert.deepEqual(pilot.requests.map(r=>r.provider),['openrouter']);
+assert(pilot.events.some(e=>e.stage==='backup_test'));
+for(const args of [{guest:true},{identity:{...pilotUser,email:'someone@example.invalid'}},{identity:{...pilotUser,email_confirmed_at:null}},{quota:21}]){
+ pilot=await runPilot({...args,payload:{...body,studioBackupTest:true}});
+ assert.deepEqual(pilot.requests.map(r=>r.provider),['gemini']);
+}
+delete env.OPENROUTER_API_KEY;
+console.log('OpenRouter free chain PASS: provider order, exact zero-cost IDs/filter, identity, quota, full-context repair, policy stop, fallback to Gemini');
 Date.now=()=>Date.parse('2027-03-30T00:00:00Z');
 pilot=await runPilot();assert.deepEqual(pilot.requests.map(r=>r.provider),['gemini']);
 Date.now=originalNow;

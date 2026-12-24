@@ -458,17 +458,30 @@ function studioDiagnostic(error) {
 }
 const INFERAFT_STUDIO_MODEL = 'deepseek-v4.1-flash';
 const INFERAFT_FREE_PILOT_END = Date.parse('2027-03-30T00:00:00Z');
+// Explicit, documented free coding models; never use the paid auto-router.
+const OPENROUTER_STUDIO_MODELS = ['prime-intellect/intellect-4:free','particle-ai/particle-1:free','z-ai/glm-5.3:free'];
+const studioOpenRouterModel = model => OPENROUTER_STUDIO_MODELS.includes(model);
+const studioProviderName = model => model===INFERAFT_STUDIO_MODEL?'DeepSeek':studioOpenRouterModel(model)?'OpenRouter':'Gemini';
+const studioPolicyFailure = error => ['prompt_blocked','provider_policy'].includes(error.category) ||
+  ['SAFETY','BLOCKLIST','PROHIBITED_CONTENT','SPII'].includes(error.finishReason);
+
 // A personal free-tier pilot is never a shared public API proxy. Verified
 // server-side identity, configuration and a conservative expiry all gate it.
-function studioInferaftEligible(authUser) {
+function studioPilotEligible(authUser) {
   const pilot = (process.env.INFERAFT_STUDIO_PILOT_EMAIL || '').trim().toLowerCase();
-  return Boolean(process.env.INFERAFT_API_KEY && pilot && authUser?.id &&
-    authUser.email_confirmed_at && typeof authUser.email === 'string' &&
-    authUser.email.trim().toLowerCase() === pilot && Date.now() < INFERAFT_FREE_PILOT_END);
+  return Boolean(pilot && authUser?.id && authUser.email_confirmed_at &&
+    typeof authUser.email === 'string' && authUser.email.trim().toLowerCase() === pilot);
+}
+function studioInferaftEligible(authUser) {
+  return Boolean(process.env.INFERAFT_API_KEY && studioPilotEligible(authUser) && Date.now() < INFERAFT_FREE_PILOT_END);
+}
+function studioOpenRouterEligible(authUser) {
+  return Boolean(process.env.OPENROUTER_API_KEY && studioPilotEligible(authUser));
 }
 function studioInferaftPayload(data) {
   if (!data || typeof data !== 'object' || !Array.isArray(data.choices) || data.choices.length !== 1) throw new StudioFailure('provider_envelope');
   const choice=data.choices[0];
+  if(choice?.finish_reason==='content_filter'||choice?.message?.refusal) throw new StudioFailure('provider_policy');
   if(choice.finish_reason !== 'stop') throw new StudioFailure('incomplete_finish',{finishReason:choice.finish_reason==='length'?'MAX_TOKENS':'unknown'});
   if(typeof choice.message?.content !== 'string' || choice.message?.tool_calls?.length) throw new StudioFailure('parts_invalid');
   // Use exactly the same structured-patch validation as Gemini, and do not
@@ -487,6 +500,37 @@ async function callStudioInferaft(requestContents, instruction, maxTokens, signa
   let data;
   try {data=await response.json();} catch {throw new StudioFailure(signal.aborted?'timeout':'provider_envelope');}
   return studioInferaftPayload(data);
+}
+async function callStudioOpenRouter(model, requestContents, instruction, maxTokens, signal) {
+  if (!studioOpenRouterModel(model)) throw new StudioFailure('provider_unconfigured');
+  const messages=[{role:'system',content:instruction+'\nReturn exactly one JSON object with summary and operations; each write must contain complete file content, never partial code or Markdown fences.'},
+    ...requestContents.map(m=>({role:m.role==='model'?'assistant':'user',content:m.parts.map(p=>p.text||'').join('\n')}))];
+  const response=await fetch('https://openrouter.ai/api/v1/chat/completions',{
+    method:'POST',redirect:'error',signal,
+    headers:{'Content-Type':'application/json',Authorization:'Bearer '+process.env.OPENROUTER_API_KEY},
+    body:JSON.stringify({model,messages,max_tokens:maxTokens,temperature:0.15,response_format:{type:'json_object'},stream:false,
+      provider:{max_price:{prompt:0,completion:0,request:0},data_collection:'deny',zdr:true,require_parameters:true,allow_fallbacks:false}})
+  });
+  if(!response.ok) {
+    if(response.status===403) throw new StudioFailure('provider_policy',{status:403});
+    throw new StudioFailure('provider_http',{status:response.status});
+  }
+  let data;
+  try {data=await response.json();} catch {throw new StudioFailure(signal.aborted?'timeout':'provider_envelope');}
+  if(!data) throw new StudioFailure('provider_envelope');
+  if(data.error){
+    const code=Number(data.error.code);
+    if(code===403)throw new StudioFailure('provider_policy',{status:403});
+    if([401,402,429,500,502,503,504].includes(code))throw new StudioFailure('provider_http',{status:code});
+    throw new StudioFailure('provider_envelope');
+  }
+  if(data.choices?.[0]?.finish_reason==='content_filter'||data.choices?.[0]?.message?.refusal)throw new StudioFailure('provider_policy');
+  // Reject any unexpected model or unconfirmed/nonzero cost; the request itself enforces zero pricing.
+  if(data.model!==model && data.model!==model.replace(/:free$/,'')) throw new StudioFailure('provider_model_mismatch');
+  if(data.usage?.cost==null || !Number.isFinite(Number(data.usage.cost)) || Number(data.usage.cost)!==0) throw new StudioFailure('provider_cost_mismatch');
+  const result=studioInferaftPayload(data);
+  console.info('[Studio Agent] OpenRouter response validated',{model,costConfirmedZero:data.usage?.cost!=null&&Number(data.usage.cost)===0});
+  return result;
 }
 function studioPayload(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new StudioFailure('provider_envelope');
@@ -1530,27 +1574,42 @@ export default {
         if (!isDiagram && !hasPdfAttachment) {
           if (isStudioAgentRequest) {
             const agentChain = GEMINI_MODEL_CHAIN.core;
-            let useInferaft = studioInferaftEligible(authUser);
+            const useOpenRouter=studioOpenRouterEligible(authUser);
+            // A dedicated, verified pilot user may exercise the backup directly
+            // without exhausting the primary. Public or guest requests cannot.
+            const backupTest=useOpenRouter && body?.studioBackupTest===true;
+            let useInferaft=studioInferaftEligible(authUser)&&!backupTest;
             if (useInferaft) {
-              // Local cap is deliberately modest; provider quota still enforces
-              // its rolling/daily allowance. On counter failure, use Gemini.
               try { await consumeRateLimit(req,{kind:'user',id:userId},'studio_inferaft_pilot',12); }
-              catch { useInferaft=false; studioStatus('provider_fallback','Using Gemini','DeepSeek pilot allowance unavailable. Project context is preserved.'); }
+              catch { useInferaft=false; studioStatus('provider_fallback','Using backup model','DeepSeek pilot allowance unavailable. Project context is preserved.'); }
             }
-            const candidates = useInferaft ? [INFERAFT_STUDIO_MODEL,...agentChain] : agentChain;
-            const deadline = Date.now() + 145000;
+            if(backupTest) studioStatus('backup_test','Testing OpenRouter backup','Authorized pilot verification; primary provider skipped for this request only.');
+            const candidates=[...(useInferaft?[INFERAFT_STUDIO_MODEL]:[]),...(useOpenRouter?OPENROUTER_STUDIO_MODELS:[]),...agentChain];
+            const deadline=Date.now()+(useOpenRouter?155000:145000);
+            const triedOpenRouter=new Set();
+            let openRouterDeadline=0, openRouterBlocked=false, policyBlocked=false;
+            const nextOpenRouter=()=>useOpenRouter&&!openRouterBlocked&&(openRouterDeadline===0||openRouterDeadline-Date.now()>4000)?OPENROUTER_STUDIO_MODELS.find(m=>!triedOpenRouter.has(m)):undefined;
+            const nextProvider=()=>nextOpenRouter()||agentChain[0];
             let transientModel = null;
             const runStudio = async (model, requestContents = contents, phase='implementation') => {
-              const remaining = deadline - Date.now();
+              const isInferaft=model===INFERAFT_STUDIO_MODEL, isOpenRouter=studioOpenRouterModel(model);
+              if(isOpenRouter){
+                if(openRouterBlocked||triedOpenRouter.has(model)) throw new StudioFailure('provider_unavailable');
+                triedOpenRouter.add(model);
+                if(!openRouterDeadline)openRouterDeadline=Math.min(deadline-50000,Date.now()+50000);
+                try{await consumeRateLimit(req,{kind:'user',id:userId},'studio_openrouter_pilot',20);}
+                catch{openRouterBlocked=true;throw new StudioFailure('provider_http',{status:429});}
+              }
+              const remaining=(isOpenRouter?Math.min(deadline,openRouterDeadline):deadline)-Date.now();
               if (remaining < 1000) throw new StudioFailure('deadline');
-              const isInferaft = model === INFERAFT_STUDIO_MODEL;
-              const key = isInferaft ? process.env.INFERAFT_API_KEY : process.env.GEMINI_API_KEY;
+              const key = isInferaft ? process.env.INFERAFT_API_KEY : isOpenRouter ? process.env.OPENROUTER_API_KEY : process.env.GEMINI_API_KEY;
               if (!key) throw new StudioFailure('provider_unconfigured');
               const abort = new AbortController();
-              const timer = setTimeout(()=>abort.abort(),Math.min(isInferaft?45000:60000,remaining));
+              const timer = setTimeout(()=>abort.abort(),Math.min(isInferaft?45000:isOpenRouter?35000:60000,remaining));
               try {
-                studioStatus(phase==='repair'?'repair_request':phase==='retry'?'retry_request':'generation_request',phase==='repair'?'Requesting syntax repair':phase==='retry'?'Retrying Gemini implementation':isInferaft?'Generating implementation with DeepSeek':'Generating implementation with Gemini',model+' · Waiting for a complete structured file patch.');
+                studioStatus(phase==='repair'?'repair_request':phase==='retry'?'retry_request':'generation_request',phase==='repair'?'Requesting syntax repair':phase==='retry'?'Retrying Gemini implementation':'Generating implementation with '+studioProviderName(model),model+' · Waiting for a complete structured file patch.');
                 if(isInferaft) return await callStudioInferaft(requestContents,finalInstruction,generationConfig.maxOutputTokens,abort.signal);
+                if(isOpenRouter) return await callStudioOpenRouter(model,requestContents,finalInstruction,generationConfig.maxOutputTokens,abort.signal);
                 const response = await fetch(`${GEMINI_API}${model}:generateContent?key=${encodeURIComponent(key)}`, {
                   method:'POST', headers:{'Content-Type':'application/json'},signal:abort.signal,
                   body:JSON.stringify({contents:requestContents,systemInstruction:{parts:[{text:finalInstruction}]},generationConfig})
@@ -1561,7 +1620,10 @@ export default {
                 catch (error) { throw new StudioFailure(abort.signal.aborted||error?.name==='AbortError'?'timeout':'provider_envelope'); }
                 return studioPayload(data);
               } catch (error) {
-                if (error instanceof StudioFailure) throw error;
+                if (error instanceof StudioFailure) {
+                  if(isOpenRouter&&([401,402,429].includes(error.status)||error.category==='provider_cost_mismatch'))openRouterBlocked=true;
+                  throw error;
+                }
                 throw new StudioFailure(abort.signal.aborted||error?.name==='AbortError'?'timeout':'provider_network');
               } finally { clearTimeout(timer); }
             };
@@ -1587,8 +1649,8 @@ export default {
                 try {
                   const priorOps = new Map(JSON.parse(result).operations.map(op => [op.path, op]));
                   const invalidPaths = new Set(verification.diagnostics.map(d => d.path));
-                  const repairModel = model===INFERAFT_STUDIO_MODEL ? agentChain[0] : model;
-                  if(model===INFERAFT_STUDIO_MODEL) studioStatus('provider_fallback','Gemini is repairing the proposal','The complete proposed patch and original project context are retained; no files have been applied.');
+                  const repairModel = model===INFERAFT_STUDIO_MODEL||studioOpenRouterModel(model) ? nextProvider() : model;
+                  if(repairModel!==model) studioStatus('provider_fallback',studioProviderName(repairModel)+' is repairing the proposal','The complete proposed patch and original project context are retained; no files have been applied.');
                   result = await runStudio(repairModel, repairContents, 'repair');
                   studioStatus('repair_check','Checking repaired proposal','Comparing operations and rechecking syntax.');
                   const repairedOps = JSON.parse(result).operations;
@@ -1619,10 +1681,11 @@ export default {
               const diagnostic=studioDiagnostic(error);
               failures.push(diagnostic);
               console.warn('[Studio Agent] Completion rejected',{model,phase,...diagnostic});
-              const reason = diagnostic.repairFailed ? 'Syntax repair did not pass checks.' : model===INFERAFT_STUDIO_MODEL && diagnostic.category==='provider_http' && [402,429].includes(diagnostic.status) ? 'DeepSeek quota or rate limit reached.' : diagnostic.category==='provider_http' && [429,500,502,503,504].includes(diagnostic.status) ? 'Provider temporarily unavailable or busy.' : ['timeout','deadline','provider_network'].includes(diagnostic.category) ? 'Provider connection or time limit.' : diagnostic.finishReason==='MAX_TOKENS' ? 'Provider reached its output limit.' : 'Provider response did not pass validation.';
-              studioStatus('attempt_rejected',model===INFERAFT_STUDIO_MODEL?'DeepSeek attempt unsuccessful':'Gemini attempt unsuccessful',model+' · '+reason+' No files were applied.');
+              const reason = diagnostic.repairFailed ? 'Syntax repair did not pass checks.' : (model===INFERAFT_STUDIO_MODEL||studioOpenRouterModel(model)) && diagnostic.category==='provider_http' && [402,429].includes(diagnostic.status) ? studioProviderName(model)+' quota or rate limit reached.' : diagnostic.category==='provider_http' && [429,500,502,503,504].includes(diagnostic.status) ? 'Provider temporarily unavailable or busy.' : ['timeout','deadline','provider_network'].includes(diagnostic.category) ? 'Provider connection or time limit.' : diagnostic.finishReason==='MAX_TOKENS' ? 'Provider reached its output limit.' : 'Provider response did not pass validation.';
+              studioStatus('attempt_rejected',studioProviderName(model)+' attempt unsuccessful',model+' · '+reason+' No files were applied.');
             };
             for (const model of candidates) {
+              if(studioOpenRouterModel(model) && (openRouterBlocked||triedOpenRouter.has(model)||(openRouterDeadline&&openRouterDeadline-Date.now()<4000)))continue;
               try {
                 const result = await validatedStudio(model);
                 console.info('[Studio Agent] Completion validated',{model});
@@ -1632,10 +1695,13 @@ export default {
                 return;
               } catch (error) {
                 reportFailure(model,error,'initial');
-                if(model===INFERAFT_STUDIO_MODEL){
-                  // Never splice a truncated/invalid patch into Gemini output.
-                  // Gemini gets the unchanged task, source and checkpoint.
-                  studioStatus('provider_fallback','Continuing with Gemini','DeepSeek was unavailable or its proposal failed checks. Original project context is preserved; no partial files were applied.');
+                if(studioPolicyFailure(error)){policyBlocked=true;break;}
+                if(model===INFERAFT_STUDIO_MODEL||studioOpenRouterModel(model)){
+                  if(studioOpenRouterModel(model)&&([401,402,429].includes(error.status)||error.category==='provider_cost_mismatch'))openRouterBlocked=true;
+                  // Never splice partial/unvalidated output into another model's
+                  // answer. The complete task and unchanged project are retained.
+                  const next=nextProvider();
+                  studioStatus('provider_fallback','Continuing with '+studioProviderName(next),'The previous provider was unavailable or its proposal failed checks. Original project context is preserved; no partial files were applied.');
                   repairAttempted=false;
                   continue;
                 }
@@ -1643,7 +1709,7 @@ export default {
                 if ([429,500,502,503,504].includes(error.status) || ['timeout','provider_network'].includes(error.category)) transientModel = model;
               }
             }
-            if (!repairFailed && transientModel && deadline-Date.now()>4000) {
+            if (!policyBlocked && !repairFailed && transientModel && deadline-Date.now()>4000) {
               try {
                 await new Promise(resolve=>setTimeout(resolve,1200));
                 const result = await validatedStudio(transientModel,'retry');
@@ -1653,7 +1719,7 @@ export default {
             }
             const capacityOnly = failures.length && failures.every(f=>['timeout','deadline','provider_network'].includes(f.category)||(f.category==='provider_http'&&[429,500,502,503,504].includes(f.status)));
             const truncated = failures.some(f=>f.finishReason==='MAX_TOKENS'||f.finishReason==='CONTINUATION');
-            const message = repairFailed
+            const message = policyBlocked ? 'The provider could not process this request. No files were applied.' : repairFailed
               ? 'Studio could not repair generated JavaScript/JSON syntax. No files were applied. Try a smaller task.'
               : capacityOnly
                 ? 'Gemini is temporarily unavailable or overloaded. Please retry shortly. No files were applied.'
