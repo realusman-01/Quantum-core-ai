@@ -10,13 +10,6 @@
       "schedule": "0 20 * * *"
     }
   ],
-  "routes": [
-    {
-      "src": "^/(?:src|scripts|tests|lib|supabase|preview-runtime)(?:/.*)?$",
-      "status": 404,
-      "headers": {
-        "Cache-Control": "no-store"
-      }
-    }
-  ]
+  "buildCommand": "npm run studio:check && node scripts/build-public.mjs",
+  "outputDirectory": "public-build"
 }
