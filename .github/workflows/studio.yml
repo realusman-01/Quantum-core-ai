@@ -21,6 +21,7 @@ jobs:
           node-version: 24
       - run: npm ci --ignore-scripts
       - run: npm run studio:check
+      - run: node scripts/build-public.mjs && node tests/public-build.mjs
       - run: npm test
       - run: npm install --no-save --ignore-scripts playwright@1.62.1 @sparticuz/chromium@158.0.1 marked@18.4.4
       - name: Browser regressions

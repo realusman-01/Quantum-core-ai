@@ -10,8 +10,10 @@ const publicFiles=[
   'vendor/studio-intent.js','vendor/studio-runtime.js'
 ];
 const output='public-build';
-for(const file of publicFiles)if(!statSync(file).isFile())throw new Error('Missing public asset: '+file);
+const notices='preview-runtime/NOTICES.txt';
+for(const file of [...publicFiles,notices])if(!statSync(file).isFile())throw new Error('Missing public asset: '+file);
 rmSync(output,{recursive:true,force:true});
 mkdirSync(output+'/vendor',{recursive:true});
 for(const file of publicFiles)cpSync(file,output+'/'+file);
-console.log('Published '+publicFiles.length+' allowlisted browser assets');
+cpSync(notices,output+'/vendor/studio-runtime.NOTICES.txt');
+console.log('Published '+(publicFiles.length+1)+' allowlisted browser assets');
