@@ -34,6 +34,7 @@ async function drainSnapshots(){
       }catch(e){snapshotIO("delete",key).catch(()=>{});throw e;}
       const previous=largeKey;
       largeKey=key;storageBaseline=raw;
+      notifyDurableCloudSnapshot(raw);
       if(previous)snapshotIO("delete",previous).catch(()=>{});
     }
     if(!timer)$("save").textContent="● Saved locally";
@@ -45,6 +46,10 @@ async function drainSnapshots(){
 async function flushWorkspace(){
   while(writing)await writing;
   requireWritableWorkspace();
+}
+function notifyDurableCloudSnapshot(raw){
+  // Called only after the real durable write/pointer swap; never inspect unsaved editor text.
+  queueMicrotask(()=>{try{if(typeof cloudSyncDurable==="function")cloudSyncDurable(raw);}catch{}});
 }
 function persistProjects(next=projects){
   requireWritableWorkspace();
@@ -61,5 +66,6 @@ function persistProjects(next=projects){
       if(!writing)writing=drainSnapshots();
     }
   }
+  if(!writing&&storageBaseline===raw)notifyDurableCloudSnapshot(raw);
   try{if(project)localStorage.setItem(ACTIVE,project.id)}catch(e){}
 }

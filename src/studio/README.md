@@ -29,8 +29,9 @@ rolled-back transaction.
 
 The user opens Cloud backup in the project explorer, reviews selected files
 and optionally the last three sanitized build notes, then explicitly creates
-or updates a backup. Local edits, history, pending Build drafts and GitHub
-connection metadata are never automatically sent. Known credential paths and
+or updates a backup. Without automatic sync opt-in, local edits are never automatically sent. Pending
+Build drafts, local versions, GitHub connection metadata, and auth tokens are
+never included in cloud snapshots. Known credential paths and
 credential-like content are excluded, but filtering cannot identify every
 secret; inspect files before uploading. Browser-local copies remain on the
 device even after sign-out, as before. A project linked to one cloud account
@@ -43,9 +44,47 @@ slot immutable for ordinary users. New backups use inserts; updates and
 deletions match the owner, slot and previous random revision. Concurrent
 changes cause a visible conflict without modifying local files. Restore
 creates a separately named local copy (including explicitly saved memory)
-without GitHub state or auto-running downloaded code. Uploads are manual,
-not a continuous background mirror. No additional server endpoints, paid
+without GitHub state or auto-running downloaded code. Manual backups remain available. No additional server endpoints, paid
 services, model calls or changes to existing request quotas are required.
+
+### Account-based automatic cloud sync
+
+Open Cloud backup & sync, review eligible files (and optional sanitized build
+notes), choose one currently empty slot or the project's verified linked slot,
+and explicitly authorize recurring uploads for this local project/account/slot.
+Existing projects do not opt in automatically. The existing RLS-protected table,
+owner/slot primary key and revision CAS are unchanged; no migration is needed.
+
+The workspace observer runs only after a successful localStorage commit or real
+IndexedDB snapshot commit plus pointer swap. Automatic sync waits for durable
+local saves, debounces changes for three seconds, allows one write at a time
+with an eight-second write gap, and never reads unsaved editor buffers. It
+persists a unique pending revision/hash/eligible-path receipt locally before a
+write, then uses a conditional update with the known old revision or a plain
+insert into an expected empty slot. A missing response does not trigger an
+unconditional overwrite: on retry/reload the current server revision is checked;
+a matching pending revision is acknowledged without writing it twice. Natural
+provider errors are retried with bounded exponential backoff; after repeated
+failures, use Sync now to retry. Offline editing is still fully local. The page
+resumes queued work when connectivity returns or when reopened. No browser or
+server background sync is claimed while Studio is closed.
+
+The user can turn off automatic sync without deleting the cloud snapshot or
+changing local files. A stale/missing remote revision or a conflicting slot
+pauses auto-sync rather than merging or overwriting. Missing previously uploaded
+file paths also pause sync for explicit removal review. Manual backup update and
+cloud-only delete are guarded while a local project has opted into that slot;
+turn off auto-sync first. To recover on another device, use the same Quantum
+account, Refresh backups and Restore local copy; review that separate local
+project and link it explicitly if desired. Restoring never silently enables
+sync or replaces original local files. Sync is not instant two-way co-editing.
+
+The existing secret filters also omit unsupported binary extensions/control
+bytes. Future eligible changes are uploaded without an individual review only
+after the initial explicit consent; recognized credential detection is best
+effort, so opt in only for suitable projects. Account changes prevent automatic
+uploads to another account. No auth token is stored in project metadata.
+The real-entry synthetic regression is `tests/studio-cloud-auto-ui.cjs`.
 
 ## Local syntax checks
 
@@ -191,3 +230,73 @@ credentials, and read only on explicit click, never automatically sent to AI.
 Disconnect this browser clears the local authorization session; uninstall/
 revocation is managed by the user on Vercel. No deployment, billing,
 environment variable, domain or other write API is called by this connection.
+
+## Private project sharing and revision-based collaboration (Phase 16)
+
+Collaboration uses the app's existing verified Quantum Core account and the
+existing backend; it does not create another Supabase project, require an
+external provider OAuth scope, or automatically upload local workspaces.
+
+- Open **Collaboration** from the project explorer or command palette. Review
+  eligible files and individual contents before explicitly creating a private
+  shared project. Only explicitly reviewed files enter shared storage;
+  credential-like files and common token patterns are excluded again on the
+  server. No GitHub state, AI memory, pending prompts or local version history
+  is sent. Detection is not a substitute for the user's file review.
+- Exchange the recipient's exact account ID directly with them (the recipient
+  copies it from their own signed-in Collaboration dialog). The owner invites
+  that UUID as a Viewer or Editor; no email lookup or public link exists.
+  The recipient must accept explicitly before reading project files. Viewers
+  may open copies but cannot publish; Editors and the Owner can publish.
+- Opening a shared revision always creates a separate browser-local project.
+  Local editing works without the network. Publishing replaces **only** the
+  current shared snapshot after comparing the exact expected revision; a
+  concurrent update rejects the stale writer. Open the newest snapshot as a
+  separate copy and manually reconcile your local draft; nothing silently
+  overwrites it. Publishing from a linked local copy retains the shared title.
+- The current metadata list (and selected owner member list) refreshes every
+  30 seconds only while the dialog is visible and open, for at most 20
+  automatic checks. Files are only fetched on explicit open. This is
+  asynchronous revision-based collaboration, not Google-Docs-style live
+  keystrokes, cursors, or automatic conflict merges.
+- The Owner can revoke pending or accepted members, including all members.
+  Revocation stops future server reads and writes, but cannot erase copies
+  already downloaded. Local workspaces remain in the browser profile across
+  account sign-out; the linked shared reference is bound to the matching
+  account. No auto-GitHub publication.
+- Limits: five owned shared projects (current revision only), 300 eligible
+  files and 700 KB per reviewed snapshot, eight invited/active members per
+  project, forty incoming memberships per recipient, 160 read requests/hour
+  and 50 mutations/day per authorized account. A shared project currently
+  remains as a private stored snapshot after all collaborator access is
+  revoked; there is intentionally no irreversible shared-data delete action.
+
+### Activation and security
+
+The additive migration
+`supabase/migrations/20261224193518_studio_collaboration.sql`
+must be reviewed and applied to the existing authorized app database before
+live activation. Do not execute it on the other connected Supabase account.
+It creates only the two new private tables and a service-role-only SECURITY
+INVOKER RPC. RLS is enabled, and all anonymous/browser table and RPC grants
+are explicitly revoked. The authenticated backend verifies account identity,
+ban status and durable quotas, and supplies the actor to the RPC itself.
+No new client secret or public table access is required. Locks serialize
+membership changes, revocations and compare-and-swap writes on each shared
+project. If the migration is absent, the endpoint fails closed and the
+browser displays an unavailable state; local projects remain unchanged.
+
+Before production deployment, run the additive migration against a disposable
+local Supabase database and
+`supabase/tests/studio_collaboration.sql` (all synthetic rows roll back),
+review database advisors, and use explicit approval to apply the migration to
+the existing production project. Then deploy the feature from the verified
+commit and check production readiness; perform a two-account synthetic owner/
+recipient test with explicitly authorized QA accounts. The registered provider
+OAuth permissions are unrelated and must not be expanded for this feature.
+
+Local tests: `node tests/studio-collaboration.mjs`,
+`STUDIO_CHROMIUM_PATH=... node tests/studio-collaboration-ui.cjs`, and
+the standard `npm test` / browser regression suites. The SQL fixture can also
+run on a disposable PGlite PostgreSQL engine with synthetic `auth.users` and
+roles; that does not substitute for hosted Supabase production verification.
