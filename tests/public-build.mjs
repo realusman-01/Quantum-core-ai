@@ -6,6 +6,7 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 const output=join(root,'public-build');
 const approved=new Map([
   'index.html','studio.html','admin.html','error-handler.js',
+  'integration-privacy.html','integration-terms.html','integration-support.html',
   'vendor/studio-parser.js','vendor/studio-parser.LICENSE.txt',
   'vendor/acorn.js','vendor/acorn.LICENSE.txt',
   'vendor/jszip.min.js','vendor/jszip.LICENSE.markdown',
