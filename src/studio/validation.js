@@ -45,7 +45,7 @@ function studioReferences(path,source){
     for(const node of template.content.querySelectorAll('script[type="module"]:not([src])'))
       collectJavaScript(node.textContent);
   }else if(/\.[cm]?js$/i.test(path))collectJavaScript(source);
-  else if(/\.(jsx|ts|tsx)$/i.test(path))for(const id of moduleSpecifiers(source))collect(id);
+  else if(/\.(jsx|ts|tsx)$/i.test(path))for(const id of moduleSpecifiers(source,path))collect(id);
   return refs;
 }
 function studioLinkWarnings(base,next,changed,sent){
@@ -81,7 +81,7 @@ function studioRepairPayload(payload,issue){
 }
 function mergeStudioRepair(original,issue,answer){
   const fixed=answer?.operations?.[0],op=issue.operation;
-  if(answer?.operations?.length!==1||fixed?.path!==op.path||fixed.type!==op.type||
+  if(fixed?.additional?.length||answer?.operations?.length!==1||fixed?.path!==op.path||fixed.type!==op.type||
     fixed.find!==op.find||typeof fixed.content!=="string"||fixed.content===op.content||!fixed.content.trim())
     throw Error("Repair changed scope or returned no correction. No files changed.");
   return {...original,operations:original.operations.map((item,i)=>i===issue.index?{...item,content:fixed.content}:item)};
@@ -101,7 +101,7 @@ function stageOperations(result,base,sent,partial=new Map()){
       if(typeof op.content!=="string"||new TextEncoder().encode(op.content).length>1000000)throw Error("Invalid or oversized content: "+path);
       if(own(base,path)&&base[path]===op.content)continue;
       try{verification.push(path+": "+validateFile(path,op.content,excerpted))}catch(e){
-        if(!(e instanceof SyntaxError))throw Error("Invalid generated code in "+path+": "+e.message);
+        if(original.additional?.length||!(e instanceof SyntaxError))throw Error("Invalid generated code in "+path+": "+e.message);
         const location=e.loc?{line:e.loc.line,column:e.loc.column}:null;
         const operation={type:original.type,path,content:original.content};
         if(excerpted)operation.find=original.find;

@@ -102,3 +102,22 @@ console.log('Framework alias reference warning PASS');
  assert.deepEqual(versionRows(target).map(r=>r.files.added),['7','6','5','4','3']);
  console.log('Balanced explicit context, tokenizer and backwards-compatible version deltas PASS');
 }
+
+{
+ const {syntaxIndex,buildContext:build}=Function('own',read('src/studio/context.js')+';return {syntaxIndex,buildContext}')(Object.hasOwn);
+ globalThis.StudioParser=Function(read('vendor/studio-parser.js')+';return StudioParser')();
+ const code='const Header=()=> <div>Hi</div>; import /* after JSX */ {helper} from "./util"; export function paint(x:number){return helper(x)}';
+ const index=syntaxIndex(code,'src/header.tsx');
+ assert.deepEqual([...index.ids],['./util']);assert(index.symbols.some(s=>s.name==='paint'));
+ const graph={'src/header.tsx':code,'src/util.ts':'export {helper} from "./lib"','src/lib.ts':'export const helper=()=>1','other.js':'z'.repeat(75000)};
+ assert.deepEqual(JSON.parse(build(graph,'src/header.tsx','Update paint',[]).text).files.slice(0,3).map(f=>f.path),['src/header.tsx','src/util.ts','src/lib.ts']);
+ const unicode=build({'a.txt':'界'.repeat(60000)},'a.txt','Edit a.txt',[]);
+ assert(Buffer.byteLength(unicode.text)<=80000&&unicode.partial.size===1);
+ const a='const first=1;',b='const last=2;',src=a+'\n// filler\n'.repeat(12000)+b;
+ const multi=build({'x.js':src},'x.js','Update first and last',[]);
+ const op={type:'replace',path:'x.js',find:a,content:'const first=3;',additional:[{find:b,content:'const last=4;'}]};
+ const apply=operation=>stageOperations({operations:[operation]},{'x.js':src},multi.sent,multi.partial);
+ assert.equal(apply(op).next['x.js'],src.replace(a,op.content).replace(b,op.additional[0].content));
+ assert.throws(()=>apply({...op,additional:[{find:'first=1',content:'x'}]}),/Overlapping/);
+ console.log('TSX index, dependency traversal, multibyte budget and atomic multi-edit PASS');
+}

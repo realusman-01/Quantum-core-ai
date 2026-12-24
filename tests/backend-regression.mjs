@@ -432,3 +432,9 @@ assert(excerptConfig.responseJsonSchema.properties.operations.items.properties.t
 const excerptResult=JSON.parse(eventsOf(excerptStream).filter(e=>e.type==='chunk').map(e=>e.text).join(''));
 assert.deepEqual(excerptResult.operations,[excerptOp]);
 console.log('Excerpt schema and streamed replacement PASS');
+const readMore={summary:'Need dependency',operations:[],readPaths:['src/util.ts']};
+assert.deepEqual(JSON.parse(api.studioPayload(candidate(readMore))),readMore);
+assert.throws(()=>api.studioPayload(candidate({...readMore,operations:[excerptOp]})));
+const grouped={...excerptOp,additional:[{find:'old',content:'new'}]};
+assert.deepEqual(JSON.parse(api.studioPayload(candidate({summary:'edit',operations:[grouped]}))).operations,[grouped]);
+assert.throws(()=>api.studioPayload(candidate({summary:'edit',operations:[{...grouped,additional:Array(8).fill(grouped.additional[0])}]})));

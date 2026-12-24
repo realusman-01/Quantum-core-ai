@@ -504,6 +504,8 @@ const STUDIO_RESPONSE_SCHEMA = {
 const excerptSchema = structuredClone(STUDIO_RESPONSE_SCHEMA);
 const excerptFields = excerptSchema.properties.operations.items.properties;
 excerptFields.type.enum.push('replace');
+excerptSchema.properties.readPaths={type:'array',maxItems:4,items:{type:'string'}};
+excerptFields.additional={type:'array',maxItems:7,items:{type:'object',properties:{find:{type:'string'},content:{type:'string'}},required:['find','content']}};
 excerptFields.find={type:'string',description:'For replace only: unique exact source text from a single supplied excerpt.'};
 excerptFields.content.description='Complete file for write, replacement text only for replace, omit for delete.';
 
@@ -814,6 +816,8 @@ function studioPayload(data) {
   try { parsed=JSON.parse(text); } catch { throw new StudioFailure('malformed_json'); }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || typeof parsed.summary !== 'string' || !Array.isArray(parsed.operations)) throw new StudioFailure('patch_shape_invalid');
   if (parsed.summary.length > 12000 || parsed.operations.length > 80) throw new StudioFailure('patch_limit');
+  const reads=parsed.readPaths??[];
+  if(!Array.isArray(reads)||reads.length>4||(reads.length&&parsed.operations.length)||reads.some(p=>typeof p!=='string'||!p||p.length>180))throw new StudioFailure('patch_shape_invalid');
   const paths = new Set();
   let size = 0;
   for (const op of parsed.operations) {
@@ -822,6 +826,14 @@ function studioPayload(data) {
     if (paths.has(path)) throw new StudioFailure('path_duplicate');
     paths.add(path);
     if (op.type !== 'write' && op.type !== 'delete' && op.type !== 'replace') throw new StudioFailure('operation_invalid');
+    if(op.additional!==undefined){
+      if(op.type!=='replace'||!Array.isArray(op.additional)||op.additional.length>7)throw new StudioFailure('operation_invalid');
+      op.additional=op.additional.map(edit=>{
+        if(typeof edit?.find!=='string'||!edit.find.trim()||edit.find.length>7000||typeof edit.content!=='string'||edit.content.length>1000000)throw new StudioFailure('content_invalid');
+        size+=edit.find.length+edit.content.length;
+        return {find:edit.find,content:edit.content};
+      });
+    }
     if (op.type === 'replace') {
       if(typeof op.find!=='string'||!op.find.trim()||op.find.length>7000)throw new StudioFailure('content_invalid');
       size+=op.find.length;
@@ -833,7 +845,7 @@ function studioPayload(data) {
     }
     if (size > 10000000) throw new StudioFailure('patch_limit');
   }
-  return JSON.stringify({ summary: parsed.summary, operations: parsed.operations.map(op => op.type === 'replace' ? {type:op.type,path:op.path,find:op.find,content:op.content} : op.type === 'write' ? {type:op.type,path:op.path,content:op.content} : {type:op.type,path:op.path}) });
+  return JSON.stringify({ summary: parsed.summary,...(reads.length?{readPaths:reads}:{}), operations: parsed.operations.map(op => op.type === 'replace' ? {type:op.type,path:op.path,find:op.find,content:op.content,...(op.additional?.length?{additional:op.additional}:{})} : op.type === 'write' ? {type:op.type,path:op.path,content:op.content} : {type:op.type,path:op.path}) });
 }
 
 // Parse proposed writes as text only. No code execution, module loading, or
@@ -2095,7 +2107,7 @@ export default {
                   const repairedOps = JSON.parse(result).operations;
                   if (repairedOps.length !== priorOps.size || repairedOps.some(op => {
                     const previous=priorOps.get(op.path);
-                    return !previous || previous.type!==op.type || (!invalidPaths.has(op.path) && (previous.content!==op.content||previous.find!==op.find));
+                    return !previous || previous.type!==op.type || (!invalidPaths.has(op.path) && (previous.content!==op.content||previous.find!==op.find||JSON.stringify(previous.additional)!==JSON.stringify(op.additional)));
                   })) throw new StudioFailure('repair_changed_operations');
                   verification = verifyStudioSyntax(result);
                   if (verification.diagnostics.length) throw new StudioFailure('repair_syntax_invalid');

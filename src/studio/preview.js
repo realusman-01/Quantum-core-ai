@@ -23,7 +23,7 @@ function frameworkGraph(files,entry){
     const code=files[path],links=Object.create(null);
     modules[path]={code,links};
     if(/\.(css|json)$/.test(path))return;
-    for(const id of moduleSpecifiers(code)){
+    for(const id of moduleSpecifiers(code,path)){
       if(!/^(?:\.{1,2}\/|\/|@\/)/.test(id))continue;
       const parts=id.startsWith("@/")?["src"]:id.startsWith("/")?[]:path.split("/").slice(0,-1);
       let valid=true;
