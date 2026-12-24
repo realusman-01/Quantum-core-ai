@@ -299,6 +299,21 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 /* Read-only research mode is separated from implementation requests. */
 #reviewChoice{flex:none;font-size:11px;color:#cbd1e4;padding:5px 12px;cursor:pointer}
 #reviewBuild{vertical-align:middle;accent-color:#aa98ff}
+/* Keep the composer visible when the review option adds a row on mobile.
+   Shrink secondary introduction and scroll history, not the input controls. */
+@media(max-width:900px){
+ #right .log{flex:1 1 0;min-height:0}
+ #right .agent{flex:0 0 auto}
+}
+@media(max-width:900px) and (min-height:621px) and (max-height:780px){
+ #right .intro{padding:8px 12px}
+ #right .intro>strong{margin-top:4px}
+ #right .intro>p{margin:4px 0;font-size:11px;line-height:1.4}
+ #right .intro>.agent-capabilities{display:none}
+ #right .log{padding:6px 9px}
+ #right .agent textarea{height:68px;min-height:60px;resize:none}
+}
+
 .agent-mode-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:9px 12px 0;padding:4px;background:#0b111d;border:1px solid #35405a;border-radius:12px;flex:none}
 .agent-mode-switch button{border:1px solid transparent;border-radius:8px;min-height:44px;background:transparent;color:#aeb8ce;font-family:inherit;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}
 .agent-mode-switch button[aria-pressed="true"]{color:#f5efff;background:#322850;border-color:#7963be}
@@ -1958,7 +1973,7 @@ async function ask(){
     if(changed.length)activity.add("static_checks","Local check results","Static checks only. No project tests, backend or shell commands ran.",verification);
     if(changed.length&&job.review){
       const actions=changed.map(x=>x.type+" · "+x.path);
-      if(!confirm("Apply these local changes?\\n"+actions.join("\\n")+"\\n\\n"+verification.join("\\n")+"\\nNo project tests ran."))throw Error("Changes cancelled. No files changed.");
+      if(!confirm("Apply these local changes?\n"+actions.join("\n")+"\n\n"+verification.join("\n")+"\nNo project tests ran."))throw Error("Changes cancelled. No files changed.");
       checkSnapshot();
     }else if(changed.some(x=>x.type==="delete")&&!confirm("Apply changes including deleting: "+changed.filter(x=>x.type==="delete").map(x=>x.path).join(", ")+"?"))throw Error("Changes cancelled.");
     let snapshot=null,previewReady=false;

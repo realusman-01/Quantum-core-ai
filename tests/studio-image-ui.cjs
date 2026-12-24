@@ -8,7 +8,7 @@ const stream=(...events)=>events.map(e=>'data: '+JSON.stringify(e)+'\n\n').join(
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.STUDIO_CHROMIUM_PATH?{executablePath:process.env.STUDIO_CHROMIUM_PATH,args:['--no-sandbox']}: {})});
  try{
-  for(const [width,height] of [[320,700],[390,700],[320,480],[740,375]]){
+  for(const [width,height] of [[320,700],[390,700],[320,650],[320,480],[740,375]]){
    const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true});
    page.setDefaultTimeout(7000);const calls=[],errors=[];page.on('pageerror',e=>errors.push(e.message));
    let fail=true;
@@ -24,6 +24,7 @@ const stream=(...events)=>events.map(e=>'data: '+JSON.stringify(e)+'\n\n').join(
    });
    await page.addInitScript(projects=>{if(top===window){localStorage.setItem('qc_studio_projects_v1',JSON.stringify(projects));localStorage.setItem('qc_studio_active_v1','one')}},projects);
    await page.goto(url);await page.locator('[data-tab=ai]').click();
+   if(width===320&&height===700)await page.addStyleTag({content:'#right .intro>p{font-size:13px!important;line-height:1.7!important}'});
    const pick=page.locator('#studioImagePick'),input=page.locator('#studioImageFile'),chip=page.locator('#studioImageChip');
    const box=await pick.boundingBox();assert(box&&box.height>=44&&box.x>=0&&box.x+box.width<=width+1);
    await input.setInputFiles({name:'bad.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg/>')});assert(!await chip.isVisible());
@@ -31,6 +32,7 @@ const stream=(...events)=>events.map(e=>'data: '+JSON.stringify(e)+'\n\n').join(
    await input.setInputFiles(file);await chip.waitFor({state:'visible'});
    assert.match(await page.locator('#studioImageName').textContent(),/design.png/);
    assert(await chip.evaluate(e=>e.scrollWidth<=e.clientWidth+1));const submitBox=await page.locator("#ask").boundingBox();assert(submitBox&&submitBox.y+submitBox.height<=height+1,JSON.stringify({width,height,submitBox}));
+   const reviewBox=await page.locator("#reviewChoice").boundingBox();assert(reviewBox&&reviewBox.y>=0&&reviewBox.y+reviewBox.height<=height+1);
    assert(!await page.evaluate(png=>Object.values(localStorage).some(v=>v.includes(png)),png));
    await page.locator('#studioImageRemove').click();assert(!await chip.isVisible());
    await input.setInputFiles(file);await chip.waitFor({state:'visible'});

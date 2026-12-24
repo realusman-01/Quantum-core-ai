@@ -48,7 +48,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    assert.equal(files['new.js'],mode==='repair'?'const ok=1;':undefined);
    if(!success)assert.deepEqual(files,initial);
    assert.equal(syncs,0);
-   if(mode==='decline')assert.match(review,/update · extra.txt/);
+   if(mode==='decline'){assert.match(review,/update · extra.txt/);assert(review.includes("\n"));assert(!review.includes("\\n"));}
    if(mode==='quota'||mode==='readQuota'){
     assert.match(await p.locator('.agent-activity').innerText(),/quota or rate limit/);
     assert.equal(await p.locator('.agent-activity[data-state=success]').count(),0);
