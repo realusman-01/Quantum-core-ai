@@ -33,7 +33,7 @@ function renderProfessionalTabs(){
  }
  host.replaceChildren(frag);
 }
-function syncProfessionalView(section){const mobile=window.innerWidth<=900;$("professionalTabs").hidden=section==="preview"||mobile&&section!=="code";$("splitToggle").hidden=window.innerWidth<1200;$("splitToggle").setAttribute("aria-pressed",String(professionalSplit&&section==="code"&&window.innerWidth>=1200));}
+function syncProfessionalView(section){const mobile=window.innerWidth<=900;$("codeTab").setAttribute("aria-pressed",String(section!=="preview"));$("previewTab").setAttribute("aria-pressed",String(section==="preview"));$("professionalTabs").hidden=section==="preview"||mobile&&section!=="code";$("splitToggle").hidden=window.innerWidth<1200;$("splitToggle").setAttribute("aria-pressed",String(professionalSplit&&section==="code"&&window.innerWidth>=1200));}
 function professionalSplitActive(){return professionalSplit&&window.innerWidth>=1200&&activeSection==="code"&&!!activePreview&&activePreview.project===project;}
 function showProfessionalSplit(){const work=document.querySelector(".work");work.classList.add("professional-split");$("editor").style.display="block";$("preview").style.display="block";$("previewFullscreen").hidden=true;monacoEditor?.layout?.();}
 function toggleProfessionalSplit(){
