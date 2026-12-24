@@ -151,7 +151,62 @@ try {
 } finally {console.warn=beforeWarn;}
 console.log('Structured output contract and safe provider diagnostics PASS');
 console.log('Studio syntax repair tests PASS (ESM/JS/JSON, one repair only, no invalid patch or unrelated edits applied)');
-console.log('Chat tests PASS (Gemini-only core fallback, strict validation, no Studio memory, private search filtering, fail-closed quota, PDF ref precheck)');
+// DeepSeek personal pilot: authenticated account only, strictly atomic
+// patch validation, single provider attempt, Gemini receives the same context.
+env.INFERAFT_API_KEY='test-key-not-real';
+env.INFERAFT_STUDIO_PILOT_EMAIL='pilot@example.invalid';
+const pilotUser={id:'pilot-user',email:'pilot@example.invalid',email_confirmed_at:'2026-12-01T00:00:00Z'};
+const deepseek=(patch=valid,finish='stop')=>({choices:[{finish_reason:finish,message:{content:JSON.stringify(patch),reasoning_content:'PRIVATE_REASONING'}}]});
+const runPilot=async({reply=deepseek(),identity=pilotUser,quota=1,guest=false,gemini=candidate(),payload=body}={})=>{
+ const requests=[];
+ const runner=mockChat(async (url,opt)=>{
+  if(url.includes('/auth/v1/user'))return j(identity);
+  if(url.includes('blocked_users')||url.includes('user_limits'))return j([]);
+  if(url.includes('consume_guest_message'))return j(quota);
+  if(url==='https://inferaft.com/v1/chat/completions'){
+   requests.push({provider:'deepseek',body:JSON.parse(opt.body),redirect:opt.redirect});
+   return reply instanceof Response ? reply : j(reply);
+  }
+  if(url.includes('generativelanguage')){requests.push({provider:'gemini',body:JSON.parse(opt.body)});return j(gemini);}
+  throw Error('Unexpected');
+ });
+ const response=await runner.handler.fetch(req(payload,!guest));
+ return {events:eventsOf(await response.text()),requests};
+};
+const originalNow=Date.now;
+Date.now=()=>Date.parse('2026-12-24T12:00:00Z');
+let pilot=await runPilot();
+assert.deepEqual(pilot.requests.map(r=>r.provider),['deepseek']);
+assert.equal(pilot.requests[0].body.model,'deepseek-v4.1-flash');
+assert.equal(pilot.requests[0].body.response_format.type,'json_object');
+assert.equal(pilot.requests[0].redirect,'error');
+assert.equal(pilot.requests[0].body.messages[1].content,'project context');
+assert.equal(pilot.events.filter(e=>e.type==='chunk').length,1);
+assert(!JSON.stringify(pilot.events).includes('PRIVATE_REASONING'));
+for(const reply of [j({error:{code:'plan_usage_limit',message:'PRIVATE_PROVIDER_BODY'}},402),j({error:'rate limit'},429),j({},503),deepseek(valid,'length'),{choices:[{finish_reason:'stop',message:{content:'{invalid partial'}}]},deepseek({summary:'x',operations:[{type:'write',path:'../bad',content:'x'}]})]){
+ pilot=await runPilot({reply});
+ assert.deepEqual(pilot.requests.map(r=>r.provider),['deepseek','gemini']);
+ assert.deepEqual(pilot.requests[1].body.contents,body.contents);
+ assert(pilot.events.some(e=>e.stage==='provider_fallback'));
+ assert.equal(pilot.events.filter(e=>e.type==='chunk').length,1);
+ assert(pilot.events.some(e=>e.type==='done'));
+ assert(!JSON.stringify(pilot.events).includes('PRIVATE_PROVIDER_BODY'));
+}
+pilot=await runPilot({reply:deepseek(broken),gemini:candidate(repaired)});
+assert.deepEqual(pilot.requests.map(r=>r.provider),['deepseek','gemini']);
+assert.match(JSON.stringify(pilot.requests[1].body.contents),/Invalid plain JavaScript syntax/);
+assert(pilot.events.some(e=>e.stage==='repair_check'));
+assert.equal(pilot.events.filter(e=>e.type==='chunk').length,1);
+for(const args of [{guest:true},{identity:{...pilotUser,email:'someone@example.invalid'}},{identity:{...pilotUser,email_confirmed_at:null}},{quota:13}]){
+ pilot=await runPilot(args);
+ assert.deepEqual(pilot.requests.map(r=>r.provider),['gemini']);
+}
+Date.now=()=>Date.parse('2027-03-30T00:00:00Z');
+pilot=await runPilot();assert.deepEqual(pilot.requests.map(r=>r.provider),['gemini']);
+Date.now=originalNow;
+delete env.INFERAFT_API_KEY; delete env.INFERAFT_STUDIO_PILOT_EMAIL;
+console.log('DeepSeek personal pilot and atomic Gemini fallback PASS (quota, malformed/truncated/unsafe patches, repair, identity restrictions)');
+console.log('Chat tests PASS (Gemini core fallback, strict validation, no Studio memory, private search filtering, fail-closed quota, PDF ref precheck)');
 let dreamCalls=[];
 const dream=Function('fetch','process',dreamSrc+'\nreturn {GET};')(async(url,opt)=>{
  dreamCalls.push([url,opt?.method]);

@@ -314,7 +314,7 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 </dialog>
 <dialog id="githubDialog" aria-labelledby="githubTitle"><div class="github-dialog-inner">
 <div class="github-dialog-head"><h2 id="githubTitle">GitHub connection</h2><button type="button" class="btn" id="githubClose" aria-label="Close GitHub dialog">×</button></div>
-<p>Projects always save locally. GitHub imports create a separate local project. Only explicitly enabled work branches receive commits; your main branch stays untouched. Repository automation may run when a work branch is pushed. Build requests send relevant non-protected project code to Gemini for analysis.</p>
+<p>Projects always save locally. GitHub imports create a separate local project. Only explicitly enabled work branches receive commits; your main branch stays untouched. Repository automation may run when a work branch is pushed. Build requests send relevant non-protected project code to Gemini for analysis. The authorized DeepSeek pilot may use Inferaft first, with Gemini as fallback.</p>
 <div class="github-notice" id="githubStatus" role="status" aria-live="polite">Checking connection…</div>
 <div class="github-buttons"><button class="btn" id="githubConnect" hidden>Connect GitHub</button><a href="#" id="githubInstall" class="btn" target="_blank" rel="noopener noreferrer" hidden>Select repository access</a><button class="btn" id="githubList" hidden>List my repositories</button><button class="btn" id="githubDisconnect" hidden>Disconnect GitHub</button></div>
 <label id="githubRepoListLabel" hidden>Connected repositories<select id="githubRepoList"><option value="">Select a repository</option></select></label>
