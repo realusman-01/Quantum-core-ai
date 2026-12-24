@@ -1071,7 +1071,7 @@ function refreshPreview(){
   if(!framework&&(typeof htmlFile!=="string"||!htmlFile)){resetPreview();$("consoleLog").textContent="No browser preview available. Create index.html to run the preview.";return false;}
   const closeScript="<"+"/script>";
   const nonce=previewStorageNonce();
-  const monitor="<script>(function(){var send=function(type,args){try{parent.postMessage({kind:'qc-preview',nonce:"+JSON.stringify(nonce)+",type:type,message:Array.prototype.map.call(args,function(x){try{return typeof x==='string'?x:x instanceof Error?String(x.message||x):JSON.stringify(x)}catch(e){return String(x)}}).join(' ')},'*')}catch(e){}};var oldLog=console.log,oldWarn=console.warn,oldError=console.error;console.log=function(){send('log',arguments);oldLog.apply(console,arguments)};console.warn=function(){send('warn',arguments);oldWarn.apply(console,arguments)};console.error=function(){send('error',arguments);oldError.apply(console,arguments)};window.onerror=function(message,source,line,col,error){send('error',[message+' (line '+line+', column '+(col||0)+')'+(error&&error.stack?'\\n'+error.stack:'')])};window.onunhandledrejection=function(event){send('error',[event.reason&&event.reason.stack||event.reason&&event.reason.message||event.reason||'Unhandled promise rejection'])};window.addEventListener('error',function(event){if(event.target&&event.target!==window){var target=event.target;send('error',['Resource failed to load: '+(target.src||target.href||target.tagName)])}},true)})();"+closeScript;
+  const monitor="<script>(function(){var send=function(type,args){try{parent.postMessage({kind:'qc-preview',nonce:"+JSON.stringify(nonce)+",type:type,message:Array.prototype.map.call(args,function(x){try{return typeof x==='string'?x:x instanceof Error?String(x.message||x):JSON.stringify(x)}catch(e){return String(x)}}).join(' ')},'*')}catch(e){}};window.addEventListener('load',function(){send('loaded',[])},{once:true});var oldLog=console.log,oldWarn=console.warn,oldError=console.error;console.log=function(){send('log',arguments);oldLog.apply(console,arguments)};console.warn=function(){send('warn',arguments);oldWarn.apply(console,arguments)};console.error=function(){send('error',arguments);oldError.apply(console,arguments)};window.onerror=function(message,source,line,col,error){send('error',[message+' (line '+line+', column '+(col||0)+')'+(error&&error.stack?'\\n'+error.stack:'')])};window.onunhandledrejection=function(event){send('error',[event.reason&&event.reason.stack||event.reason&&event.reason.message||event.reason||'Unhandled promise rejection'])};window.addEventListener('error',function(event){if(event.target&&event.target!==window){var target=event.target;send('error',['Resource failed to load: '+(target.src||target.href||target.tagName)])}},true)})();"+closeScript;
 
   const doc=new DOMParser().parseFromString(htmlFile||"<div id=root></div>","text/html"),used=new Set(),warnings=[];
   doc.querySelectorAll("base").forEach(node=>node.remove());
@@ -1094,7 +1094,7 @@ function refreshPreview(){
   }
   const monitorNode=doc.createElement("script");monitorNode.textContent=monitor.slice("<script>".length,-closeScript.length);doc.head.prepend(monitorNode);
   const entries=Array.from(previewStorage.get(project)||[]),allowWrites=previewStorage.has(project)||previewStorage.size<PREVIEW_STORAGE_PROJECT_LIMIT;
-  activePreview={project,nonce};
+  activePreview={project,nonce,loaded:false,errors:false};
   const storageNode=doc.createElement("script");
   storageNode.textContent="("+installPreviewStorage.toString()+")("+safePreviewJSON(nonce)+","+safePreviewJSON(entries)+","+PREVIEW_STORAGE_LIMIT+","+PREVIEW_STORAGE_ENTRIES+","+allowWrites+");";
   doc.head.prepend(storageNode);
@@ -1122,6 +1122,8 @@ window.addEventListener("message",e=>{
     previewStorage.set(project,storage);return;
   }
   if(e.data.kind!=="qc-preview"||e.data.nonce!==activePreview.nonce)return;
+  if(e.data.type==="loaded"){activePreview.loaded=true;return;}
+  if(e.data.type==="error")activePreview.errors=true;
   const prefix=e.data.type==="error"?"ERROR":e.data.type==="warn"?"WARN":"LOG";
   const message=typeof e.data.message==="string"?e.data.message:"";
   consoleWrite("["+prefix+"] "+message);
@@ -2001,10 +2003,11 @@ async function ask(){
     const stage=proposal=>{
       if(intent.protectedPaths?.length&&proposal.operations.some(op=>gate.isProtectedPath(op?.path,intent.protectedPaths)))
         throw Error("The proposal attempted to change a file you asked to protect. No files changed.");
-      return stageOperations(proposal,job.base,context.sent,context.partial);
+      const staged=stageOperations(proposal,job.base,context.sent,context.partial);
+      return checkBuildSyntax(staged,proposal,job.controller.signal);
     };
     let staged;
-    try{staged=stage(result);}
+    try{staged=await stage(result);checkSnapshot();}
     catch(error){
       const issue=error.repairIssue;
       const retry=issue&&studioRepairPayload(payload,issue);
@@ -2015,7 +2018,7 @@ async function ask(){
       const correction=await requestProposal(retry);
       checkSnapshot();
       result=mergeStudioRepair(result,issue,extractAgentPayload(correction));
-      staged=stage(result);
+      staged=await stage(result);checkSnapshot();
       activity.add("repair_verified","Correction validated","Rechecked the complete staged change set. Runtime behavior has not been tested.");
     }
     const {next,changed,verification}=staged;
@@ -2038,6 +2041,15 @@ async function ask(){
     }else if(changed.some(x=>x.type==="delete")&&!confirm("Apply changes including deleting: "+changed.filter(x=>x.type==="delete").map(x=>x.path).join(", ")+"?"))throw Error("Changes cancelled.");
     let snapshot=null,previewReady=false;
     if(changed.length){activity.add("applying","Applying validated file changes","Saving all staged edits together as one workspace update.");snapshot={projectId:project.id,files:{...job.base},after:{...next},file:job.sourceFile,priorMemory:history.slice()};commitFiles(next,true,nextMemory(q,result.summary));job.applied=true;job.appliedCount=changed.length;activity.lockStop();undoStack.push(snapshot);if(undoStack.length>20)undoStack.shift();if(!file||!own(project.files,file))file=Object.keys(project.files)[0];render();editorSet(project.files[file]);if(monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(file));if(!save())throw Error("Could not save workspace changes.");await flushWorkspace();job.durable=true;if(activeJob!==job||project.id!==job.projectId)return;previewReady=refreshPreview();activity.add("preview_refreshed",previewReady?"Preview refreshed automatically":"Browser preview unavailable",previewReady?"Browser preview refresh started; open Preview to inspect runtime behavior.":"No supported HTML or React entry point. The local files are saved.");}
+    let previewReview="";
+    if(previewReady){
+      activity.add("preview_check","Checking preview startup","Watching for load and error events for 650 ms.");
+      previewReview=await observeBuildPreview(activePreview);
+      if(activeJob!==job||project.id!==job.projectId)return;
+      const report=previewReview||"Preview loaded. No errors observed during the 650 ms startup check.";
+      verification.push(report);
+      activity.add("preview_report","Preview startup",report);
+    }
     if(!changed.length)rememberBuild(project,null);
     if(writing)await flushWorkspace();
     if(activeJob!==job||project.id!==job.projectId)return;
@@ -2047,6 +2059,10 @@ async function ask(){
         const before=await gitChanges(job.base,target.github.snapshot);
         if(missing.length){job.githubPending=true;activity.add("github_review_required","GitHub review needed","Auto-commit paused. Review missing local references before manually syncing.");}
         else if(frameworkReview){job.githubPending=true;activity.add("github_review_required","GitHub review needed","Auto-commit paused for React/TSX. Inspect the browser preview and manually sync after runtime review.");}
+        else if(previewReview||!sameFiles(project.files,next)||file&&editorGet()!==next[file]){
+          job.githubPending=true;
+          activity.add("github_review_required","GitHub review needed","Auto-commit paused. Review preview results and current edits before syncing.");
+        }
         else if(target.github.pending||before.length){job.githubPending=true;activity.add("github_review_required","GitHub review needed","Local changes are saved. Existing uncommitted changes or a pending commit need review before auto-sync.");}
         else{
           activity.add("github_committing","Committing validated changes","Local files are saved. Requesting an atomic commit on a work branch.");
@@ -2594,7 +2610,7 @@ function syntaxWorker(){
         StudioParser.parse(source,{plugins,sourceType:/\.m[jt]s$/i.test(path)?"module":"unambiguous",attachComment:false});
       }catch(error){
         if(!error.loc)throw error;
-        errors.push(path+":"+error.loc.line+":"+(error.loc.column+1)+" — "+String(error.reasonCode||"Syntax error").slice(0,100));
+        errors.push({path,line:error.loc.line,column:error.loc.column,reason:String(error.reasonCode||"Syntax error").slice(0,100)});
       }
     }
     self.postMessage(errors);
@@ -2641,22 +2657,14 @@ async function runSyntax(){
       inputs.push({path,source});
     }
     if(!inputs.length)return finishSyntax(job,"No eligible JS, JSX, TS or TSX files.");
-    const response=await fetch("/vendor/studio-parser.js",{credentials:"omit",redirect:"error",signal:job.controller.signal});
-    if(!response.ok)throw Error();
-    const parser=await response.arrayBuffer();
-    const digest=await crypto.subtle.digest("SHA-256",parser);
-    const hex=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
-    if(hex!=="96cda307aafbbf3c59871eb1b274f8d8c2217b52028c9f045dc2ba0d87ffdf7e")throw Error();
+    await createSyntaxWorker(job);
     if(syntaxJob!==job)return;
-    if(project!==job.target)return stopSyntax();
-    job.url=URL.createObjectURL(new Blob([parser,"\n;(",syntaxWorker.toString(),")();"],{type:"text/javascript"}));
-    job.worker=new Worker(job.url);
     job.worker.onerror=job.worker.onmessageerror=()=>finishSyntax(job,"Syntax check interrupted. Results unavailable.");
     job.worker.onmessage=({data})=>{
       if(syntaxJob!==job)return;
       if(project!==job.target)return stopSyntax();
       const summary=inputs.length+" checked · "+skipped+" skipped · "+data.length+" syntax errors";
-      finishSyntax(job,[summary,...data].join("\n"));
+      finishSyntax(job,[summary,...data.map(formatSyntaxError)].join("\n"));
     };
     job.worker.postMessage(inputs);
   }catch{
@@ -2671,6 +2679,85 @@ $("syntaxRun").onclick=runSyntax;
 $("syntaxStop").onclick=stopSyntax;
 $("syntaxDialog").addEventListener("close",stopSyntax);
 window.addEventListener("pagehide",stopSyntax);
+
+function formatSyntaxError(error){
+  return error.path+":"+error.line+":"+(error.column+1)+" — "+error.reason;
+}
+async function createSyntaxWorker(job){
+    const response=await fetch("/vendor/studio-parser.js",{credentials:"omit",redirect:"error",signal:job.controller.signal});
+    if(!response.ok)throw Error();
+    const parser=await response.arrayBuffer();
+    const digest=await crypto.subtle.digest("SHA-256",parser);
+    const hex=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+    if(hex!=="96cda307aafbbf3c59871eb1b274f8d8c2217b52028c9f045dc2ba0d87ffdf7e")throw Error();
+    job.controller.signal.throwIfAborted();
+
+    job.url=URL.createObjectURL(new Blob([parser,"\n;(",syntaxWorker.toString(),")();"],{type:"text/javascript"}));
+    job.worker=new Worker(job.url);
+
+}
+async function checkBuildSyntax(staged,proposal,signal){
+  const inputs=[];
+  let bytes=0;
+  for(const {path,type} of staged.changed){
+    if(type==="delete"||!/[.](?:jsx|tsx|[cm]?ts)$/i.test(path))continue;
+    const source=staged.next[path];
+    if(source.length>200000||inputs.length>=40||(bytes+=new TextEncoder().encode(source).length)>600000)
+      throw Error("Syntax check limit reached. Split the Build into smaller edits. No files changed.");
+    inputs.push({path,source});
+  }
+  if(!inputs.length)return staged;
+  const job={controller:new AbortController()};
+  const cancel=()=>job.controller.abort();
+  signal.throwIfAborted();
+  signal.addEventListener("abort",cancel,{once:true});
+  const timer=setTimeout(cancel,5000);
+  let errors;
+  try{
+    await createSyntaxWorker(job);
+    errors=await new Promise((resolve,reject)=>{
+      job.controller.signal.throwIfAborted();
+      job.controller.signal.addEventListener("abort",()=>reject(Error()),{once:true});
+      job.worker.onerror=job.worker.onmessageerror=()=>reject(Error());
+      job.worker.onmessage=event=>resolve(event.data);
+      job.worker.postMessage(inputs);
+    });
+  }catch{
+    signal.throwIfAborted();
+    throw Error("Local syntax check timed out or could not run. No files changed.");
+  }finally{
+    clearTimeout(timer);
+    signal.removeEventListener("abort",cancel);
+    job.worker?.terminate();
+    if(job.url)URL.revokeObjectURL(job.url);
+  }
+  if(errors.length){
+    const first=errors[0];
+    const failure=Error(formatSyntaxError(first)+". No files changed.");
+    const index=proposal.operations.findIndex(op=>normalizeAgentPath(op.path)===first.path);
+    const op=proposal.operations[index];
+    if(errors.length===1&&op&&!op.additional?.length&&!cloudSensitive(first.path)){
+      const operation={type:op.type,path:first.path,content:op.content};
+      if(op.type==="replace")operation.find=op.find;
+      failure.repairIssue={index,operation,location:{line:first.line,column:first.column}};
+    }
+    throw failure;
+  }
+  for(const {path} of inputs){
+    const index=staged.verification.indexOf(path+": Not statically verified");
+    if(index>=0)staged.verification[index]=path+": syntax checked (no type checking)";
+  }
+  return staged;
+}
+
+// Observe only the existing preview. Never forward page-controlled text to AI.
+async function observeBuildPreview(preview){
+  await new Promise(resolve=>setTimeout(resolve,650));
+  if(activePreview!==preview)return "Preview changed during checks. Review required.";
+  if(preview.errors)return "Preview reported errors. Inspect Console, review the diff or undo the Build.";
+  if(!preview.loaded)return "Preview load unconfirmed. Inspect Preview before syncing.";
+  return "";
+}
 // @studio-end diagnostics
 // @studio-source terminal
 // A bounded execution console, not a persistent shell. Project files stay local.

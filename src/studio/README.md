@@ -81,3 +81,17 @@ Sandbox creation is disabled unless the deployment has
 before any plan change and keep the provider's own hard free-usage cutoff.
 The local preview and syntax checker remain usable when remote quota is
 exhausted. No paid capacity is provisioned by the application.
+
+## Build self-checks
+
+Build checks staged JSX and TypeScript changes in the same bounded parser
+worker as Check code. A single eligible syntax failure can use the existing
+one-shot repair and three-request Build budget. The full proposal must pass
+staging again. Unsupported or oversized checks stop before applying edits.
+
+After a local save, Studio watches the existing preview for 650 ms. Load
+and error events are advisory. A reported error or unconfirmed load pauses
+automatic GitHub sync for review. Inspect Console and the change list, then
+use Undo all changes to restore the last Build if needed. Later failures
+and interaction paths can fall outside this window. Build sends no preview
+logs to the model and uses no isolated Terminal runs.
