@@ -291,12 +291,19 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 .github-project-badge[hidden]{display:none!important}.github-entry{color:#dbd5ff!important}
 #githubDialog{width:min(500px,calc(100vw - 24px));max-height:min(82vh,700px);overflow:auto;padding:0;border:1px solid #465473;border-radius:16px;background:#171e2e;color:#e8edff;box-shadow:0 20px 80px #0009}
 #githubDialog::backdrop{background:#080b13b8;backdrop-filter:blur(3px)}.github-dialog-inner{padding:18px;display:grid;gap:12px}.github-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.github-dialog-head h2{font-size:17px;margin:0}.github-dialog-inner p{font-size:12px;color:#aab7d1;margin:0;line-height:1.6}.github-dialog-inner label{display:grid;gap:5px;font-size:12px;color:#dce4fa}.github-dialog-inner input:not([type=checkbox]),.github-dialog-inner select{width:100%;min-height:44px;border:1px solid #475673;border-radius:9px;background:#0f1625;color:#edf1ff;padding:10px;font:inherit}.github-dialog-inner .btn{min-height:44px;white-space:normal}.github-buttons{display:grid;gap:8px;grid-template-columns:1fr 1fr}.github-dialog-inner a{color:#c1b3ff;overflow-wrap:anywhere}.github-notice{background:#101727;border:1px solid #394760;border-radius:9px;padding:10px;overflow-wrap:anywhere;font-size:12px;color:#c9d2e9;white-space:pre-wrap}.github-review{max-height:220px;overflow:auto;display:grid;gap:6px;font-size:12px}.github-review details{background:#111929;border-radius:7px;padding:8px;overflow-wrap:anywhere}.github-review summary{cursor:pointer}.github-review pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:120px;overflow:auto;font-size:11px;color:#abb9d8;margin:8px 0 0}.github-auto-label{display:flex!important;align-items:flex-start;gap:9px!important;line-height:1.5}.github-auto-label input{margin-top:4px}.agent-file-diff{border:1px solid #3a455e;border-radius:8px;padding:8px;margin:5px 0;background:#111827}.agent-file-diff summary{cursor:pointer;color:#cdd6ee;font-size:11px;overflow-wrap:anywhere}.agent-file-diff strong{display:block;font-size:11px;color:#c1b3ff;margin:8px 0 4px}.agent-file-diff pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;font-size:10px;margin:0}.github-dialog-inner [hidden]{display:none!important}
-</style></head><body><div class="app">
+#workspaceLockDialog{width:min(430px,calc(100vw - 28px));max-height:calc(100dvh - 24px);overflow:auto;z-index:10001}
+.workspace-lock-content{display:grid;gap:12px;padding:16px;color:var(--text)}.workspace-lock-content h2{font-size:18px;margin:0}.workspace-lock-content p{margin:0;color:var(--muted);font-size:13px;line-height:1.65}.workspace-lock-content .btn{min-height:44px;white-space:normal;text-align:center}
+</style></head><body><div class="app" inert>
 <header class="top"><div class="brand"><span class="mark"><i class="fa-solid fa-code"></i></span><span class="brand-copy"><span class="brand-title">QUANTUM STUDIO</span><small>BUILD · CODE · CREATE</small></span></div><label class="project-switcher" for="projectSelect"><span class="project-label">PROJECT</span><span class="project-control"><select id="projectSelect" class="project-select" aria-label="Switch project"></select></span></label><div class="actions"><button class="btn" id="back" aria-label="Back to Quantum Core AI" title="Back to Quantum Core AI">← <span class="hide-mobile">Quantum Core</span></button><button class="btn" id="import" aria-label="Import project" title="Import project"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3h6l3 3v15H9v-5M18 3v4h3M3 12h11m-4-4 4 4-4 4"/></svg><span class="hide-mobile"> Import</span></button><button class="btn" id="undoChanges" aria-label="Undo agent changes" title="Undo agent changes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10h10a7 7 0 1 1 0 14" transform="translate(0 -3)"/><path d="m3 7 5-5M3 7l5 5"/></svg><span class="hide-mobile"> Undo</span></button><button class="btn" id="export" aria-label="Export project" title="Export project"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v4M12 3v4h3M6 3v18h9v-4m-4-4h11m-4-4 4 4-4 4"/></svg><span class="hide-mobile"> Export</span></button><button class="btn primary" id="newProject" aria-label="Create project" title="Create project">+ <span class="hide-mobile">New project</span></button></div></header>
 <main class="main"><aside class="side" id="side"><div class="head">PROJECT EXPLORER <span><button class="btn" id="newFile" aria-label="Create file">+ File</button> <button class="btn mobile-only" id="closeFiles" aria-label="Close files">×</button></span></div><div class="project-name" id="projectName">My Project</div><div id="githubBadge" class="github-project-badge" hidden></div><div class="tree" id="tree"></div><div class="side-foot"><button class="btn github-entry" id="githubOpen" aria-label="GitHub repository"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub</button><button class="btn" id="rename" title="Rename project">Rename project</button><button class="btn" id="renameFile">Rename file</button><button class="btn" id="deleteFile">Delete file</button><button class="btn" id="delete">Delete project</button></div></aside>
 <section class="center"><div class="mobile-tabs"><button class="active" data-tab="files">Files</button><button data-tab="code">Code</button><button data-tab="preview">Preview</button><button data-tab="ai">AI</button></div><div class="toolbar"><div class="tabs" id="activeFile">index.html</div><button class="btn" id="codeTab">Code</button><button class="btn" id="previewTab">Preview</button><button class="btn" id="consoleToggle">Console</button><button class="btn primary" id="run">▶ Run</button></div><div class="work"><div class="editor" id="editor"><div id="monacoEditor" style="width:100%;height:100%"></div><textarea id="code" aria-label="Source code editor" spellcheck="false" style="display:none"></textarea></div><div class="preview" id="preview"><iframe id="frame" title="Project preview" sandbox="allow-scripts allow-forms"></iframe></div><div class="console" id="console"><div class="console-log" id="consoleLog">Quantum Studio Project Console\nType help to see available project commands. This is a restricted project console, not a system shell.</div><div class="console-entry"><span>qc $</span><input id="consoleInput" aria-label="Project console command" autocomplete="off" spellcheck="false" placeholder="help, ls, cat index.html, preview, status, clear"></div></div></div></section>
 <aside class="right" id="right"><div class="head">✦ AI DEVELOPER <span><button class="btn" id="clearAI">Clear</button> <button class="btn mobile-only" id="closeAI" aria-label="Close AI">×</button></span></div><div class="agent-mode-switch" role="group" aria-label="Agent mode"><button type="button" id="modeBuild" aria-pressed="true"><i class="fa-solid fa-code" aria-hidden="true"></i> Build</button><button type="button" id="modeResearch" aria-pressed="false"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Research</button></div><div class="intro"><div class="agent-connected"><span class="live-dot"></span> <span id="modeConnection">PROJECT CONNECTED</span></div><strong id="modeTitle">Autonomous Coding Agent</strong><p id="modeDescription">Tell the agent what to build, fix or improve. It scans your project and applies file changes automatically.</p><div class="agent-capabilities" id="buildCapabilities"><span><i class="fa-solid fa-folder-tree"></i> Multi-file</span><span><i class="fa-solid fa-wand-magic-sparkles"></i> Auto-implement</span><span><i class="fa-solid fa-clock-rotate-left"></i> Undo</span></div></div><div class="log" id="log"><div class="bubble">Welcome to Quantum Studio. Select a file and tell me what you want to build.</div></div><div class="agent"><textarea id="prompt" aria-label="Coding agent request" placeholder="Ask Quantum AI to build or debug something..."></textarea><div class="agent-foot"><span id="modePrivacy"><i class="fa-solid fa-shield-halved"></i> Changes are reversible</span><button class="btn primary" id="ask"><i class="fa-solid fa-wand-magic-sparkles"></i> Implement</button></div></div></aside></main>
 <footer class="bottom"><span id="save">● Saved locally</span><span id="lang">HTML · UTF-8</span></footer></div><input type="file" id="fileImport" accept=".zip,.json,.qstudio.json,application/zip" hidden><div id="toast" role="status" aria-live="polite"></div>
+<dialog id="workspaceLockDialog" class="workspace-dialog" aria-labelledby="workspaceLockTitle" aria-describedby="workspaceLockMessage">
+  <div class="workspace-lock-content"><h2 id="workspaceLockTitle">Workspace protected</h2><p id="workspaceLockMessage" role="alert"></p>
+  <button type="button" class="btn" id="workspaceRecovery">Download current project backup</button>
+  <button type="button" class="btn primary" id="workspaceReload">Reload latest saved workspace</button></div>
+</dialog>
 <dialog id="workspaceDialog" class="workspace-dialog" aria-labelledby="dialogTitle" aria-describedby="dialogDescription">
  <form id="workspaceDialogForm" novalidate>
   <h2 id="dialogTitle"></h2><p id="dialogDescription"></p>
@@ -325,7 +332,29 @@ const $=id=>document.getElementById(id),STORE="qc_studio_projects_v1",ACTIVE="qc
 let projects=[],project=null,file=null,history=[],undoStack=[],timer=null,monacoEditor=null,activeSection="files",activeJob=null,agentMode="build",agentDrafts={build:"",research:""};
 const agentStates=new Map(),own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 function sameFiles(a,b){const keys=Object.keys(a);return keys.length===Object.keys(b).length&&keys.every(k=>own(b,k)&&a[k]===b[k]);}
-function persistProjects(next=projects){localStorage.setItem(STORE,JSON.stringify(next));try{localStorage.setItem(ACTIVE,project.id)}catch(e){}}
+const WORKSPACE_LOCK="quantum-studio-workspace-writer-v1";
+let storageBaseline=null,writeOwner=false,storageConflict=false,releaseWorkspaceLock=null,booted=false;
+function blockWorkspace(message){
+  storageConflict=true;clearTimeout(timer);timer=null;
+  if(project&&file&&own(project.files,file)&&project.files[file]!==editorGet()){project.files[file]=editorGet();project.updated=Date.now();}
+  if(activeJob){activeJob.controller.abort();}
+  $("save").textContent="Not saved — workspace locked";
+  $("workspaceLockMessage").textContent=message;
+  const dialog=$("workspaceLockDialog");if(!dialog.open)dialog.showModal();
+}
+function requireWritableWorkspace(){
+  if(!writeOwner||storageConflict)throw Error("Workspace is locked. Download a backup and reload to continue.");
+  if(localStorage.getItem(STORE)!==storageBaseline){
+    blockWorkspace("Another tab changed the saved workspace. To prevent overwriting newer files, this tab cannot save or commit. Download your current project as a recovery backup before reloading.");
+    throw Error("Workspace changed in another tab. Local edits were not written.");
+  }
+}
+function persistProjects(next=projects){
+  requireWritableWorkspace();
+  const raw=JSON.stringify(next);
+  if(raw!==storageBaseline){localStorage.setItem(STORE,raw);storageBaseline=raw;}
+  try{if(project)localStorage.setItem(ACTIVE,project.id)}catch(e){}
+}
 function switchAgentState(){if(activeJob){activeJob.activity?.dispose();activeJob.controller.abort();activeJob=null;}const state=agentStates.get(project.id)||{history:[],undo:[]};agentStates.set(project.id,state);history=state.history;undoStack=state.undo; agentDrafts={build:project.pendingBuild?.task||"",research:""};$("prompt").value=agentMode==="build"?agentDrafts.build:"";setAgentBusy(false);$("right").classList.remove("has-activity");$("log").textContent="";const welcome=bubble("ai",agentMode==="research"?"Research is read-only. Ask a public question.":project.pendingBuild?.task?"Previous incomplete build draft restored. Review and retry; existing files remain saved.":"Ready to work on "+project.name+".");welcome.dataset.welcome="true";}
 function setAgentBusy(busy){$("ask").disabled=busy;$("modeBuild").disabled=busy;$("modeResearch").disabled=busy;}
 function setAgentMode(mode){
@@ -362,11 +391,16 @@ function toast(t){$("toast").textContent=t;$("toast").classList.add("show");clea
 function name(v){return String(v||"").trim().replace(/[\\\\/:*?"<>|]/g,"-").slice(0,60)||"Untitled"}
 function editorGet(){return monacoEditor?monacoEditor.getValue():$("code").value}
 function editorSet(v){$("code").value=v;if(monacoEditor)monacoEditor.setValue(v)}
-function save(){clearTimeout(timer);timer=null;if(!project)return;if(file&&own(project.files,file))project.files[file]=editorGet();project.updated=Date.now();try{persistProjects();$("save").textContent="● Saved locally"}catch(e){$("save").textContent="Storage full";toast("Storage full. Export a backup.")}}
+function save(){
+  clearTimeout(timer);timer=null;if(!project)return false;
+  if(file&&own(project.files,file)&&project.files[file]!==editorGet()){project.files[file]=editorGet();project.updated=Date.now();}
+  try{persistProjects();$("save").textContent="● Saved locally";return true}
+  catch(e){if(storageConflict||!writeOwner){$("save").textContent="Not saved — workspace locked";}else{$("save").textContent="Storage unavailable";toast("Could not save. Export a backup.");}return false}
+}
 function schedule(){ $("save").textContent="Saving…";clearTimeout(timer);timer=setTimeout(save,350)}
 function languageId(f){let e=(String(f||"").split(".").pop()||"").toLowerCase();return ({html:"html",htm:"html",css:"css",js:"javascript",mjs:"javascript",ts:"typescript",tsx:"typescript",jsx:"javascript",json:"json",py:"python",md:"markdown",xml:"xml",yaml:"yaml",yml:"yaml",sql:"sql",sh:"shell"})[e]||"plaintext"}
 function lang(f){let e=(f.split(".").pop()||"").toLowerCase();return ({html:"HTML",htm:"HTML",css:"CSS",js:"JavaScript",ts:"TypeScript",py:"Python",json:"JSON",md:"Markdown"})[e]||"Plain text"}
-function render(){ $("projectName").textContent=project.name;renderGitHubBadge();const picker=$("projectSelect");if(picker){picker.innerHTML="";projects.forEach(p=>{const option=document.createElement("option");option.value=p.id;option.textContent=p.name;picker.append(option)});picker.value=project.id;}$("tree").innerHTML="";Object.keys(project.files).sort().forEach(f=>{let b=document.createElement("button");b.className="file"+(f===file?" active":"");let i=document.createElement("i");i.className="fa-regular fa-file-code";let t=document.createElement("span");t.textContent=f;b.append(i,t);b.onclick=()=>{save();openFile(f)};$("tree").append(b)});$("activeFile").textContent=file||"No file";$("lang").textContent=(file?lang(file):"No file")+" · UTF-8"}
+function render(){ $("projectName").textContent=project.name;renderGitHubBadge();const picker=$("projectSelect");if(picker){picker.innerHTML="";projects.forEach(p=>{const option=document.createElement("option");option.value=p.id;option.textContent=p.name;picker.append(option)});picker.value=project.id;}$("tree").innerHTML="";Object.keys(project.files).sort().forEach(f=>{let b=document.createElement("button");b.className="file"+(f===file?" active":"");let i=document.createElement("i");i.className="fa-regular fa-file-code";let t=document.createElement("span");t.textContent=f;b.append(i,t);b.onclick=()=>{if(save())openFile(f)};$("tree").append(b)});$("activeFile").textContent=file||"No file";$("lang").textContent=(file?lang(file):"No file")+" · UTF-8"}
 function openFile(f){file=f;editorSet(project.files[f]||"");if(monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(f));render();activateSection("code")}
 function showCode(){$("editor").style.display="block";$("preview").style.display="none"}
 function showPreview(){$("editor").style.display="none";$("preview").style.display="block"}
@@ -421,7 +455,7 @@ function deleteCurrentProject(){if(githubBusy){toast("Wait for the GitHub operat
     resetPreview();previewStorage.delete(target);agentStates.delete(target.id);projects=remaining;project=projects[0];switchAgentState();file=Object.keys(project.files)[0];render();openFile(file);save();toast("Project deleted");
   }});
 }
-function switchProject(id){if(!id||id===project.id||!projects.some(p=>p.id===id))return;const section=activeSection;save();resetPreview();project=projects.find(p=>p.id===id);file=Object.keys(project.files||{})[0]||null;switchAgentState();render();editorSet(file?project.files[file]:"");if(file&&monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(file));activateSection(section);if(section==="preview")run();save();toast("Switched to "+project.name)}
+function switchProject(id){if(!id||id===project.id||!projects.some(p=>p.id===id))return;const section=activeSection;if(!save()){render();return;}resetPreview();project=projects.find(p=>p.id===id);file=Object.keys(project.files||{})[0]||null;switchAgentState();render();editorSet(file?project.files[file]:"");if(file&&monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(file));activateSection(section);if(section==="preview")run();save();toast("Switched to "+project.name)}
 function newFile(){
   const target=project;if(Object.keys(target.files).length>=300)return toast("Project file limit reached.");
   openWorkspaceDialog({title:"Create file",description:"Use a project-relative path. Nested folders are supported.",label:"File path",value:"",submit:"Create file",validate:raw=>validManagedPath(raw,target),action:path=>{
@@ -834,7 +868,7 @@ async function askResearch(q){
 }
 async function ask(){
   const q=$("prompt").value.trim();if(!q||activeJob)return;if(agentMode==="research")return askResearch(q);if(q.length>6000)return toast("Keep the task under 6000 characters.");
-  save();try{rememberBuild(project,{task:q,created:Date.now()});}catch(e){return toast("Could not save build checkpoint. Export a backup before requesting changes.");}const job={projectId:project.id,sourceFile:file,base:{...project.files},controller:new AbortController(),applied:false};activeJob=job;
+  if(!save())return;try{rememberBuild(project,{task:q,created:Date.now()});}catch(e){return toast("Could not save build checkpoint. Export a backup before requesting changes.");}const job={projectId:project.id,sourceFile:file,base:{...project.files},controller:new AbortController(),applied:false};activeJob=job;
   $("prompt").value="";agentDrafts[agentMode]="";bubble("user",q);job.activity=createAgentActivity(job);setAgentBusy(true);
   const activity=job.activity;activity.add("context_preparing","Preparing project context","Collecting the file manifest and relevant complete source files.");
   const timeout=setTimeout(()=>job.controller.abort(),180000);
@@ -850,7 +884,7 @@ async function ask(){
     const answer=await readAgentStream(response,event=>{if(activeJob===job&&project.id===job.projectId)activity.add(event.stage||"server_status",event.status,typeof event.detail==="string"?event.detail:"");});
     if(activeJob!==job||project.id!==job.projectId)return;if(job.controller.signal.aborted)throw new DOMException("Stopped","AbortError");
     activity.add("workspace_validation","Validating workspace changes","Checking file paths, permissions, current project state and supported source syntax before applying any edits.");
-    save();if(!sameFiles(project.files,job.base))throw Error("Project was edited while AI was working. No files changed; retry against the latest files.");
+    if(!save())throw Error("Workspace is not writable. No agent files changed.");if(!sameFiles(project.files,job.base))throw Error("Project was edited while AI was working. No files changed; retry against the latest files.");
     const result=extractAgentPayload(answer);if(!result)throw Error("Invalid structured AI response. No files changed.");
     const {next,changed,verification}=stageOperations(result,job.base,context.sent);
     activity.add("workspace_staged","Workspace changes staged",changed.length+" file change(s) passed local workspace checks. Nothing has been applied yet.",changed.map(x=>(x.type==="delete"?"Delete · ":x.type==="create"?"Create · ":"Update · ")+x.path));
@@ -1013,6 +1047,7 @@ async function reviewGitChanges(){
 }
 async function commitGitHub(target,changes,message){
   if(githubBusy)throw Error("Another GitHub operation is running.");
+  requireWritableWorkspace();
   const g=target.github;if(!g?.snapshot?.writable)throw Error("Repository is not connected for writes.");
   if(!g.pending&&!changes?.length)throw Error("No changes to commit.");
   setGithubBusy(true);
@@ -1042,7 +1077,46 @@ $("githubCommit").onclick=async()=>{const r=githubReviewData;if(!r||r.origin!==p
 $("githubResume").onclick=async()=>{if(!project.github?.pending)return;try{await commitGitHub(project,null,"");}catch{}};
 
 function initMonaco(){const loader=document.createElement("script");loader.src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js";loader.onload=()=>{try{window.require.config({paths:{vs:"https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs"}});window.require(["vs/editor/editor.main"],()=>{try{monacoEditor=window.monaco.editor.create($("monacoEditor"),{value:editorGet(),language:languageId(file),ariaLabel:"Source code editor",theme:"vs-dark",automaticLayout:true,fontSize:13,lineNumbersMinChars:4,glyphMargin:false,lineDecorationsWidth:12,minimap:{enabled:false},wordWrap:"on",scrollBeyondLastLine:false,renderLineHighlight:"line",padding:{top:14,bottom:14},fontFamily:"Consolas, 'Courier New', monospace"});monacoEditor.onDidChangeModelContent(()=>{$("code").value=monacoEditor.getValue();schedule()});$("monacoEditor").style.display="block";$("code").style.display="none"}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block";toast("Editor fallback enabled: "+e.message)}},()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco unavailable. Basic editor enabled.")})}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block"}};loader.onerror=()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco could not load. Basic editor enabled.")};document.head.appendChild(loader)}
-function load(){try{projects=JSON.parse(localStorage.getItem(STORE)||"[]")}catch(e){projects=[]}if(!Array.isArray(projects)||!projects.length)projects=[{id:"p"+Date.now(),name:"My First Website",files:{...starter},updated:Date.now()}];project=projects.find(p=>p.id===localStorage.getItem(ACTIVE))||projects[0];if(!project.files)project.files={...starter};file=Object.keys(project.files)[0]||null;render();if(file)editorSet(project.files[file]);save()}
-$("back").onclick=()=>location.href="/";$("projectSelect").onchange=e=>switchProject(e.target.value);$("closeFiles").onclick=()=>activateSection("code");$("closeAI").onclick=()=>activateSection("code");$("newProject").onclick=newProject;$("newFile").onclick=newFile;$("deleteFile").onclick=deleteCurrentFile;$("run").onclick=run;$("consoleToggle").onclick=()=>{$("console").classList.toggle("show");if($("console").classList.contains("show"))$("consoleInput").focus()};$("consoleInput").onkeydown=e=>{if(e.key==="Enter"){const v=e.target.value;e.target.value="";consoleCommand(v)}};$("codeTab").onclick=()=>activateSection("code");$("previewTab").onclick=()=>activateSection("preview");$("export").onclick=exportProject;$("import").onclick=()=>$("fileImport").click();$("undoChanges").onclick=()=>undoChanges();$("renameFile").onclick=renameFile;$("fileImport").onchange=e=>{if(e.target.files[0])importProject(e.target.files[0]);e.target.value=""};$("code").oninput=schedule;$("modeBuild").onclick=()=>setAgentMode("build");$("modeResearch").onclick=()=>setAgentMode("research");$("ask").onclick=ask;$("prompt").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask()}};$("rename").onclick=renameProject;$("delete").onclick=deleteCurrentProject;$("clearAI").onclick=()=>{if(activeJob){activeJob.activity?.dispose();activeJob.controller.abort();activeJob=null;setAgentBusy(false);}if(agentMode==="build"){history.splice(0);try{rememberBuild(project,null)}catch{}}$("right").classList.remove("has-activity");$("log").innerHTML="";bubble("ai","Conversation cleared.")};document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>activateSection(b.dataset.tab));load();activateSection((()=>{try{return localStorage.getItem(ACTIVE_SECTION_KEY)||"files"}catch(e){return "files"}})(),false);switchAgentState();if(activeSection==="preview")run();initMonaco();if(new URLSearchParams(location.search).has("github")||localStorage.getItem(GIT_IMPORT_DRAFT)||project?.github?.pending)setTimeout(openGithubDialog,200);window.addEventListener("resize",()=>activateSection(activeSection,false));window.addEventListener("beforeunload",save);
+function load(){
+  storageBaseline=localStorage.getItem(STORE);let corrupt=false;
+  try{projects=JSON.parse(storageBaseline||"[]");if(!Array.isArray(projects))throw Error("Invalid project storage");}catch(e){projects=[];corrupt=true;}
+  if(!projects.length)projects=[{id:"p"+Date.now(),name:"My First Website",files:{...starter},updated:Date.now()}];
+  project=projects.find(p=>p.id===localStorage.getItem(ACTIVE))||projects[0];
+  if(!project.files)project.files={...starter};file=Object.keys(project.files)[0]||null;render();if(file)editorSet(project.files[file]);
+  if(corrupt){blockWorkspace("The saved workspace could not be read safely. Its stored data was not replaced. Keep a browser backup before attempting recovery.");return;}
+  if(writeOwner)save();
+}
+function downloadWorkspaceRecovery(){
+  if(!project)return;
+  if(file&&own(project.files,file))project.files[file]=editorGet();
+  const snapshot={format:"quantum-studio-project",name:project.name+" Recovery",files:{...project.files}};
+  downloadBlob(new Blob([JSON.stringify(snapshot)],{type:"application/json"}),name(project.name)+"-recovery.qstudio.json");
+}
+$("workspaceRecovery").onclick=downloadWorkspaceRecovery;
+$("workspaceReload").onclick=()=>{if(!project||JSON.stringify(projects)===storageBaseline||!writeOwner||confirm("Reloading discards any unsaved edits in this tab. Download a recovery backup first if needed. Continue?"))location.reload();};
+$("workspaceLockDialog").addEventListener("cancel",e=>e.preventDefault());
+function startWorkspace(owner,message){
+  if(booted)return;booted=true;writeOwner=owner;
+  try{
+    load();activateSection((()=>{try{return localStorage.getItem(ACTIVE_SECTION_KEY)||"files"}catch(e){return "files"}})(),false);switchAgentState();
+    if(!owner)blockWorkspace(message);
+    else if(!storageConflict){if(activeSection==="preview")run();initMonaco();if(new URLSearchParams(location.search).has("github")||localStorage.getItem(GIT_IMPORT_DRAFT)||project?.github?.pending)setTimeout(()=>{if(!storageConflict)openGithubDialog()},200);}
+  }catch(e){blockWorkspace("Workspace storage is unavailable. Your saved files were not replaced. Reload after restoring browser storage.");}
+  finally{document.querySelector(".app").inert=false;}
+}
+function acquireWorkspace(){
+  if(!navigator.locks?.request){startWorkspace(false,"Your browser does not support safe workspace locking. Open Quantum Studio in an updated browser to edit. Existing files can still be backed up.");return;}
+  navigator.locks.request(WORKSPACE_LOCK,{mode:"exclusive",ifAvailable:true},lock=>{
+    if(!lock){startWorkspace(false,"Quantum Studio is already open in another tab. This tab is read-only to protect your local files. Close the other Studio tab, then reload.");return;}
+    return new Promise(resolve=>{releaseWorkspaceLock=resolve;startWorkspace(true);});
+  }).catch(()=>startWorkspace(false,"The workspace lock could not be acquired. Close other Studio tabs and reload."));
+}
+window.addEventListener("storage",event=>{
+  if(booted&&writeOwner&&!storageConflict&&(event.key===STORE||event.key===null)&&localStorage.getItem(STORE)!==storageBaseline)
+    blockWorkspace("Another tab changed the saved workspace. To prevent overwriting newer files, this tab cannot save or commit. Download your current project as a recovery backup before reloading.");
+});
+window.addEventListener("pagehide",()=>{if(writeOwner&&!storageConflict)save();writeOwner=false;if(releaseWorkspaceLock){releaseWorkspaceLock();releaseWorkspaceLock=null;}});
+window.addEventListener("pageshow",event=>{if(event.persisted)location.reload();});
+$("back").onclick=()=>location.href="/";$("projectSelect").onchange=e=>switchProject(e.target.value);$("closeFiles").onclick=()=>activateSection("code");$("closeAI").onclick=()=>activateSection("code");$("newProject").onclick=newProject;$("newFile").onclick=newFile;$("deleteFile").onclick=deleteCurrentFile;$("run").onclick=run;$("consoleToggle").onclick=()=>{$("console").classList.toggle("show");if($("console").classList.contains("show"))$("consoleInput").focus()};$("consoleInput").onkeydown=e=>{if(e.key==="Enter"){const v=e.target.value;e.target.value="";consoleCommand(v)}};$("codeTab").onclick=()=>activateSection("code");$("previewTab").onclick=()=>activateSection("preview");$("export").onclick=exportProject;$("import").onclick=()=>$("fileImport").click();$("undoChanges").onclick=()=>undoChanges();$("renameFile").onclick=renameFile;$("fileImport").onchange=e=>{if(e.target.files[0])importProject(e.target.files[0]);e.target.value=""};$("code").oninput=schedule;$("modeBuild").onclick=()=>setAgentMode("build");$("modeResearch").onclick=()=>setAgentMode("research");$("ask").onclick=ask;$("prompt").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask()}};$("rename").onclick=renameProject;$("delete").onclick=deleteCurrentProject;$("clearAI").onclick=()=>{if(activeJob){activeJob.activity?.dispose();activeJob.controller.abort();activeJob=null;setAgentBusy(false);}if(agentMode==="build"){history.splice(0);try{rememberBuild(project,null)}catch{}}$("right").classList.remove("has-activity");$("log").innerHTML="";bubble("ai","Conversation cleared.")};document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>activateSection(b.dataset.tab));acquireWorkspace();window.addEventListener("resize",()=>{if(booted)activateSection(activeSection,false)});window.addEventListener("beforeunload",event=>{if(!booted||!writeOwner)return;const saved=save();if(!saved&&project&&JSON.stringify(projects)!==storageBaseline){event.preventDefault();event.returnValue="";}});
 })();
 </script></body></html>
