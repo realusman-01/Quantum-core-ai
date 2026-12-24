@@ -157,7 +157,7 @@ env.INFERAFT_API_KEY='test-key-not-real';
 env.INFERAFT_STUDIO_PILOT_EMAIL='pilot@example.invalid';
 const pilotUser={id:'pilot-user',email:'pilot@example.invalid',email_confirmed_at:'2026-12-01T00:00:00Z'};
 const deepseek=(patch=valid,finish='stop')=>({choices:[{finish_reason:finish,message:{content:JSON.stringify(patch),reasoning_content:'PRIVATE_REASONING'}}]});
-const runPilot=async({reply=deepseek(),identity=pilotUser,quota=1,guest=false,gemini=candidate(),payload=body,openRouterReplies=[]}={})=>{
+const runPilot=async({reply=deepseek(),identity=pilotUser,quota=1,guest=false,gemini=candidate(),payload=body,openRouterReplies=[],freeRemaining=50}={})=>{
  const requests=[];
  const runner=mockChat(async (url,opt)=>{
   if(url.includes('/auth/v1/user'))return j(identity);
@@ -167,6 +167,7 @@ const runPilot=async({reply=deepseek(),identity=pilotUser,quota=1,guest=false,ge
    requests.push({provider:'deepseek',body:JSON.parse(opt.body),redirect:opt.redirect});
    return reply instanceof Response ? reply : j(reply);
   }
+  if(url==='https://openrouter.ai/api/v1/key')return j({data:{free_model_daily_requests:{limit:50,remaining:freeRemaining},label:'PRIVATE_KEY_LABEL'}});
   if(url==='https://openrouter.ai/api/v1/chat/completions'){
    const b=JSON.parse(opt.body);
    const index=requests.filter(r=>r.provider==='openrouter').length;
@@ -252,6 +253,18 @@ for(const args of [{guest:true},{identity:{...pilotUser,email:'someone@example.i
  pilot=await runPilot({...args,payload:{...body,studioBackupTest:true}});
  assert.deepEqual(pilot.requests.map(r=>r.provider),['gemini']);
 }
+pilot=await runPilot({reply:j({},402),freeRemaining:0});
+assert.deepEqual(pilot.requests.map(r=>r.provider),['deepseek','gemini']);
+assert(!JSON.stringify(pilot.events).includes('PRIVATE_KEY_LABEL'));
+const orWarnings=[], originalWarn=console.warn;
+console.warn=(...args)=>orWarnings.push(args);
+try{
+ pilot=await runPilot({reply:j({},402),openRouterReplies:[j({error:{message:'No endpoints found matching your data policy PRIVATE_CONTENT'}},404),new Response(JSON.stringify({error:{message:'Provider returned error',metadata:{limit_source:'upstream_provider_shared_pool',raw:'PRIVATE_CONTENT'}}}),{status:429,headers:{'Retry-After':'60'}})]});
+ assert.deepEqual(pilot.requests.map(r=>r.provider),['deepseek','openrouter','openrouter','gemini']);
+ assert(orWarnings.some(w=>w[1]?.reason==='no_eligible_data_policy'));
+ assert(orWarnings.some(w=>w[1]?.reason==='upstream_provider_limit'&&w[1]?.retryAfterSeconds===60));
+ assert(!JSON.stringify(orWarnings).includes('PRIVATE_CONTENT'));
+}finally{console.warn=originalWarn;}
 delete env.OPENROUTER_API_KEY;
 console.log('OpenRouter free chain PASS: provider order, exact zero-cost IDs/filter, identity, quota, full-context repair, policy stop, fallback to Gemini');
 Date.now=()=>Date.parse('2027-03-30T00:00:00Z');

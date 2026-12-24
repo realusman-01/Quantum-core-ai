@@ -440,6 +440,7 @@ const STUDIO_RESPONSE_SCHEMA = {
 };
 const STUDIO_FINISH_REASONS = new Set(['FINISH_REASON_UNSPECIFIED','STOP','MAX_TOKENS','SAFETY','RECITATION','LANGUAGE','OTHER','BLOCKLIST','PROHIBITED_CONTENT','SPII','MALFORMED_FUNCTION_CALL','IMAGE_SAFETY','IMAGE_PROHIBITED_CONTENT','IMAGE_OTHER','NO_IMAGE','IMAGE_RECITATION','UNEXPECTED_TOOL_CALL','TOO_MANY_TOOL_CALLS','MISSING_THOUGHT_SIGNATURE','MALFORMED_RESPONSE','ESCALATION','PUP_LIMITED_DISABLED','CONTINUATION']);
 const STUDIO_BLOCK_REASONS = new Set(['BLOCK_REASON_UNSPECIFIED','SAFETY','OTHER','BLOCKLIST','PROHIBITED_CONTENT','IMAGE_SAFETY']);
+const STUDIO_PROVIDER_REASONS=new Set(['local_pilot_quota','account_daily_limit','platform_rate_limit','upstream_provider_limit','no_eligible_data_policy','no_eligible_parameters','no_eligible_price','no_endpoint','provider_http_unknown','key_preflight_rejected']);
 class StudioFailure extends Error {
   constructor(category, details={}) {
     super(category);
@@ -447,6 +448,9 @@ class StudioFailure extends Error {
     if (Number.isInteger(details.status) && details.status>=100 && details.status<=599) this.status=details.status;
     if (details.finishReason) this.finishReason=STUDIO_FINISH_REASONS.has(details.finishReason)?details.finishReason:'unknown';
     if (details.blockReason) this.blockReason=STUDIO_BLOCK_REASONS.has(details.blockReason)?details.blockReason:'unknown';
+    if (STUDIO_PROVIDER_REASONS.has(details.reason))this.reason=details.reason;
+    if(Number.isInteger(details.retryAfterSeconds)&&details.retryAfterSeconds>=0&&details.retryAfterSeconds<=604800)this.retryAfterSeconds=details.retryAfterSeconds;
+    if(Number.isInteger(details.resetAt)&&details.resetAt>0&&details.resetAt<10000000000000)this.resetAt=details.resetAt;
     if (details.repairFailed) this.repairFailed=true;
   }
 }
@@ -454,7 +458,7 @@ function studioDiagnostic(error) {
   // Only application-assigned category and allowlisted provider metadata;
   // never serialize an Error, URL, response body, path, prompt or file content.
   if (!(error instanceof StudioFailure)) return {category:'unexpected'};
-  return {category:error.category,...(error.status?{status:error.status}:{}),...(error.finishReason?{finishReason:error.finishReason}:{}),...(error.blockReason?{blockReason:error.blockReason}:{}),...(error.repairFailed?{repairFailed:true}:{})};
+  return {category:error.category,...(error.status?{status:error.status}:{}),...(error.finishReason?{finishReason:error.finishReason}:{}),...(error.blockReason?{blockReason:error.blockReason}:{}),...(error.repairFailed?{repairFailed:true}:{}),...(error.reason?{reason:error.reason}:{}),...(error.retryAfterSeconds!=null?{retryAfterSeconds:error.retryAfterSeconds}:{}),...(error.resetAt?{resetAt:error.resetAt}:{})};
 }
 const INFERAFT_STUDIO_MODEL = 'deepseek-v4.1-flash';
 const INFERAFT_FREE_PILOT_END = Date.parse('2027-03-30T00:00:00Z');
@@ -501,6 +505,43 @@ async function callStudioInferaft(requestContents, instruction, maxTokens, signa
   try {data=await response.json();} catch {throw new StudioFailure(signal.aborted?'timeout':'provider_envelope');}
   return studioInferaftPayload(data);
 }
+// Read only the documented counter from the key metadata. Never log the
+// response, key label, balance, identity, token or any user context.
+async function studioOpenRouterAllowance() {
+  const abort=new AbortController(), timer=setTimeout(()=>abort.abort(),5000);
+  try{
+    const response=await fetch('https://openrouter.ai/api/v1/key',{method:'GET',redirect:'error',signal:abort.signal,headers:{Authorization:'Bearer '+process.env.OPENROUTER_API_KEY}});
+    if(!response.ok){
+      console.warn('[Studio Agent] OpenRouter quota metadata unavailable',{status:response.status});
+      if([401,402,403,429].includes(response.status))throw new StudioFailure('provider_http',{status:response.status,reason:'key_preflight_rejected'});
+      return;
+    }
+    const data=await response.json(), count=data?.data?.free_model_daily_requests;
+    if(!count||!Number.isInteger(count.limit)||count.limit<1||!Number.isInteger(count.remaining)||count.remaining<0||count.remaining>count.limit)return;
+    console.info('[Studio Agent] OpenRouter daily quota',{limit:count.limit,remaining:count.remaining});
+    if(count.remaining===0)throw new StudioFailure('provider_http',{status:429,reason:'account_daily_limit'});
+  }catch(error){if(error instanceof StudioFailure)throw error;console.warn('[Studio Agent] OpenRouter quota metadata unavailable');}
+  finally{clearTimeout(timer);}
+}
+function openRouterFailureDetails(status,data,headers){
+  const err=data?.error, metadata=err?.metadata||{}, message=typeof err?.message==='string'?err.message.slice(0,512):'';
+  const source=metadata.limit_source;
+  let reason='provider_http_unknown';
+  if(status===429){
+    if(source==='upstream_provider_shared_pool'||metadata.provider_code!=null)reason='upstream_provider_limit';
+    else if(/daily|per day/i.test(message))reason='account_daily_limit';
+    else if(headers?.get('x-ratelimit-limit')!=null)reason='platform_rate_limit';
+  }else if(status===404||status===503){
+    if(/data policy|zero data retention|data collection/i.test(message))reason='no_eligible_data_policy';
+    else if(/parameters|response format|structured output/i.test(message))reason='no_eligible_parameters';
+    else if(/pricing|price|cost/i.test(message))reason='no_eligible_price';
+    else if(/no endpoints/i.test(message))reason='no_endpoint';
+  }
+  const rawRetry=headers?.get('retry-after');
+  const retry=rawRetry&&/^\d+$/.test(rawRetry)?Number(rawRetry):rawRetry?Math.ceil((Date.parse(rawRetry)-Date.now())/1000):Number(metadata.retry_after_seconds);
+  const reset=Number(headers?.get('x-ratelimit-reset'));
+  return {status,reason,retryAfterSeconds:retry,resetAt:reset};
+}
 async function callStudioOpenRouter(model, requestContents, instruction, maxTokens, signal) {
   if (!studioOpenRouterModel(model)) throw new StudioFailure('provider_unconfigured');
   const messages=[{role:'system',content:instruction+'\nReturn exactly one JSON object with summary and operations; each write must contain complete file content, never partial code or Markdown fences.'},
@@ -512,8 +553,10 @@ async function callStudioOpenRouter(model, requestContents, instruction, maxToke
       provider:{max_price:{prompt:0,completion:0,request:0},data_collection:'deny',zdr:true,require_parameters:true,allow_fallbacks:false}})
   });
   if(!response.ok) {
-    if(response.status===403) throw new StudioFailure('provider_policy',{status:403});
-    throw new StudioFailure('provider_http',{status:response.status});
+    let failure;try{failure=await response.json();}catch{}
+    const details=openRouterFailureDetails(response.status,failure,response.headers);
+    if(response.status===403)throw new StudioFailure('provider_policy',details);
+    throw new StudioFailure('provider_http',details);
   }
   let data;
   try {data=await response.json();} catch {throw new StudioFailure(signal.aborted?'timeout':'provider_envelope');}
@@ -521,7 +564,7 @@ async function callStudioOpenRouter(model, requestContents, instruction, maxToke
   if(data.error){
     const code=Number(data.error.code);
     if(code===403)throw new StudioFailure('provider_policy',{status:403});
-    if([401,402,429,500,502,503,504].includes(code))throw new StudioFailure('provider_http',{status:code});
+    if([401,402,404,429,500,502,503,504].includes(code))throw new StudioFailure('provider_http',openRouterFailureDetails(code,data,response.headers));
     throw new StudioFailure('provider_envelope');
   }
   if(data.choices?.[0]?.finish_reason==='content_filter'||data.choices?.[0]?.message?.refusal)throw new StudioFailure('provider_policy');
@@ -1587,7 +1630,7 @@ export default {
             const candidates=[...(useInferaft?[INFERAFT_STUDIO_MODEL]:[]),...(useOpenRouter?OPENROUTER_STUDIO_MODELS:[]),...agentChain];
             const deadline=Date.now()+(useOpenRouter?155000:145000);
             const triedOpenRouter=new Set();
-            let openRouterDeadline=0, openRouterBlocked=false, policyBlocked=false;
+            let openRouterDeadline=0, openRouterBlocked=false, policyBlocked=false, openRouterQuotaChecked=false;
             const nextOpenRouter=()=>useOpenRouter&&!openRouterBlocked&&(openRouterDeadline===0||openRouterDeadline-Date.now()>4000)?OPENROUTER_STUDIO_MODELS.find(m=>!triedOpenRouter.has(m)):undefined;
             const nextProvider=()=>nextOpenRouter()||agentChain[0];
             let transientModel = null;
@@ -1597,8 +1640,13 @@ export default {
                 if(openRouterBlocked||triedOpenRouter.has(model)) throw new StudioFailure('provider_unavailable');
                 triedOpenRouter.add(model);
                 if(!openRouterDeadline)openRouterDeadline=Math.min(deadline-50000,Date.now()+50000);
+                if(!openRouterQuotaChecked){
+                  openRouterQuotaChecked=true;
+                  try{await studioOpenRouterAllowance();}
+                  catch(error){openRouterBlocked=true;throw error;}
+                }
                 try{await consumeRateLimit(req,{kind:'user',id:userId},'studio_openrouter_pilot',20);}
-                catch{openRouterBlocked=true;throw new StudioFailure('provider_http',{status:429});}
+                catch{openRouterBlocked=true;throw new StudioFailure('provider_http',{status:429,reason:'local_pilot_quota'});}
               }
               const remaining=(isOpenRouter?Math.min(deadline,openRouterDeadline):deadline)-Date.now();
               if (remaining < 1000) throw new StudioFailure('deadline');
