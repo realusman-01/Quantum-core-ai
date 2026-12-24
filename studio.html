@@ -737,25 +737,90 @@ function openPreview(){
   // An automatically prepared frame is already current; do not reload it
   // just because the user moves from AI to Preview.
   if((!activePreview||activePreview.project!==project)&&save()){
-    if(!refreshPreview()){activateSection("preview");return toast("Create index.html before running the preview.");}
+    if(!refreshPreview()){activateSection("preview");return toast("Create index.html, src/main.jsx or App.tsx to preview.");}
   }
   activateSection("preview");
 }
 function run(){
   if(!save())return;
-  if(!refreshPreview())return toast("Create index.html before running the preview.");
+  if(!refreshPreview())return toast("Create index.html, src/main.jsx or App.tsx to preview.");
   activateSection("preview");
   toast("Preview refreshed");
 }
 // Refreshing automatically must not steal the active mobile tab or save the editor again.
+// Keep static HTML on the existing renderer. Framework projects opt in with
+// a local JSX/TS entry or a React module referenced by their HTML.
+function frameworkEntry(files,html){
+  if(html){
+    if(!/<script\b/i.test(html))return null;
+    const template=document.createElement("template");template.innerHTML=html;
+    for(const script of template.content.querySelectorAll("script[src]")){
+      const entry=resolvePreviewPath(script.getAttribute("src"));
+      if(!entry||!own(files,entry))continue;
+      if(/\.(jsx|tsx|ts)$/.test(entry)||(script.type==="module"&&/['"]react(?:-dom)?(?:\/[^'"]+)?['"]/.test(files[entry])))return {entry,component:false};
+    }
+    return null;
+  }
+  for(const dir of ["src/",""])for(const name of ["main","index","App","app"])for(const ext of ["tsx","jsx","ts","js"]){
+    const entry=dir+name+"."+ext;
+    if(own(files,entry)&&(ext!=="js"||/['"]react(?:-dom)?[/'"]/.test(files[entry])))
+      return {entry,component:name.toLowerCase()==="app"};
+  }
+  return null;
+}
+function frameworkGraph(files,entry){
+  const modules=Object.create(null);
+  function visit(path){
+    if(own(modules,path)||sensitivePath(path)||!safeProjectPath(path))return;
+    const code=files[path],links=Object.create(null);
+    modules[path]={code,links};
+    if(/\.(css|json)$/.test(path))return;
+    const imports=/(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["']((?:\.{1,2}\/|\/|@\/)[^"'\r\n]{1,180})["']/g;
+    for(const [,id] of code.matchAll(imports)){
+      const parts=id.startsWith("@/")?["src"]:id.startsWith("/")?[]:path.split("/").slice(0,-1);
+      let valid=true;
+      for(const piece of id.replace(/^@\//,"").split("/")){
+        if(piece===".."){if(!parts.length){valid=false;break}parts.pop();}
+        else if(piece&&piece!==".")parts.push(piece);
+      }
+      if(!valid)continue;
+      const base=parts.join("/");
+      const target=["",".tsx",".ts",".jsx",".js",".mjs",".json","/index.tsx","/index.jsx","/index.ts","/index.js"].map(ext=>base+ext).find(p=>own(files,p));
+      if(!target||!safeProjectPath(target)||sensitivePath(target)||! /\.(?:[jt]sx?|[cm]js|css|json)$/.test(target))continue;
+      links[id]=target;visit(target);
+    }
+  }
+  visit(entry);return modules;
+}
+function prepareFrameworkPreview(doc,config,files){
+  const modules=frameworkGraph(files,config.entry);
+  for(const node of doc.querySelectorAll("script,iframe,object,embed,base"))node.remove();
+  for(const link of doc.querySelectorAll('link[rel~="stylesheet"][href]')){
+    const path=resolvePreviewPath(link.getAttribute("href"));
+    if(path&&own(files,path)&&/\.css$/.test(path)&&!sensitivePath(path)){
+      const style=doc.createElement("style");style.textContent=files[path].replace(/<\/style/gi,"<\\/style");link.replaceWith(style);
+    }else link.remove();
+  }
+  if(!doc.getElementById("root")){const root=doc.createElement("div");root.id="root";doc.body.append(root);}
+  doc.querySelectorAll('[id="qc-modules"]').forEach(node=>node.removeAttribute("id"));
+  const data=doc.createElement("script");data.type="application/json";data.id="qc-modules";
+  data.textContent=safePreviewJSON({...config,modules});doc.body.append(data);
+  const script=doc.createElement("script");script.src=new URL("/vendor/studio-runtime.js",location.href).href;
+  script.setAttribute("onerror","console.error('Studio runtime failed to load. Retry Run.')");
+  doc.body.append(script);
+}
 function refreshPreview(){
   const htmlFile=project.files["index.html"]??project.files["index.htm"];
-  if(typeof htmlFile!=="string"||!htmlFile){resetPreview();$("consoleLog").textContent="No browser preview available. Create index.html to run the preview.";return false;}
+  const framework=frameworkEntry(project.files,htmlFile);
+  if(!framework&&(typeof htmlFile!=="string"||!htmlFile)){resetPreview();$("consoleLog").textContent="No browser preview available. Create index.html to run the preview.";return false;}
   const closeScript="<"+"/script>";
   const monitor="<script>(function(){var send=function(type,args){try{parent.postMessage({kind:'qc-preview',type:type,message:Array.prototype.map.call(args,function(x){try{return typeof x==='string'?x:JSON.stringify(x)}catch(e){return String(x)}}).join(' ')},'*')}catch(e){}};var oldLog=console.log,oldWarn=console.warn,oldError=console.error;console.log=function(){send('log',arguments);oldLog.apply(console,arguments)};console.warn=function(){send('warn',arguments);oldWarn.apply(console,arguments)};console.error=function(){send('error',arguments);oldError.apply(console,arguments)};window.onerror=function(message,source,line,col,error){send('error',[message+' (line '+line+', column '+(col||0)+')'+(error&&error.stack?'\\n'+error.stack:'')])};window.onunhandledrejection=function(event){send('error',[event.reason&&event.reason.stack||event.reason&&event.reason.message||event.reason||'Unhandled promise rejection'])};window.addEventListener('error',function(event){if(event.target&&event.target!==window){var target=event.target;send('error',['Resource failed to load: '+(target.src||target.href||target.tagName)])}},true)})();"+closeScript;
 
-  const doc=new DOMParser().parseFromString(htmlFile,"text/html"),used=new Set(),warnings=[];
+  const doc=new DOMParser().parseFromString(htmlFile||"<div id=root></div>","text/html"),used=new Set(),warnings=[];
   doc.querySelectorAll("base").forEach(node=>node.remove());
+  if(framework){
+    prepareFrameworkPreview(doc,framework,project.files);
+  }else{
   function local(ref){return resolvePreviewPath(ref)}
   function styleNode(path){const node=doc.createElement("style");node.textContent=project.files[path].replace(/<\/style/gi,"<\\/style");if(/url\s*\([^)]*\)/i.test(node.textContent))warnings.push(path+": relative CSS assets may not resolve in the sandbox.");return node;}
   function inlineScript(node,path){
@@ -769,6 +834,7 @@ function refreshPreview(){
   if(cssPath&&!used.has(cssPath))doc.head.append(styleNode(cssPath));
   const jsPath=["script.js","app.js","main.js"].find(p=>own(project.files,p));
   if(jsPath&&!used.has(jsPath)&&!doc.querySelector('script[src]')){const node=doc.createElement("script");inlineScript(node,jsPath);doc.body.append(node)}
+  }
   const monitorNode=doc.createElement("script");monitorNode.textContent=monitor.slice("<script>".length,-closeScript.length);doc.head.prepend(monitorNode);
   const nonce=previewStorageNonce(),entries=Array.from(previewStorage.get(project)||[]),allowWrites=previewStorage.has(project)||previewStorage.size<PREVIEW_STORAGE_PROJECT_LIMIT;
   activePreview={project,nonce};
@@ -778,6 +844,7 @@ function refreshPreview(){
   // Enable client-side submit handlers without permitting native form navigation/submission.
   const formPolicy=doc.createElement("meta");formPolicy.httpEquiv="Content-Security-Policy";formPolicy.content="form-action 'none'";doc.head.prepend(formPolicy);
   $("consoleLog").textContent="Preview started. Sandboxed browser preview; localStorage is project-scoped, temporary browser-tab memory (32K characters). Host storage and backend runtimes are unavailable.";
+  if(framework)consoleWrite("React 18 · JSX/TSX · npm: react, react-dom, clsx, dayjs · "+framework.entry);
   warnings.forEach(w=>consoleWrite("[WARN] "+w));
   $("frame").srcdoc="<!doctype html>"+doc.documentElement.outerHTML;
   return true;
@@ -1485,7 +1552,7 @@ async function ask(){
       payload.systemInstruction.parts[0].text+="\nEXCEPTION: files marked partial:true contain excerpts with original offsets. For these paths ONLY, never write or delete. Use one operation per path {type:'replace',path:string,find:string,content:string}. Copy a unique exact substring including whitespace from ONE excerpt into find. Put only its replacement in content. Preserve surrounding code. If insufficient evidence, ask for a more specific target with operations:[]";
     }
     if(intent.protectedPaths?.length)payload.systemInstruction.parts[0].text+="\nUser-protected files: "+JSON.stringify(intent.protectedPaths)+". Never write, replace or delete these files.";
-    payload.systemInstruction.parts[0].text+="\nTask checklist: "+plan.steps.join(" ")+" Do not claim any checks have run.";
+    payload.systemInstruction.parts[0].text+="\nPreview supports static HTML or React 18 with src/main.jsx, src/main.tsx or a standalone App.jsx or App.tsx default export, local CSS and JSON imports, react-dom/client, clsx and dayjs. Prefer supported dependencies for new previews. Preserve existing frameworks. Task checklist: "+plan.steps.join(" ")+" Do not claim any checks have run.";
     activity.add("request_sent","Sending project request","Submitting the selected file context and task to Quantum Core.");
     async function requestProposal(payload){
       const response=await fetch("/api/chat",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},auth),body:JSON.stringify(payload),signal:job.controller.signal});
@@ -1532,7 +1599,7 @@ async function ask(){
     activity.add("workspace_staged","Workspace changes staged",changed.length+" file change(s) passed local workspace checks. Nothing has been applied yet.",changed.map(x=>(x.type==="delete"?"Delete · ":x.type==="create"?"Create · ":"Update · ")+x.path));
     if(changed.some(x=>x.type==="delete")&&!confirm("Apply changes including deleting: "+changed.filter(x=>x.type==="delete").map(x=>x.path).join(", ")+"?"))throw Error("Changes cancelled.");
     let snapshot=null,previewReady=false;
-    if(changed.length){activity.add("applying","Applying validated file changes","Saving all staged edits together as one workspace update.");snapshot={projectId:project.id,files:{...job.base},after:{...next},file:job.sourceFile,priorMemory:history.slice()};commitFiles(next,true,nextMemory(q,result.summary));job.applied=true;job.appliedCount=changed.length;activity.lockStop();undoStack.push(snapshot);if(undoStack.length>20)undoStack.shift();if(!file||!own(project.files,file))file=Object.keys(project.files)[0];render();editorSet(project.files[file]);if(monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(file));if(!save())throw Error("Could not save workspace changes.");await flushWorkspace();job.durable=true;if(activeJob!==job||project.id!==job.projectId)return;previewReady=refreshPreview();activity.add("preview_refreshed",previewReady?"Preview refreshed automatically":"Browser preview unavailable",previewReady?"Updated browser preview is ready; open Preview to inspect runtime behavior.":"No index.html or index.htm entry point. The local files are saved.");}
+    if(changed.length){activity.add("applying","Applying validated file changes","Saving all staged edits together as one workspace update.");snapshot={projectId:project.id,files:{...job.base},after:{...next},file:job.sourceFile,priorMemory:history.slice()};commitFiles(next,true,nextMemory(q,result.summary));job.applied=true;job.appliedCount=changed.length;activity.lockStop();undoStack.push(snapshot);if(undoStack.length>20)undoStack.shift();if(!file||!own(project.files,file))file=Object.keys(project.files)[0];render();editorSet(project.files[file]);if(monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(file));if(!save())throw Error("Could not save workspace changes.");await flushWorkspace();job.durable=true;if(activeJob!==job||project.id!==job.projectId)return;previewReady=refreshPreview();activity.add("preview_refreshed",previewReady?"Preview refreshed automatically":"Browser preview unavailable",previewReady?"Updated browser preview is ready; open Preview to inspect runtime behavior.":"No supported HTML or React entry point. The local files are saved.");}
     if(!changed.length)rememberBuild(project,null);
     if(writing)await flushWorkspace();
     if(activeJob!==job||project.id!==job.projectId)return;

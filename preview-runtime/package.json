@@ -1,0 +1,15 @@
+{
+  "name": "studio-preview-runtime",
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "dayjs": "^1.11.13",
+    "esbuild": "^0.25.12",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "sucrase": "^3.35.1"
+  },
+  "private": true,
+  "scripts": {
+    "build": "esbuild entry.js --bundle --platform=browser --minify --legal-comments=inline --outfile=../vendor/studio-runtime.js"
+  }
+}
