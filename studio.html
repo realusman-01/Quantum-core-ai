@@ -480,15 +480,20 @@ function persistProjects(next=projects){
   }
   try{if(project)localStorage.setItem(ACTIVE,project.id)}catch(e){}
 }
+function sanitizeBuildMemory(value){
+  const text=String(value||"");
+  if(/(?:api[\s_-]*key|access[\s_-]*token|refresh[\s_-]*token|password|secret|authorization\s*:|bearer\s+|private[\s_-]*key|credential)/i.test(text))
+    return "[Credential-related details omitted from build memory]";
+  return text.replace(/(?:https?:\/\/\S+|\S{48,})/gi,"[redacted]").slice(0,700);
+}
 function projectHistory(target){
   const entries=target.buildMemory;
   if(!Array.isArray(entries)||entries.length>6||entries.length%2)return [];
   return entries.every((m,i)=>m?.role===(i%2?"model":"user")&&typeof m.parts?.[0]?.text==="string")
-    ?entries.map(m=>({role:m.role,parts:[{text:m.parts[0].text.slice(0,700)}]})):[];
+    ?entries.map(m=>({role:m.role,parts:[{text:sanitizeBuildMemory(m.parts[0].text)}]})):[];
 }
 function nextMemory(task,summary){
-  const clean=text=>text.replace(/(?:https?:\/\/\S+|\S{48,}|(?:password|token|secret|api[_-]?key)\s*[:=]\s*\S+)/gi,"[redacted]").slice(0,700);
-  return [...history.slice(-4),{role:"user",parts:[{text:clean(task)}]},{role:"model",parts:[{text:clean(summary)}]}];
+  return [...history.slice(-4),{role:"user",parts:[{text:sanitizeBuildMemory(task)}]},{role:"model",parts:[{text:sanitizeBuildMemory(summary)}]}];
 }
 function switchAgentState(){clearStudioImage();if(activeJob){activeJob.activity?.dispose();activeJob.controller.abort();activeJob=null;}const state=agentStates.get(project.id)||{history:projectHistory(project),undo:[]};agentStates.set(project.id,state);history=state.history;undoStack=state.undo; agentDrafts={build:project.pendingBuild?.task||"",ask:"",research:""};$("prompt").value=agentMode==="build"?agentDrafts.build:"";setAgentBusy(false);$("right").classList.remove("has-activity");$("log").textContent="";const welcome=bubble("ai",agentMode==="research"?"Research is read-only. Ask a public question.":agentMode==="ask"?"Ask is read-only. Ask about your project or a general topic.":project.pendingBuild?.task?(project.pendingBuild.requiresImage?"Previous image-dependent build draft restored. Reattach the visual reference before retrying.":"Previous incomplete build draft restored. Review and retry; existing files remain saved."):"Ready to work on "+project.name+".");welcome.dataset.welcome="true";}
 function setAgentBusy(busy){$("ask").disabled=busy;$("modeBuild").disabled=busy;$("modeAsk").disabled=busy;$("modeResearch").disabled=busy;syncStudioImageControls();}
@@ -607,7 +612,7 @@ function activateSection(section,persist=true){
   if(section==="preview")showPreview();else showCode();
   if(persist){try{localStorage.setItem(ACTIVE_SECTION_KEY,section)}catch(e){}}
 }
-let dialogAction=null,dialogTrigger=null;
+let dialogAction=null,dialogTrigger=null,dialogSaving=false;
 function dialogFailure(message){$("dialogError").textContent=message;$("dialogError").hidden=false;$("dialogInput").setAttribute("aria-invalid","true")}
 function openWorkspaceDialog(options){
   const dialog=$("workspaceDialog"),field=$("dialogField"),input=$("dialogInput");
@@ -621,45 +626,60 @@ function openWorkspaceDialog(options){
   if(options.label){input.focus();if(options.value)input.select();}else $("dialogCancel").focus();
 }
 function closeWorkspaceDialog(){const trigger=dialogTrigger;dialogAction=null;dialogTrigger=null;$("workspaceDialog").close();requestAnimationFrame(()=>{const fallback=document.querySelector("[data-tab].active");if(trigger&&trigger.isConnected&&trigger.getClientRects().length)trigger.focus();else if(fallback&&fallback.getClientRects().length)fallback.focus();else $("projectSelect").focus();})}
-$("dialogCancel").onclick=closeWorkspaceDialog;
-$("workspaceDialog").addEventListener("cancel",event=>{event.preventDefault();closeWorkspaceDialog()});
+$("dialogCancel").onclick=()=>{if(!dialogSaving)closeWorkspaceDialog()};
+$("workspaceDialog").addEventListener("cancel",event=>{event.preventDefault();if(!dialogSaving)closeWorkspaceDialog()});
 $("dialogInput").oninput=()=>{$("dialogError").hidden=true;$("dialogInput").removeAttribute("aria-invalid")};
-$("workspaceDialogForm").onsubmit=event=>{
-  event.preventDefault();if(!dialogAction)return;
-  try{const options=dialogAction,value=options.label?$("dialogInput").value:"";const validated=options.validate?options.validate(value):value;options.action(validated);closeWorkspaceDialog()}catch(error){dialogFailure(error.message||"Unable to complete this action.")}
+$("workspaceDialogForm").onsubmit=async event=>{
+  event.preventDefault();if(!dialogAction||dialogSaving)return;
+  try{
+    const options=dialogAction,value=options.label?$("dialogInput").value:"";
+    const validated=options.validate?options.validate(value):value;
+    const message=options.action(validated);
+    if(writing){
+      dialogSaving=true;$("dialogSubmit").disabled=true;$("dialogCancel").disabled=true;$("dialogInput").disabled=true;
+      await flushWorkspace();
+    }
+    closeWorkspaceDialog();if(message)toast(message);
+  }catch(error){
+    if(storageConflict)closeWorkspaceDialog();
+    else dialogFailure(error.message||"Unable to complete this action.");
+  }finally{
+    dialogSaving=false;$("dialogSubmit").disabled=false;$("dialogCancel").disabled=false;
+    $("dialogInput").disabled=!dialogAction?.label;
+  }
 };
 function validProjectName(raw,target=null){const value=String(raw||"").trim();if(!value||value.length>60||/[\\/:*?"<>|\x00-\x1f]/.test(value))throw Error("Enter a project name of 1–60 valid characters.");if(projects.some(p=>p!==target&&p.name.toLowerCase()===value.toLowerCase()))throw Error("A project with this name already exists.");return value;}
 function validManagedPath(raw,target,existing=null){if(project!==target)throw Error("Project changed. Cancel and try again.");const path=safeProjectPath(raw);if(!path)throw Error("Enter a valid relative path, e.g. src/app.js.");if(path!==existing&&own(target.files,path))throw Error("A file with this path already exists.");return path;}
 function newProject(){
   openWorkspaceDialog({title:"Create project",description:"Start a new workspace with separate files and agent history.",label:"Project name",value:"New Project",maxLength:60,submit:"Create project",validate:raw=>validProjectName(raw),action:n=>{
     save();const created={id:"p"+Date.now()+"_"+Math.random().toString(36).slice(2,7),name:n,files:{...starter},updated:Date.now()};
-    persistProjects([created,...projects]);resetPreview();project=created;projects.unshift(project);file="index.html";switchAgentState();render();openFile(file);save();toast("Project created");
+    persistProjects([created,...projects]);resetPreview();project=created;projects.unshift(project);file="index.html";switchAgentState();render();openFile(file);save();return "Project created";
   }});
 }
 function renameProject(){
   const target=project;openWorkspaceDialog({title:"Rename project",description:"Change the display name of this workspace. Its files will stay unchanged.",label:"Project name",value:target.name,maxLength:60,submit:"Rename project",validate:raw=>validProjectName(raw,target),action:n=>{
-    if(project!==target)throw Error("Project changed. Cancel and try again.");save();persistProjects(projects.map(p=>p===target?{...p,name:n}:p));target.name=n;render();toast("Project renamed");
+    if(project!==target)throw Error("Project changed. Cancel and try again.");save();persistProjects(projects.map(p=>p===target?{...p,name:n}:p));target.name=n;render();return "Project renamed";
   }});
 }
 function deleteCurrentProject(){if(githubBusy){toast("Wait for the GitHub operation before deleting a project.");return;}
   if(projects.length<2)return toast("Keep at least one project");const target=project;
   openWorkspaceDialog({title:"Delete project?",description:'Delete "'+target.name+'" and all '+Object.keys(target.files).length+' files from this browser? This cannot be undone. Export a backup first if needed.',submit:"Delete project",danger:true,action:()=>{
     if(project!==target||projects.length<2)throw Error("Project changed. Cancel and try again.");save();const remaining=projects.filter(p=>p!==target);persistProjects(remaining);
-    resetPreview();previewStorage.delete(target);agentStates.delete(target.id);projects=remaining;project=projects[0];switchAgentState();file=Object.keys(project.files)[0];render();openFile(file);save();toast("Project deleted");
+    resetPreview();previewStorage.delete(target);agentStates.delete(target.id);projects=remaining;project=projects[0];switchAgentState();file=Object.keys(project.files)[0];render();openFile(file);save();return "Project deleted";
   }});
 }
 function switchProject(id){if(!id||id===project.id||!projects.some(p=>p.id===id))return;const section=activeSection;if(!save()){render();return;}resetPreview();project=projects.find(p=>p.id===id);file=Object.keys(project.files||{})[0]||null;switchAgentState();render();editorSet(file?project.files[file]:"");if(file&&monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(file));activateSection(section);if(section==="preview")run();save();toast("Switched to "+project.name)}
 function newFile(){
   const target=project;if(Object.keys(target.files).length>=300)return toast("Project file limit reached.");
   openWorkspaceDialog({title:"Create file",description:"Use a project-relative path. Nested folders are supported.",label:"File path",value:"",submit:"Create file",validate:raw=>validManagedPath(raw,target),action:path=>{
-    if(Object.keys(target.files).length>=300)throw Error("Project file limit reached.");save();commitFiles({...target.files,[path]:""});openFile(path);save();toast("File created");
+    if(Object.keys(target.files).length>=300)throw Error("Project file limit reached.");save();commitFiles({...target.files,[path]:""});openFile(path);save();return "File created";
   }});
 }
 function renameFile(){
   if(!file)return toast("No file selected");const target=project,original=file;
   openWorkspaceDialog({title:"Rename file",description:"Change the relative file path. Update references to the old path if needed.",label:"New file path",value:original,submit:"Rename file",validate:raw=>validManagedPath(raw,target,original),action:path=>{
     if(project!==target||file!==original||!own(target.files,original))throw Error("File changed. Cancel and try again.");if(path===original)return;
-    save();const next={...target.files,[path]:target.files[original]};delete next[original];commitFiles(next);file=path;openFile(path);toast("File renamed. Update any references to the old path.");
+    save();const next={...target.files,[path]:target.files[original]};delete next[original];commitFiles(next);file=path;openFile(path);return "File renamed. Update any references to the old path.";
   }});
 }
 function deleteCurrentFile(){
@@ -667,7 +687,7 @@ function deleteCurrentFile(){
   save();const target=project,original=file,content=target.files[original];
   openWorkspaceDialog({title:"Delete file?",description:'Delete "'+original+'" from '+target.name+'? This cannot be undone.',submit:"Delete file",danger:true,action:()=>{
     if(project!==target||file!==original||!own(target.files,original)||Object.keys(target.files).length<2||target.files[original]!==content)throw Error("File or project changed. Cancel and try again.");
-    save();const next={...target.files};delete next[original];commitFiles(next);file=Object.keys(next)[0];openFile(file);save();toast("File deleted");
+    save();const next={...target.files};delete next[original];commitFiles(next);file=Object.keys(next)[0];openFile(file);save();return "File deleted";
   }});
 }
 
@@ -1107,11 +1127,11 @@ function renderAgentResult(summary,changed,snapshot,verification,previewReady){
   }
   const undo=document.createElement("button");undo.className="btn";undo.textContent="Undo all changes";undo.onclick=()=>undoChanges(snapshot);const checks=document.createElement("p");checks.textContent="Static checks: "+(verification.join("; ")||"No changed source to check")+". "+(previewReady?"Preview refreshed automatically. Open Preview to inspect runtime behavior.":"No browser preview available. Create index.html to run it.")+" Static checks do not guarantee runtime or module behavior.";card.append(title,message,list,diffs,checks,undo);$("log").append(card);$("log").scrollTop=$("log").scrollHeight;
 }
-function undoChanges(expected){
+async function undoChanges(expected){
   save();const snapshot=undoStack[undoStack.length-1];if(!snapshot)return toast("There are no changes to undo.");
   if(expected&&expected!==snapshot)return toast("Only the latest change can be undone.");
   if(snapshot.projectId!==project.id||!sameFiles(project.files,snapshot.after))return toast("Project changed after this implementation. Undo would overwrite edits.");
-  try{commitFiles({...snapshot.files},false,snapshot.priorMemory);undoStack.pop();file=own(project.files,snapshot.file)?snapshot.file:Object.keys(project.files)[0];render();if(file)openFile(file);save();refreshPreview();toast("Agent changes undone.")}catch(e){toast("Undo failed: "+e.message)}
+  try{commitFiles({...snapshot.files},false,snapshot.priorMemory);undoStack.pop();file=own(project.files,snapshot.file)?snapshot.file:Object.keys(project.files)[0];render();if(file)openFile(file);if(!save())throw Error("Could not save undo.");if(writing)await flushWorkspace();refreshPreview();toast("Agent changes undone.")}catch(e){toast("Undo failed: "+e.message)}
 }
 
 async function loadZipLibrary(){
@@ -1328,6 +1348,11 @@ async function ask(){
   const activity=job.activity;activity.add("context_preparing","Preparing project context","Ranking project files and selecting relevant source sections.");
   const timeout=setTimeout(()=>job.controller.abort(),180000);
   try{
+    // An interrupted Build must be resumable even for an IndexedDB-backed
+    // workspace. Never send a model request until the checkpoint is durable.
+    if(writing)await flushWorkspace();
+    if(activeJob!==job||project.id!==job.projectId)return;
+    if(job.controller.signal.aborted)throw new DOMException("Stopped","AbortError");
     const context=buildContext(job.base,job.sourceFile,q,history);
     const omitted=context.manifest.length-context.sent.size;activity.add("context_ready","Project context prepared",context.sent.size+" of "+context.manifest.length+" files included ("+context.partial.size+" excerpted). "+omitted+" omitted for privacy or context limits; omitted files cannot be modified.",Array.from(context.sent));
     let auth={};if(window.quantumStudioSupabase){try{const sessionResult=await window.quantumStudioSupabase.auth.getSession();const token=sessionResult?.data?.session?.access_token;if(token)auth.Authorization="Bearer "+token}catch(e){}}
@@ -1349,7 +1374,7 @@ async function ask(){
     activity.add("workspace_staged","Workspace changes staged",changed.length+" file change(s) passed local workspace checks. Nothing has been applied yet.",changed.map(x=>(x.type==="delete"?"Delete · ":x.type==="create"?"Create · ":"Update · ")+x.path));
     if(changed.some(x=>x.type==="delete")&&!confirm("Apply changes including deleting: "+changed.filter(x=>x.type==="delete").map(x=>x.path).join(", ")+"?"))throw Error("Changes cancelled.");
     let snapshot=null,previewReady=false;
-    if(changed.length){activity.add("applying","Applying validated file changes","Saving all staged edits together as one workspace update.");snapshot={projectId:project.id,files:{...job.base},after:{...next},file:job.sourceFile,priorMemory:history.slice()};commitFiles(next,true,nextMemory(q,result.summary));job.applied=true;job.appliedCount=changed.length;activity.lockStop();undoStack.push(snapshot);if(undoStack.length>20)undoStack.shift();if(!file||!own(project.files,file))file=Object.keys(project.files)[0];render();editorSet(project.files[file]);if(monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(file));save();previewReady=refreshPreview();activity.add("preview_refreshed",previewReady?"Preview refreshed automatically":"Browser preview unavailable",previewReady?"Updated browser preview is ready; open Preview to inspect runtime behavior.":"No index.html or index.htm entry point. The local files are saved.");}
+    if(changed.length){activity.add("applying","Applying validated file changes","Saving all staged edits together as one workspace update.");snapshot={projectId:project.id,files:{...job.base},after:{...next},file:job.sourceFile,priorMemory:history.slice()};commitFiles(next,true,nextMemory(q,result.summary));job.applied=true;job.appliedCount=changed.length;activity.lockStop();undoStack.push(snapshot);if(undoStack.length>20)undoStack.shift();if(!file||!own(project.files,file))file=Object.keys(project.files)[0];render();editorSet(project.files[file]);if(monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(file));if(!save())throw Error("Could not save workspace changes.");await flushWorkspace();job.durable=true;if(activeJob!==job||project.id!==job.projectId)return;previewReady=refreshPreview();activity.add("preview_refreshed",previewReady?"Preview refreshed automatically":"Browser preview unavailable",previewReady?"Updated browser preview is ready; open Preview to inspect runtime behavior.":"No index.html or index.htm entry point. The local files are saved.");}
     if(!changed.length)rememberBuild(project,null);
     if(writing)await flushWorkspace();
     if(activeJob!==job||project.id!==job.projectId)return;
@@ -1370,7 +1395,7 @@ async function ask(){
     if(changed.length)renderAgentResult(result.summary,changed,snapshot,verification,previewReady);else bubble("ai",result.summary||"No changes proposed.");
     if(job.image)clearStudioImage(job.image);
 
-  }catch(error){if(activeJob===job){const stopped=error?.name==="AbortError";if(job.cancelRequested&&!job.applied){try{rememberBuild(project,null)}catch{}}else if(!job.applied&&project.pendingBuild?.task){$("prompt").value=project.pendingBuild.task;}const title=job.applied?"Applied "+job.appliedCount+" file change(s); completion issue.":stopped?(job.cancelRequested?"Agent request stopped. No files changed.":"Agent request timed out. No files changed."):"Agent error: "+(error?.message||"Unknown error");activity.finish(stopped?"stopped":"failed",title,job.applied?"Files were saved before the completion issue. Review them or use Undo.":stopped?"No pending patch was applied.":"Request ended before applying a complete validated patch.");}}
+  }catch(error){if(activeJob===job){const stopped=error?.name==="AbortError";if(job.cancelRequested&&!job.applied){try{rememberBuild(project,null)}catch{}}else if(!job.applied&&project.pendingBuild?.task){$("prompt").value=project.pendingBuild.task;}const title=job.applied?(job.durable?"Applied "+job.appliedCount+" file change(s); completion issue.":"Workspace save failed; changes not confirmed on disk."):stopped?(job.cancelRequested?"Agent request stopped. No files changed.":"Agent request timed out. No files changed."):"Agent error: "+(error?.message||"Unknown error");activity.finish(stopped?"stopped":"failed",title,job.applied?(job.durable?"Files were saved before the completion issue. Review them or use Undo.":"Unsaved changes remain in this tab. Export a recovery backup before reloading. No GitHub commit was attempted."):stopped?"No pending patch was applied.":"Request ended before applying a complete validated patch.");}}
   finally{clearTimeout(timeout);activity.dispose();if(activeJob===job){activeJob=null;setAgentBusy(false)}}
 }
 
@@ -1514,7 +1539,7 @@ async function importGithubProject(){
     save();const imported={id:"p"+Date.now()+"_"+Math.random().toString(36).slice(2,7),name:name(data.snapshot.repo.split("/").at(-1)),files,updated:Date.now(),github:{snapshot:data.snapshot,omitted:data.omitted||0,autoCommit:false,pending:null}};
     persistProjects([imported,...projects]);resetPreview();projects.unshift(imported);project=imported;file=Object.keys(files)[0];switchAgentState();render();openFile(file);save();await flushWorkspace();localStorage.removeItem(GIT_IMPORT_DRAFT);
     gitNotice("Imported "+Object.keys(files).length+" verified text files. Local project saved; "+(data.omitted||0)+" unsupported/protected remote entries were left untouched.");toast("GitHub repository imported.");
-  }catch(e){gitNotice("Import not completed. Local projects unchanged. "+e.message+" You can resume this import.");}
+  }catch(e){gitNotice("Import not completed or not confirmed saved. Your previous saved workspace is preserved. "+e.message+" You can resume this import.");}
   finally{setGithubBusy(false);renderGithubLinked();}
 }
 async function gitChanges(files,snapshot){
@@ -1636,12 +1661,19 @@ $("memoryAI").onclick=()=>{
   const lines=history.map((m,i)=>(i%2?"Result: ":"Task: ")+m.parts[0].text);
   bubble("ai","Build memory · "+project.name+"\nLast three applied builds on this browser. Build uses these notes as context. Use Clear in Build to forget them.\n\n"+(lines.join("\n\n")||"No saved builds yet."));
 };
-$("back").onclick=()=>location.href="/";$("projectSelect").onchange=e=>switchProject(e.target.value);$("closeFiles").onclick=()=>activateSection("code");$("closeAI").onclick=()=>activateSection("code");$("newProject").onclick=newProject;$("newFile").onclick=newFile;$("deleteFile").onclick=deleteCurrentFile;$("run").onclick=run;$("consoleToggle").onclick=()=>{$("console").classList.toggle("show");if($("console").classList.contains("show"))$("consoleInput").focus()};$("consoleInput").onkeydown=e=>{if(e.key==="Enter"){const v=e.target.value;e.target.value="";consoleCommand(v)}};$("codeTab").onclick=()=>activateSection("code");$("previewTab").onclick=openPreview;$("export").onclick=exportProject;$("import").onclick=()=>$("fileImport").click();$("undoChanges").onclick=()=>undoChanges();$("renameFile").onclick=renameFile;$("fileImport").onchange=e=>{if(e.target.files[0])importProject(e.target.files[0]);e.target.value=""};$("code").oninput=schedule;$("modeBuild").onclick=()=>setAgentMode("build");$("modeAsk").onclick=()=>setAgentMode("ask");$("modeResearch").onclick=()=>setAgentMode("research");$("ask").onclick=ask;$("prompt").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask()}};$("rename").onclick=renameProject;$("delete").onclick=deleteCurrentProject;$("clearAI").onclick=()=>{clearStudioImage();if(activeJob){activeJob.activity?.dispose();activeJob.controller.abort();activeJob=null;setAgentBusy(false);}if(agentMode==="build"){
+$("back").onclick=async()=>{
+  if(!save())return;
+  const app=document.querySelector(".app");app.inert=true;
+  try{if(writing)await flushWorkspace();location.href="/";}
+  catch(e){toast("Could not save. Export a backup before leaving.");}
+  finally{app.inert=false;}
+};$("projectSelect").onchange=e=>switchProject(e.target.value);$("closeFiles").onclick=()=>activateSection("code");$("closeAI").onclick=()=>activateSection("code");$("newProject").onclick=newProject;$("newFile").onclick=newFile;$("deleteFile").onclick=deleteCurrentFile;$("run").onclick=run;$("consoleToggle").onclick=()=>{$("console").classList.toggle("show");if($("console").classList.contains("show"))$("consoleInput").focus()};$("consoleInput").onkeydown=e=>{if(e.key==="Enter"){const v=e.target.value;e.target.value="";consoleCommand(v)}};$("codeTab").onclick=()=>activateSection("code");$("previewTab").onclick=openPreview;$("export").onclick=exportProject;$("import").onclick=()=>$("fileImport").click();$("undoChanges").onclick=()=>undoChanges();$("renameFile").onclick=renameFile;$("fileImport").onchange=e=>{if(e.target.files[0])importProject(e.target.files[0]);e.target.value=""};$("code").oninput=schedule;$("modeBuild").onclick=()=>setAgentMode("build");$("modeAsk").onclick=()=>setAgentMode("ask");$("modeResearch").onclick=()=>setAgentMode("research");$("ask").onclick=ask;$("prompt").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask()}};$("rename").onclick=renameProject;$("delete").onclick=deleteCurrentProject;$("clearAI").onclick=async()=>{if(activeJob?.applied)return toast("Wait for the current save or GitHub operation to finish.");clearStudioImage();if(activeJob){activeJob.activity?.dispose();activeJob.controller.abort();activeJob=null;setAgentBusy(false);}if(agentMode==="build"){
   try{
     persistProjects(projects.map(p=>p===project?{...p,buildMemory:[],pendingBuild:null}:p));
     project.buildMemory=[];project.pendingBuild=null;history.splice(0);
     for(const entry of undoStack)entry.priorMemory=[];
-  }catch(e){return toast("Could not clear saved memory.");}
+    if(writing)await flushWorkspace();
+  }catch(e){return toast("Could not clear saved memory. Previous saved memory may remain.");}
 }$("right").classList.remove("has-activity");$("log").innerHTML="";bubble("ai","Conversation cleared.")};document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>b.dataset.tab==="preview"?openPreview():activateSection(b.dataset.tab));acquireWorkspace();window.addEventListener("resize",()=>{if(booted)activateSection(activeSection,false)});window.addEventListener("beforeunload",event=>{if(!booted||!project||!writeOwner)return;const saved=save();if(writing||(!saved&&project&&JSON.stringify(projects)!==storageBaseline)){event.preventDefault();event.returnValue="";}});
 })();
 </script></body></html>
