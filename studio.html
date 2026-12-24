@@ -686,10 +686,25 @@ $("fileFilter").onkeydown=e=>{
   if(e.key==="ArrowDown"){e.preventDefault();first?.focus();}
   if(e.key==="Escape"){e.preventDefault();e.currentTarget.value="";filterFiles();}
 };
+$("tree").addEventListener("keydown",e=>{
+  if(e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+  const row=e.target.closest(".file");
+  if(!row)return;
+  const visible=[...$("tree").querySelectorAll(".file:not([hidden])")],at=visible.indexOf(row);
+  if(at<0)return;
+  let target;
+  if(e.key==="ArrowDown")target=visible[Math.min(at+1,visible.length-1)];
+  else if(e.key==="ArrowUp")target=at===0?$("fileFilter"):visible[at-1];
+  else if(e.key==="Home")target=visible[0];
+  else if(e.key==="End")target=visible.at(-1);
+  else if(e.key==="Escape")target=$("fileFilter");
+  else return;
+  e.preventDefault();target?.focus();
+});
 document.addEventListener("keydown",e=>{
   if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||e.key.toLowerCase()!=="p"||!booted||storageConflict||document.querySelector("dialog[open]"))return;
-  e.preventDefault();activateSection("files");$("fileFilter").focus();$("fileFilter").select();
-});
+  e.preventDefault();e.stopPropagation();activateSection("files");$("fileFilter").focus();$("fileFilter").select();
+},true);
 function render(){ $("projectName").textContent=project.name;renderGitHubBadge();const picker=$("projectSelect");if(picker){picker.innerHTML="";projects.forEach(p=>{const option=document.createElement("option");option.value=p.id;option.textContent=p.name;picker.append(option)});picker.value=project.id;}renderExplorer();$("activeFile").textContent=file||"No file";$("lang").textContent=(file?lang(file):"No file")+" · UTF-8"}
 function openFile(f){file=f;editorSet(project.files[f]||"");if(monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(f));render();activateSection("code")}
 function showCode(){$("editor").style.display="block";$("preview").style.display="none"}
@@ -791,7 +806,7 @@ function deleteCurrentFile(){
 const PREVIEW_STORAGE_LIMIT=32768,PREVIEW_STORAGE_ENTRIES=128,PREVIEW_STORAGE_PROJECT_LIMIT=32;
 const previewStorage=new Map();
 let activePreview=null;
-function resetPreview(){activePreview=null;$("frame").removeAttribute("srcdoc")}
+function resetPreview(){activePreview=null;$("frame").removeAttribute("srcdoc");$("consoleLog").textContent="Quantum Studio Project Console\nType help to see available project commands.";$("consoleInput").value="";}
 function previewStorageNonce(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("")}
 function safePreviewJSON(value){return JSON.stringify(value).replace(/</g,"\\u003c").replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029")}
 function previewStorageSnapshot(entries){
@@ -948,7 +963,8 @@ function refreshPreview(){
   const framework=frameworkEntry(project.files,htmlFile);
   if(!framework&&(typeof htmlFile!=="string"||!htmlFile)){resetPreview();$("consoleLog").textContent="No browser preview available. Create index.html to run the preview.";return false;}
   const closeScript="<"+"/script>";
-  const monitor="<script>(function(){var send=function(type,args){try{parent.postMessage({kind:'qc-preview',type:type,message:Array.prototype.map.call(args,function(x){try{return typeof x==='string'?x:x instanceof Error?String(x.message||x):JSON.stringify(x)}catch(e){return String(x)}}).join(' ')},'*')}catch(e){}};var oldLog=console.log,oldWarn=console.warn,oldError=console.error;console.log=function(){send('log',arguments);oldLog.apply(console,arguments)};console.warn=function(){send('warn',arguments);oldWarn.apply(console,arguments)};console.error=function(){send('error',arguments);oldError.apply(console,arguments)};window.onerror=function(message,source,line,col,error){send('error',[message+' (line '+line+', column '+(col||0)+')'+(error&&error.stack?'\\n'+error.stack:'')])};window.onunhandledrejection=function(event){send('error',[event.reason&&event.reason.stack||event.reason&&event.reason.message||event.reason||'Unhandled promise rejection'])};window.addEventListener('error',function(event){if(event.target&&event.target!==window){var target=event.target;send('error',['Resource failed to load: '+(target.src||target.href||target.tagName)])}},true)})();"+closeScript;
+  const nonce=previewStorageNonce();
+  const monitor="<script>(function(){var send=function(type,args){try{parent.postMessage({kind:'qc-preview',nonce:"+JSON.stringify(nonce)+",type:type,message:Array.prototype.map.call(args,function(x){try{return typeof x==='string'?x:x instanceof Error?String(x.message||x):JSON.stringify(x)}catch(e){return String(x)}}).join(' ')},'*')}catch(e){}};var oldLog=console.log,oldWarn=console.warn,oldError=console.error;console.log=function(){send('log',arguments);oldLog.apply(console,arguments)};console.warn=function(){send('warn',arguments);oldWarn.apply(console,arguments)};console.error=function(){send('error',arguments);oldError.apply(console,arguments)};window.onerror=function(message,source,line,col,error){send('error',[message+' (line '+line+', column '+(col||0)+')'+(error&&error.stack?'\\n'+error.stack:'')])};window.onunhandledrejection=function(event){send('error',[event.reason&&event.reason.stack||event.reason&&event.reason.message||event.reason||'Unhandled promise rejection'])};window.addEventListener('error',function(event){if(event.target&&event.target!==window){var target=event.target;send('error',['Resource failed to load: '+(target.src||target.href||target.tagName)])}},true)})();"+closeScript;
 
   const doc=new DOMParser().parseFromString(htmlFile||"<div id=root></div>","text/html"),used=new Set(),warnings=[];
   doc.querySelectorAll("base").forEach(node=>node.remove());
@@ -970,7 +986,7 @@ function refreshPreview(){
   if(jsPath&&!used.has(jsPath)&&!doc.querySelector('script[src]')){const node=doc.createElement("script");inlineScript(node,jsPath);doc.body.append(node)}
   }
   const monitorNode=doc.createElement("script");monitorNode.textContent=monitor.slice("<script>".length,-closeScript.length);doc.head.prepend(monitorNode);
-  const nonce=previewStorageNonce(),entries=Array.from(previewStorage.get(project)||[]),allowWrites=previewStorage.has(project)||previewStorage.size<PREVIEW_STORAGE_PROJECT_LIMIT;
+  const entries=Array.from(previewStorage.get(project)||[]),allowWrites=previewStorage.has(project)||previewStorage.size<PREVIEW_STORAGE_PROJECT_LIMIT;
   activePreview={project,nonce};
   const storageNode=doc.createElement("script");
   storageNode.textContent="("+installPreviewStorage.toString()+")("+safePreviewJSON(nonce)+","+safePreviewJSON(entries)+","+PREVIEW_STORAGE_LIMIT+","+PREVIEW_STORAGE_ENTRIES+","+allowWrites+");";
@@ -998,22 +1014,25 @@ window.addEventListener("message",e=>{
     if(!previewStorage.has(project)&&previewStorage.size>=PREVIEW_STORAGE_PROJECT_LIMIT){consoleWrite("[WARN] Preview storage project limit reached. This project's data will not survive a preview refresh.");return;}
     previewStorage.set(project,storage);return;
   }
-  if(e.data.kind!=="qc-preview")return;
+  if(e.data.kind!=="qc-preview"||e.data.nonce!==activePreview.nonce)return;
   const prefix=e.data.type==="error"?"ERROR":e.data.type==="warn"?"WARN":"LOG";
-  consoleWrite("["+prefix+"] "+(e.data.message||""));
-  if(e.data.type==="error")toast("Preview error: "+(e.data.message||"Check project console"));
+  const message=typeof e.data.message==="string"?e.data.message:"";
+  consoleWrite("["+prefix+"] "+message);
+  if(e.data.type==="error")toast("Preview error: "+(message?message.slice(0,280)+(message.length>280?"…":""):"Check project console"));
 })
 
 let consoleFrame=0;
+const CONSOLE_CHAR_LIMIT=1000000,CONSOLE_ENTRY_LIMIT=250;
 function consoleWrite(t){
-  const el=$("consoleLog");
-  el.append(document.createTextNode("\n"+String(t)));
-  // Retain the whole latest command (including long cat/ls output).
+  const el=$("consoleLog"),message=String(t),marker="\n[Output truncated at console limit]";
+  const clipped=message.length>=CONSOLE_CHAR_LIMIT?message.slice(0,CONSOLE_CHAR_LIMIT-marker.length-1)+marker:message;
+  el.append(document.createTextNode("\n"+clipped));
+  // Keep recent complete entries where possible, with an absolute bound
+  // even if one preview message is larger than the entire retention budget.
   let chars=0,count=0;
   for(let node=el.lastChild;node;node=node.previousSibling){
-    chars+=node.length;
-    if(count&&(chars>1000000||count>=250))break;
-    count++;
+    if(chars+node.length>CONSOLE_CHAR_LIMIT||count>=CONSOLE_ENTRY_LIMIT)break;
+    chars+=node.length;count++;
   }
   while(el.childNodes.length>count)el.firstChild.remove();
   if(!consoleFrame)consoleFrame=requestAnimationFrame(()=>{consoleFrame=0;el.scrollTop=el.scrollHeight});

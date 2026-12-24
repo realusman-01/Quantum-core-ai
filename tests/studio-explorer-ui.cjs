@@ -8,7 +8,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await p.addInitScript(()=>{
    if(top!==window)return;
    const files=Object.fromEntries(Array.from({length:300},(_,i)=>['src/views/Page'+i+'.jsx','page '+i]));
-   localStorage.setItem('qc_studio_projects_v1',JSON.stringify([{id:'one',name:'First',files},{id:'two',name:'Second',files:{'home.html':'other'.repeat(1500)+'END_MARKER'}}]));
+   localStorage.setItem('qc_studio_projects_v1',JSON.stringify([{id:'one',name:'First',files},{id:'two',name:'Second',files:{'home.html':'other'.repeat(1500)+'END_MARKER'}},{id:'large',name:'Oversized QA',files:{'index.html':'<h1>QA</h1><script>console.error("QA_BIG_START"+"x".repeat(1100000)+"QA_BIG_END")</script>'}}]));
   });
   await p.route('**/*',r=>{
    const u=new URL(r.request().url());
@@ -53,6 +53,30 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    input.value='cat home.html';input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));
   });
   assert.match(await log.textContent(),/END_MARKER$/);
+  // A single oversized command or preview log must not defeat the total
+  // console cap; and switching projects may not display the previous log.
+  await p.locator('#projectSelect').evaluate(e=>{e.value='large';e.dispatchEvent(new Event('change'))});
+  await p.locator('#run').evaluate(e=>e.click());
+  await p.waitForFunction(()=>document.querySelector('#consoleLog').textContent.includes('QA_BIG_START'));
+  assert((await log.evaluate(el=>el.textContent.length))<=1000000,'Console retained an oversized message');
+  assert((await p.locator('#toast').textContent()).length<=400,'Toast retained oversized preview error');
+  const preview=p.frames().find(f=>f.parentFrame());
+  await preview.evaluate(()=>parent.postMessage({kind:'qc-preview',nonce:'stale-preview',type:'log',message:'QA_STALE_FRAME_LOG'},'*'));
+  await p.waitForTimeout(100);
+  assert.doesNotMatch(await log.textContent(),/QA_STALE_FRAME_LOG/);
+
+  await p.locator('#consoleInput').evaluate(input=>{
+   input.value='QA_PREVIOUS_PROJECT_LOG';input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));
+  });
+  await p.locator('#projectSelect').evaluate(e=>{e.value='one';e.dispatchEvent(new Event('change'))});
+  assert.doesNotMatch(await log.textContent(),/QA_PREVIOUS_PROJECT_LOG/);
+  await p.keyboard.press('Control+p');await input.fill('Page1');
+  await input.press('ArrowDown');const visible=p.locator('#tree .file:visible');
+  assert(await visible.first().evaluate(el=>el===document.activeElement));
+  await visible.first().press('ArrowDown');
+  assert(await visible.nth(1).evaluate(el=>el===document.activeElement),'Arrow navigation did not move between results');
+  await visible.nth(1).press('Escape');assert(await input.evaluate(el=>el===document.activeElement));
+
   await p.close();console.log(width,'file search, DOM reuse, isolation and history access PASS');
  }
  }finally{await browser.close()}
