@@ -20,9 +20,9 @@ function Counter() {
 createRoot(document.getElementById("root")!).render(<Counter />);
 ```
 
-The iframe runs a local browser bundle. It supports React 18.3.1, react-dom/client, clsx and dayjs. Static relative imports, @/ under src, plain CSS and JSON are supported. Use explicit paths when names collide. TypeScript types are stripped without type checking. Run again after manual edits.
+The iframe runs a local browser bundle. It supports React 18.3.1, react-dom/client, clsx and dayjs. Static relative imports, @/ under src, plain CSS and JSON are supported. Use explicit paths when names collide. TypeScript types are stripped without type checking. Run again after manual edits. React/TSX agent changes save locally; GitHub auto-commit pauses for explicit runtime review because no complete framework build or type checking has been performed.
 
-Only the selected entry runs in framework mode. Other HTML script tags are removed. No npm lifecycle scripts, arbitrary package installation, Node server, Vite plugins, Next.js server rendering or asset pipeline run here. Browser sandboxing isolates the parent DOM but does not guarantee network isolation or resource limits. Keep credentials out of project code.
+Only the selected entry runs in framework mode. Other HTML script tags are removed. No npm lifecycle scripts, arbitrary package installation, Node server, Vite plugins, Next.js server rendering or asset pipeline run here. Browser sandboxing isolates the parent DOM; the framework preview applies a restrictive in-frame Content Security Policy blocking fetch/WebSocket, external images, fonts, media, workers and third-party scripts, and strips HTML meta refresh. It is not an unrestricted execution environment, does not guarantee all navigation or resource limits, and is not suitable for untrusted code containing secrets. Keep credentials out of project code. The legacy static HTML preview keeps its original behavior.
 
 ## Maintainers
 

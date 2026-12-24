@@ -795,6 +795,9 @@ function frameworkGraph(files,entry){
 function prepareFrameworkPreview(doc,config,files){
   const modules=frameworkGraph(files,config.entry);
   for(const node of doc.querySelectorAll("script,iframe,object,embed,base"))node.remove();
+  for(const meta of doc.querySelectorAll("meta[http-equiv]")){
+    if(meta.getAttribute("http-equiv").toLowerCase()==="refresh")meta.remove();
+  }
   for(const link of doc.querySelectorAll('link[rel~="stylesheet"][href]')){
     const path=resolvePreviewPath(link.getAttribute("href"));
     if(path&&own(files,path)&&/\.css$/.test(path)&&!sensitivePath(path)){
@@ -809,12 +812,47 @@ function prepareFrameworkPreview(doc,config,files){
   script.setAttribute("onerror","console.error('Studio runtime failed to load. Retry Run.')");
   doc.body.append(script);
 }
+// React runs entirely in the existing opaque iframe. Restrict common network
+// channels in this new framework mode only; the legacy static preview retains
+// its existing behavior. This is defense in depth, not a complete resource or
+// navigation sandbox.
+function frameworkPreviewPolicy(doc){
+  const runtimeURL=new URL("/vendor/studio-runtime.js",location.href).href;
+  const policy=doc.createElement("meta");policy.httpEquiv="Content-Security-Policy";
+  policy.content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' "+runtimeURL+"; connect-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; font-src data: blob:; media-src data: blob:; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+  doc.head.prepend(policy);
+}
+function frameworkPreviewDiagnostics(){
+  function show(error){
+    const message=String(error?.message||error||"Unknown runtime error").slice(0,900);
+    const append=()=>{
+      let notice=document.getElementById("qc-runtime-error");
+      if(!notice){
+        notice=document.createElement("pre");notice.id="qc-runtime-error";
+        notice.style.cssText="position:fixed;inset:10px 10px auto;z-index:2147483647;padding:16px;background:#251b28;color:#ffcfce;white-space:pre-wrap;overflow-wrap:anywhere";
+        document.body.append(notice);
+      }
+      // An opaque iframe can mask a later global error as "Script error."
+      // Preserve the informative Error already reported by React's console.
+      if(message==="Script error."&&notice.textContent&&!notice.textContent.endsWith("Script error."))return;
+      notice.textContent="Preview runtime error\n"+message;
+    };
+    if(document.body)append();else document.addEventListener("DOMContentLoaded",append,{once:true});
+  }
+  const originalError=console.error;
+  console.error=function(...args){
+    for(const arg of args)if(arg instanceof Error)show(arg);
+    originalError.apply(console,args);
+  };
+  window.addEventListener("error",event=>{if(event instanceof ErrorEvent)show(event.error||event.message);});
+  window.addEventListener("unhandledrejection",event=>show(event.reason));
+}
 function refreshPreview(){
   const htmlFile=project.files["index.html"]??project.files["index.htm"];
   const framework=frameworkEntry(project.files,htmlFile);
   if(!framework&&(typeof htmlFile!=="string"||!htmlFile)){resetPreview();$("consoleLog").textContent="No browser preview available. Create index.html to run the preview.";return false;}
   const closeScript="<"+"/script>";
-  const monitor="<script>(function(){var send=function(type,args){try{parent.postMessage({kind:'qc-preview',type:type,message:Array.prototype.map.call(args,function(x){try{return typeof x==='string'?x:JSON.stringify(x)}catch(e){return String(x)}}).join(' ')},'*')}catch(e){}};var oldLog=console.log,oldWarn=console.warn,oldError=console.error;console.log=function(){send('log',arguments);oldLog.apply(console,arguments)};console.warn=function(){send('warn',arguments);oldWarn.apply(console,arguments)};console.error=function(){send('error',arguments);oldError.apply(console,arguments)};window.onerror=function(message,source,line,col,error){send('error',[message+' (line '+line+', column '+(col||0)+')'+(error&&error.stack?'\\n'+error.stack:'')])};window.onunhandledrejection=function(event){send('error',[event.reason&&event.reason.stack||event.reason&&event.reason.message||event.reason||'Unhandled promise rejection'])};window.addEventListener('error',function(event){if(event.target&&event.target!==window){var target=event.target;send('error',['Resource failed to load: '+(target.src||target.href||target.tagName)])}},true)})();"+closeScript;
+  const monitor="<script>(function(){var send=function(type,args){try{parent.postMessage({kind:'qc-preview',type:type,message:Array.prototype.map.call(args,function(x){try{return typeof x==='string'?x:x instanceof Error?String(x.message||x):JSON.stringify(x)}catch(e){return String(x)}}).join(' ')},'*')}catch(e){}};var oldLog=console.log,oldWarn=console.warn,oldError=console.error;console.log=function(){send('log',arguments);oldLog.apply(console,arguments)};console.warn=function(){send('warn',arguments);oldWarn.apply(console,arguments)};console.error=function(){send('error',arguments);oldError.apply(console,arguments)};window.onerror=function(message,source,line,col,error){send('error',[message+' (line '+line+', column '+(col||0)+')'+(error&&error.stack?'\\n'+error.stack:'')])};window.onunhandledrejection=function(event){send('error',[event.reason&&event.reason.stack||event.reason&&event.reason.message||event.reason||'Unhandled promise rejection'])};window.addEventListener('error',function(event){if(event.target&&event.target!==window){var target=event.target;send('error',['Resource failed to load: '+(target.src||target.href||target.tagName)])}},true)})();"+closeScript;
 
   const doc=new DOMParser().parseFromString(htmlFile||"<div id=root></div>","text/html"),used=new Set(),warnings=[];
   doc.querySelectorAll("base").forEach(node=>node.remove());
@@ -843,8 +881,12 @@ function refreshPreview(){
   doc.head.prepend(storageNode);
   // Enable client-side submit handlers without permitting native form navigation/submission.
   const formPolicy=doc.createElement("meta");formPolicy.httpEquiv="Content-Security-Policy";formPolicy.content="form-action 'none'";doc.head.prepend(formPolicy);
+  if(framework){
+    const diagnostics=doc.createElement("script");diagnostics.textContent="("+frameworkPreviewDiagnostics.toString()+")()";doc.head.prepend(diagnostics);
+    frameworkPreviewPolicy(doc);
+  }
   $("consoleLog").textContent="Preview started. Sandboxed browser preview; localStorage is project-scoped, temporary browser-tab memory (32K characters). Host storage and backend runtimes are unavailable.";
-  if(framework)consoleWrite("React 18 · JSX/TSX · npm: react, react-dom, clsx, dayjs · "+framework.entry);
+  if(framework)consoleWrite("React 18 · JSX/TSX · local bundled packages · network requests disabled · "+framework.entry);
   warnings.forEach(w=>consoleWrite("[WARN] "+w));
   $("frame").srcdoc="<!doctype html>"+doc.documentElement.outerHTML;
   return true;
@@ -1040,9 +1082,10 @@ function studioReferences(path,source){
   const html=/\.html?$/i.test(path);
   function collect(raw,moduleRef=!html){
     if(typeof raw!=="string"||!raw||/^(?:[a-z][\w+.-]*:|\/\/|#|\?)/i.test(raw))return;
-    if(moduleRef&&!/^(?:\.{1,2}\/|\/(?!\/))/.test(raw))return;
-    const parts=raw.startsWith("/")?[]:path.split("/").slice(0,-1);
-    for(const part of raw.split(/[?#]/)[0].split("/")){
+    if(moduleRef&&!/^(?:\.{1,2}\/|\/(?!\/)|@\/)/.test(raw))return;
+    const alias=moduleRef&&raw.startsWith("@/");
+    const parts=alias?["src"]:raw.startsWith("/")?[]:path.split("/").slice(0,-1);
+    for(const part of (alias?raw.slice(2):raw).split(/[?#]/)[0].split("/")){
       if(part===".."){if(!parts.length)return;parts.pop();}
       else if(part&&part!==".")parts.push(part);
     }
@@ -1592,6 +1635,11 @@ async function ask(){
     }
     const {next,changed,verification}=staged;
     const missing=studioLinkWarnings(job.base,next,changed,context.sent);
+    // No TypeScript typecheck or full framework build has run at this stage.
+    // Keep auto-commit for verified classic projects; require explicit review
+    // before syncing a React/TSX change that can fail in the browser runtime.
+    const frameworkReview=changed.length&&!!frameworkEntry(next,next["index.html"]??next["index.htm"]);
+    if(frameworkReview)verification.push("React/TSX preview requires runtime review before GitHub sync.");
     if(missing.length){
       verification.push("Review missing local references: "+missing.join(", "));
       activity.add("link_warning","Review missing local references","These targets were not found in the staged workspace. Check generated assets and build paths before committing.",missing);
@@ -1599,7 +1647,7 @@ async function ask(){
     activity.add("workspace_staged","Workspace changes staged",changed.length+" file change(s) passed local workspace checks. Nothing has been applied yet.",changed.map(x=>(x.type==="delete"?"Delete · ":x.type==="create"?"Create · ":"Update · ")+x.path));
     if(changed.some(x=>x.type==="delete")&&!confirm("Apply changes including deleting: "+changed.filter(x=>x.type==="delete").map(x=>x.path).join(", ")+"?"))throw Error("Changes cancelled.");
     let snapshot=null,previewReady=false;
-    if(changed.length){activity.add("applying","Applying validated file changes","Saving all staged edits together as one workspace update.");snapshot={projectId:project.id,files:{...job.base},after:{...next},file:job.sourceFile,priorMemory:history.slice()};commitFiles(next,true,nextMemory(q,result.summary));job.applied=true;job.appliedCount=changed.length;activity.lockStop();undoStack.push(snapshot);if(undoStack.length>20)undoStack.shift();if(!file||!own(project.files,file))file=Object.keys(project.files)[0];render();editorSet(project.files[file]);if(monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(file));if(!save())throw Error("Could not save workspace changes.");await flushWorkspace();job.durable=true;if(activeJob!==job||project.id!==job.projectId)return;previewReady=refreshPreview();activity.add("preview_refreshed",previewReady?"Preview refreshed automatically":"Browser preview unavailable",previewReady?"Updated browser preview is ready; open Preview to inspect runtime behavior.":"No supported HTML or React entry point. The local files are saved.");}
+    if(changed.length){activity.add("applying","Applying validated file changes","Saving all staged edits together as one workspace update.");snapshot={projectId:project.id,files:{...job.base},after:{...next},file:job.sourceFile,priorMemory:history.slice()};commitFiles(next,true,nextMemory(q,result.summary));job.applied=true;job.appliedCount=changed.length;activity.lockStop();undoStack.push(snapshot);if(undoStack.length>20)undoStack.shift();if(!file||!own(project.files,file))file=Object.keys(project.files)[0];render();editorSet(project.files[file]);if(monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(file));if(!save())throw Error("Could not save workspace changes.");await flushWorkspace();job.durable=true;if(activeJob!==job||project.id!==job.projectId)return;previewReady=refreshPreview();activity.add("preview_refreshed",previewReady?"Preview refreshed automatically":"Browser preview unavailable",previewReady?"Browser preview refresh started; open Preview to inspect runtime behavior.":"No supported HTML or React entry point. The local files are saved.");}
     if(!changed.length)rememberBuild(project,null);
     if(writing)await flushWorkspace();
     if(activeJob!==job||project.id!==job.projectId)return;
@@ -1608,6 +1656,7 @@ async function ask(){
       try{
         const before=await gitChanges(job.base,target.github.snapshot);
         if(missing.length){job.githubPending=true;activity.add("github_review_required","GitHub review needed","Auto-commit paused. Review missing local references before manually syncing.");}
+        else if(frameworkReview){job.githubPending=true;activity.add("github_review_required","GitHub review needed","Auto-commit paused for React/TSX. Inspect the browser preview and manually sync after runtime review.");}
         else if(target.github.pending||before.length){job.githubPending=true;activity.add("github_review_required","GitHub review needed","Local changes are saved. Existing uncommitted changes or a pending commit need review before auto-sync.");}
         else{
           activity.add("github_committing","Committing validated changes","Local files are saved. Requesting an atomic commit on a work branch.");

@@ -65,3 +65,7 @@ const dynamicWarnings=studioLinkWarnings({},dynamicGraph,[{path:'app.js',type:'c
 assert.deepEqual(new Set(dynamicWarnings),new Set(['app.js → lazy.js','app.js → config.cjs','app.js → src/root.js']));
 assert.deepEqual(studioLinkWarnings(dynamicGraph,dynamicGraph,[{path:'app.js',type:'update'}],new Set()),[]);
 console.log('Omitted caller deletion, literal dynamic import, CommonJS require and root imports PASS');
+
+const aliasGraph={'src/app.js':'import App from "@/missing"; import clsx from "clsx";'};
+assert.deepEqual(studioLinkWarnings({},aliasGraph,[{path:'src/app.js',type:'create'}],new Set()),['src/app.js → src/missing']);
+console.log('Framework alias reference warning PASS');
