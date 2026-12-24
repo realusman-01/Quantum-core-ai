@@ -428,9 +428,24 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 #previewExitFullscreen{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));z-index:2;display:flex;align-items:center;gap:7px;min-height:44px;padding:8px 12px;border:1px solid #63667a;border-radius:10px;background:#171b26f5;color:#fff;box-shadow:0 3px 14px #0005;font-weight:650;font-size:12px}
 #previewExitFullscreen:focus-visible{outline:3px solid #a78bfa;outline-offset:2px}
 @media(max-width:900px){#previewFullscreen span{display:none}#previewFullscreen{width:44px;padding:8px}}
+#visualDialog{width:min(860px,94vw)}
+#visualPanel{padding:16px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#visualPanel header,#visualPanel footer{grid-column:1/-1;display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+#visualPanel section{display:grid;gap:10px;min-width:0;align-content:start}
+#visualCanvas{background:white;border-radius:10px;padding:12px;overflow:auto;max-height:55vh}
+#visualCanvas button{width:100%;padding:9px;text-align:left;color:#20243a;border:2px solid transparent;border-radius:6px;background:white;font:16px/1.35 system-ui;cursor:pointer;overflow-wrap:anywhere}
+#visualCanvas button[data-tag^=h]{font-size:24px;font-weight:700}
+#visualCanvas button[data-tag=button]{background:#34305c;color:white;text-align:center}
+#visualCanvas button[aria-pressed=true]{border-color:#8752e0;box-shadow:inset 0 0 0 1px white}
+#visualStyle{border:0;padding:0;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#visualStyle select{background:#101420;color:white;border:1px solid #57617c;border-radius:9px}
+#visualStyle input[type=checkbox]{width:20px;min-height:20px}
+#visualPanel pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101420;padding:8px;max-height:120px;overflow:auto}
+#visualPath{overflow-wrap:anywhere}
+@media(max-width:650px){#visualPanel{grid-template-columns:minmax(0,1fr)}#visualCanvas{max-height:25vh}#visualPanel .btn{min-height:44px}}
 </style></head><body><div class="app" inert>
 <header class="top"><div class="brand"><span class="mark"><i class="fa-solid fa-code"></i></span><span class="brand-copy"><span class="brand-title">QUANTUM STUDIO</span><small>BUILD · CODE · CREATE</small></span></div><label class="project-switcher" for="projectSelect"><span class="project-label">PROJECT</span><span class="project-control"><select id="projectSelect" class="project-select" aria-label="Switch project"></select></span></label><div class="actions"><button class="btn" id="back" aria-label="Back to Quantum Core AI" title="Back to Quantum Core AI">← <span class="hide-mobile">Quantum Core</span></button><button class="btn" id="import" aria-label="Import project" title="Import project"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3h6l3 3v15H9v-5M18 3v4h3M3 12h11m-4-4 4 4-4 4"/></svg><span class="hide-mobile"> Import</span></button><button class="btn" id="undoChanges" aria-label="Undo agent changes" title="Undo agent changes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10h10a7 7 0 1 1 0 14" transform="translate(0 -3)"/><path d="m3 7 5-5M3 7l5 5"/></svg><span class="hide-mobile"> Undo</span></button><button class="btn" id="export" aria-label="Export project" title="Export project"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v4M12 3v4h3M6 3v18h9v-4m-4-4h11m-4-4 4 4-4 4"/></svg><span class="hide-mobile"> Export</span></button><button class="btn primary" id="newProject" aria-label="Create project" title="Create project">+ <span class="hide-mobile">New project</span></button></div></header>
-<main class="main"><aside class="side" id="side"><div class="head">PROJECT EXPLORER <span><button class="btn" id="newFile" aria-label="Create file">+ File</button> <button class="btn mobile-only" id="closeFiles" aria-label="Close files">×</button></span></div><div class="project-name" id="projectName">My Project</div><div id="githubBadge" class="github-project-badge" hidden></div><div class="filter-bar"><input id="fileFilter" type="search" placeholder="Find a file…" aria-label="Filter files by path" aria-controls="tree" aria-keyshortcuts="Control+p Meta+p" title="Find file (Ctrl or Cmd + P)" autocomplete="off" spellcheck="false"><span id="fileCount" aria-live="polite"></span></div><div id="noFiles" hidden>No matching files. Clear the filter to see all files.</div><div class="tree" id="tree"></div><div class="side-foot"><button class="btn github-entry" id="githubOpen" aria-label="GitHub repository"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub</button><button class="btn" id="versionsOpen">History &amp; deploy</button><button class="btn" id="cloudOpen">Cloud backup</button><button class="btn" id="syntaxOpen">Check code</button><button class="btn" id="terminalOpen">Terminal</button><button class="btn" id="rename" title="Rename project">Rename project</button><button class="btn" id="renameFile">Rename file</button><button class="btn" id="deleteFile">Delete file</button><button class="btn" id="delete">Delete project</button></div></aside>
+<main class="main"><aside class="side" id="side"><div class="head">PROJECT EXPLORER <span><button class="btn" id="newFile" aria-label="Create file">+ File</button> <button class="btn mobile-only" id="closeFiles" aria-label="Close files">×</button></span></div><div class="project-name" id="projectName">My Project</div><div id="githubBadge" class="github-project-badge" hidden></div><div class="filter-bar"><input id="fileFilter" type="search" placeholder="Find a file…" aria-label="Filter files by path" aria-controls="tree" aria-keyshortcuts="Control+p Meta+p" title="Find file (Ctrl or Cmd + P)" autocomplete="off" spellcheck="false"><span id="fileCount" aria-live="polite"></span></div><div id="noFiles" hidden>No matching files. Clear the filter to see all files.</div><div class="tree" id="tree"></div><div class="side-foot"><button class="btn github-entry" id="githubOpen" aria-label="GitHub repository"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub</button><button class="btn" id="versionsOpen">History &amp; deploy</button><button class="btn" id="cloudOpen">Cloud backup</button><button class="btn" id="syntaxOpen">Check code</button><button class="btn" id="visualOpen">Visual Builder</button><button class="btn" id="terminalOpen">Terminal</button><button class="btn" id="rename" title="Rename project">Rename project</button><button class="btn" id="renameFile">Rename file</button><button class="btn" id="deleteFile">Delete file</button><button class="btn" id="delete">Delete project</button></div></aside>
 <section class="center"><div class="mobile-tabs"><button class="active" data-tab="files">Files</button><button data-tab="code">Code</button><button data-tab="preview">Preview</button><button data-tab="ai">AI</button></div><div class="toolbar"><div class="tabs" id="activeFile">index.html</div><button class="btn" id="codeTab">Code</button><button class="btn" id="previewTab">Preview</button><button type="button" class="btn" id="previewFullscreen" aria-label="Full screen preview" title="Full screen preview" aria-pressed="false" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5"/></svg><span>Full screen</span></button><button class="btn" id="consoleToggle">Console</button><button class="btn primary" id="run">▶ Run</button></div><div class="work"><div class="editor" id="editor"><div id="monacoEditor" style="width:100%;height:100%"></div><textarea id="code" aria-label="Source code editor" spellcheck="false" style="display:none"></textarea></div><div class="preview" id="preview"><iframe id="frame" title="Project preview" sandbox="allow-scripts allow-forms"></iframe><button type="button" id="previewExitFullscreen" aria-label="Exit full screen preview" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3"/></svg>Exit full screen</button></div><div class="console" id="console"><div class="console-log" id="consoleLog">Quantum Studio Project Console\nType help to see available project commands. This is a restricted project console, not a system shell.</div><div class="console-entry"><span>qc $</span><input id="consoleInput" aria-label="Project console command" autocomplete="off" spellcheck="false" placeholder="help, ls, cat index.html, preview, status, clear"></div></div></div></section>
 <aside class="right" id="right"><div class="head">✦ AI DEVELOPER <span><button class="btn" id="memoryAI" title="Review recent local builds">Memory</button> <button class="btn" id="clearAI">Clear</button> <button class="btn mobile-only" id="closeAI" aria-label="Close AI">×</button></span></div><div class="agent-mode-switch" role="group" aria-label="Agent mode"><button type="button" id="modeBuild" aria-pressed="true"><i class="fa-solid fa-code" aria-hidden="true"></i> Build</button><button type="button" id="modeAsk" aria-pressed="false"><i class="fa-regular fa-comment" aria-hidden="true"></i> Ask</button><button type="button" id="modeResearch" aria-pressed="false"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Research</button></div><label id="reviewChoice"><input type="checkbox" id="reviewBuild"> Review file list before applying changes</label><div class="intro"><div class="agent-connected"><span class="live-dot"></span> <span id="modeConnection">PROJECT CONNECTED</span></div><strong id="modeTitle">Autonomous Coding Agent</strong><p id="modeDescription">Tell the agent what to build, fix or improve. It scans your project and applies file changes automatically.</p><div class="agent-capabilities" id="buildCapabilities"><span><i class="fa-solid fa-folder-tree"></i> Multi-file</span><span><i class="fa-solid fa-wand-magic-sparkles"></i> Auto-implement</span><span><i class="fa-solid fa-clock-rotate-left"></i> Undo</span></div></div><div class="log" id="log"><div class="bubble">Welcome to Quantum Studio. Select a file and tell me what you want to build.</div></div><div class="agent"><div id="studioImageControls"><input id="studioImageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" id="studioImagePick" title="Visual reference only. PNG, JPEG or WebP up to 2.5 MB. Image sent for AI analysis when you submit." aria-label="Attach an image reference"><i class="fa-solid fa-image" aria-hidden="true"></i> Image reference</button><div id="studioImageChip" hidden><img id="studioImagePreview" alt="Attached visual reference thumbnail"><div><span id="studioImageName"></span>Sent when submitted · not a project file</div><button type="button" id="studioImageRemove" aria-label="Remove image reference">×</button></div></div><textarea id="prompt" aria-label="Coding agent request" placeholder="Ask Quantum AI to build or debug something..."></textarea><div class="agent-foot"><span id="modePrivacy"><i class="fa-solid fa-shield-halved"></i> Changes are reversible</span><button class="btn primary" id="ask"><i class="fa-solid fa-wand-magic-sparkles"></i> Implement</button></div></div></aside></main>
 <footer class="bottom"><span id="save">● Saved locally</span><span id="lang">HTML · UTF-8</span></footer></div><input type="file" id="fileImport" accept=".zip,.json,.qstudio.json,application/zip" hidden><div id="toast" role="status" aria-live="polite"></div>
@@ -456,6 +471,15 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
   <div class="dialog-actions"><button type="button" class="btn" id="dialogCancel">Cancel</button><button type="submit" class="btn primary" id="dialogSubmit">Save</button></div>
  </form>
 </dialog>
+<dialog id="visualDialog" class="workspace-dialog" aria-labelledby="visualTitle">
+<div id="visualPanel"><header><h2 id="visualTitle">Visual Builder</h2><button class="btn" id="visualClose">Cancel</button></header>
+<section><strong id="visualPath"></strong><p>Select a text block in this simplified layout. Run the project to see full styles and scripts.</p><div id="visualCanvas"></div></section>
+<section><label>Text<input id="visualText" maxlength="1000"></label>
+<fieldset id="visualStyle"><label>Size in px<input type="number" id="visualSize" min="10" max="96" placeholder="Keep"></label>
+<label>Alignment<select id="visualAlign"><option value="">Keep</option><option>left</option><option>center</option><option>right</option></select></label>
+<label>Text color<input type="color" id="visualColor" value="#6541cc"></label><label>Apply color<input type="checkbox" id="visualTint"></label></fieldset>
+<p>Before</p><pre id="visualBefore"></pre><p>After</p><pre id="visualAfter"></pre></section>
+<footer><p id="visualStatus" role="status"></p><button class="btn primary" id="visualApply">Apply locally</button></footer></div></dialog>
 <dialog id="syntaxDialog" class="workspace-dialog" aria-labelledby="syntaxTitle">
 <form method="dialog">
 <h2 id="syntaxTitle">Local syntax check</h2>
@@ -2911,6 +2935,153 @@ $("terminalStop").onclick=stopTerminal;
 $("terminalDialog").addEventListener("close",()=>{stopTerminal();terminalPrepared=null;});
 window.addEventListener("pagehide",stopTerminal);
 // @studio-end terminal
+// @studio-source visual
+// Map plain HTML leaves back to exact source ranges. Parse in a detached
+// template and build the canvas from text and allowlisted properties only.
+let visualSession=null;
+function visualLeaves(source){
+  if(source.length>300000)throw Error("Choose an HTML file under 300,000 characters.");
+  const marker="data-q-"+crypto.randomUUID();
+  const candidates=[];
+  const pattern=/<(h[1-6]|p|button|a|span|li|label|strong|small|blockquote)(?=[\s>])([^<>]*)>([^<>]{1,3000})<\/\1\s*>/gi;
+  const marked=source.replace(pattern,(raw,tag,attrs,body,start)=>{
+    if(candidates.length>=150||!body.trim()||/[{}]/.test(body)||/[\r\n]/.test(body.trim()))return raw;
+    const index=candidates.push({raw,tag,attrs,body,start})-1;
+    return "<"+tag+" "+marker+'="'+index+'"'+raw.slice(tag.length+1);
+  });
+  const template=document.createElement("template");
+  template.innerHTML=marked;
+  const leaves=[];
+  for(const node of template.content.querySelectorAll("["+marker+"]")){
+    const item=candidates[Number(node.getAttribute(marker))];
+    if(!item||node.localName!==item.tag.toLowerCase()||node.closest("svg,math,noscript,select")||node.childElementCount)continue;
+    const text=node.textContent.trim();
+    if(!text||text.length>1000)continue;
+    const style=node.getAttribute("style");
+    const match=/\sstyle\s*=\s*(["'])([^"']*)\1/i.exec(item.attrs);
+    const canStyle=style===null||!!(match&&match[2]===style&&!/[{}<>]|\/\*|url\s*\(/i.test(style));
+    const attributes=Array.from(node.attributes)
+      .filter(attr=>attr.name!==marker&&attr.name!=="style")
+      .map(attr=>[attr.name,attr.value]);
+    leaves.push({...item,text,style,match,canStyle,attributes});
+  }
+  return leaves;
+}
+function visualDraft(){
+  const s=visualSession,item=s.items[s.index];
+  const text=$("visualText").value.trim();
+  const rules=[];
+  const size=$("visualSize").value;
+  const align=$("visualAlign").value;
+  const color=$("visualColor").value;
+  if(item.canStyle){
+    if(size&&Number.isInteger(+size)&&+size>=10&&+size<=96)rules.push("font-size:"+Number(size)+"px");
+    if(["left","center","right"].includes(align))rules.push("text-align:"+align);
+    if($("visualTint").checked&&/^#[a-f0-9]{6}$/i.test(color))rules.push("color:"+color);
+  }
+  let attrs=item.attrs;
+  if(rules.length){
+    const css=rules.join(";")+";";
+    if(item.style===null)attrs+=' style="'+css+'"';
+    else{
+      const end=item.match.index+item.match[0].length-1;
+      attrs=attrs.slice(0,end)+";"+css+attrs.slice(end);
+    }
+  }
+  const escaped=text.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+  const body=text===item.text?item.body:item.body.replace(item.body.trim(),()=>escaped);
+  const replacement="<"+item.tag+attrs+">"+body+item.raw.slice(item.tag.length+2+item.attrs.length+item.body.length);
+  const button=$("visualCanvas").children[s.index];
+  button.textContent=text;
+  button.style.cssText=rules.join(";");
+  $("visualBefore").textContent=item.raw;
+  $("visualAfter").textContent=replacement;
+  $("visualApply").disabled=s.busy||!text||text.length>1000||replacement===item.raw||!$("visualSize").validity.valid;
+  return replacement;
+}
+function selectVisual(index){
+  const s=visualSession;
+  s.index=index;
+  const item=s.items[index];
+  Array.from($("visualCanvas").children).forEach((button,i)=>{
+    button.textContent=s.items[i].text;
+    button.style.cssText="";
+    button.setAttribute("aria-pressed",String(i===index));
+  });
+  $("visualText").value=item.text;
+  $("visualSize").value="";
+  $("visualAlign").value="";
+  $("visualTint").checked=false;
+  $("visualStyle").disabled=!item.canStyle;
+  $("visualStatus").textContent=item.canStyle?"Review one element at a time.":"Complex inline style preserved. Text edits only.";
+  visualDraft();
+}
+$("visualOpen").onclick=async()=>{
+  if(activeJob||githubBusy||visualSession)return toast("Finish the current operation first.");
+  const target=project;
+  if(!save())return;
+  try{
+    await flushWorkspace();
+    if(target!==project||activeJob||githubBusy||visualSession)return;
+    const path=/\.html?$/i.test(file)?file:["index.html","index.htm"].find(p=>own(project.files,p));
+    if(!path||sensitivePath(path))return toast("Open a static HTML file to use Visual Builder.");
+    const source=project.files[path],items=visualLeaves(source);
+    if(!items.length)return toast("No supported plain text elements. Try a heading, paragraph or button.");
+    visualSession={target,path,source,items,index:0,busy:false};
+    $("visualPath").textContent=path;
+    const canvas=$("visualCanvas");
+    canvas.replaceChildren();
+    items.forEach((item,i)=>{
+      const button=document.createElement("button");
+      button.type="button";
+      button.dataset.tag=item.tag.toLowerCase();
+      button.onclick=()=>selectVisual(i);
+      canvas.append(button);
+    });
+    selectVisual(0);
+    $("visualDialog").showModal();
+  }catch(error){visualSession=null;toast(error.message);}
+};
+$("visualPanel").oninput=event=>{
+  if(event.target===$("visualColor"))$("visualTint").checked=true;
+  visualDraft();
+};
+$("visualClose").onclick=()=>$("visualDialog").close();
+$("visualDialog").onclose=()=>{visualSession=null;};
+$("visualDialog").oncancel=event=>{if(visualSession?.busy)event.preventDefault();};
+$("visualApply").onclick=async()=>{
+  const s=visualSession;
+  if(!s||s.busy)return;
+  const replacement=visualDraft(),item=s.items[s.index];
+  if($("visualApply").disabled)return;
+  s.busy=true;
+  $("visualPanel").inert=true;
+  try{
+    if(project!==s.target)throw Error("Project changed. Reopen Visual Builder.");
+    if(!save())throw Error("Local save failed.");
+    await flushWorkspace();
+    if(project!==s.target||activeJob||githubBusy||project.files[s.path]!==s.source||
+       (file===s.path&&editorGet()!==s.source))throw Error("Project changed. Reopen Visual Builder.");
+    const result=s.source.slice(0,item.start)+replacement+s.source.slice(item.start+item.raw.length);
+    const parsed=visualLeaves(result).find(x=>x.start===item.start);
+    if(!parsed||parsed.text!==$("visualText").value.trim()||
+       JSON.stringify(parsed.attributes)!==JSON.stringify(item.attributes))
+      throw Error("Edit cannot be represented safely in HTML.");
+    const before={...project.files},after={...before,[s.path]:result};
+    if(new TextEncoder().encode(result).length>1000000||Object.values(after).reduce((n,v)=>n+new TextEncoder().encode(v).length,0)>10000000)
+      throw Error("Workspace size limit reached.");
+    commitFiles(after,false,undefined,"Before visual edit");
+    undoStack.push({projectId:project.id,files:before,after:{...after},file,priorMemory:history.slice()});
+    if(undoStack.length>20)undoStack.shift();
+    if(file===s.path)editorSet(result);
+    await flushWorkspace();
+    $("visualDialog").close();
+    render();
+    toast("Visual edit saved locally. Use Run to preview or Undo to restore.");
+  }catch(error){$("visualStatus").textContent=error.message;}
+  finally{s.busy=false;$("visualPanel").inert=false;}
+};
+// @studio-end visual
 async function load(){
   diskHead=storageBaseline=localStorage.getItem(STORE);
   if(diskHead?.trimStart().startsWith("{")){

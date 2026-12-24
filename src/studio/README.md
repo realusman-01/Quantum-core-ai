@@ -95,3 +95,15 @@ automatic GitHub sync for review. Inspect Console and the change list, then
 use Undo all changes to restore the last Build if needed. Later failures
 and interaction paths can fall outside this window. Build sends no preview
 logs to the model and uses no isolated Terminal runs.
+
+## Visual Builder
+
+Open a static HTML file and choose Visual Builder in the project explorer.
+The simplified canvas shows up to 150 plain text candidates from the open
+HTML file or the index page (300,000 character limit). Select one block,
+review its before/after HTML and apply locally. Use Run for the actual
+sandboxed preview. Existing project scripts and event attributes are never
+copied into the canvas. Complex styles may restrict edits to text.
+Nested markup, framework components and generated content are outside this
+editor. Each apply creates a local history checkpoint and supports Undo.
+GitHub sync and cloud upload remain separate user actions.
