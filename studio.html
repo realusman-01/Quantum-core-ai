@@ -2963,22 +2963,32 @@ function visualLeaves(source){
     const attributes=Array.from(node.attributes)
       .filter(attr=>attr.name!==marker&&attr.name!=="style")
       .map(attr=>[attr.name,attr.value]);
-    leaves.push({...item,text,style,match,canStyle,attributes});
+    const styles=Object.fromEntries(["font-size","text-align","color","all"].map(key=>[key,{value:node.style.getPropertyValue(key),priority:node.style.getPropertyPriority(key)}]));
+    leaves.push({...item,text,style,match,canStyle,attributes,styles});
   }
   return leaves;
 }
-function visualDraft(){
-  const s=visualSession,item=s.items[s.index];
-  const text=$("visualText").value.trim();
+function visualRules(item){
   const rules=[];
+  const add=(property,value)=>{
+    const priority=item.styles[property]?.priority==="important"||item.styles.all?.priority==="important"?"important":"";
+    const normalized=document.createElement("span").style;
+    normalized.setProperty(property,value,priority);
+    rules.push({property,value,normalized:normalized.getPropertyValue(property),priority});
+  };
   const size=$("visualSize").value;
   const align=$("visualAlign").value;
   const color=$("visualColor").value;
   if(item.canStyle){
-    if(size&&Number.isInteger(+size)&&+size>=10&&+size<=96)rules.push("font-size:"+Number(size)+"px");
-    if(["left","center","right"].includes(align))rules.push("text-align:"+align);
-    if($("visualTint").checked&&/^#[a-f0-9]{6}$/i.test(color))rules.push("color:"+color);
+    if(size&&Number.isInteger(+size)&&+size>=10&&+size<=96)add("font-size",Number(size)+"px");
+    if(["left","center","right"].includes(align))add("text-align",align);
+    if($("visualTint").checked&&/^#[a-f0-9]{6}$/i.test(color))add("color",color);
   }
+  return rules;
+}
+function visualDraft(){
+  const s=visualSession,item=s.items[s.index],text=$("visualText").value.trim();
+  const rules=visualRules(item).map(rule=>rule.property+":"+rule.value+(rule.priority?" !important":""));
   let attrs=item.attrs;
   if(rules.length){
     const css=rules.join(";")+";";
@@ -3001,6 +3011,12 @@ function visualDraft(){
 }
 function selectVisual(index){
   const s=visualSession;
+  if(!s||s.busy||s.index===index)return;
+  if(s.index>=0){
+    const item=s.items[s.index];
+    const dirty=$("visualText").value.trim()!==item.text||$("visualSize").value!==""||$("visualAlign").value!==""||$("visualTint").checked;
+    if(dirty&&!confirm("Discard unsaved changes to this block?"))return;
+  }
   s.index=index;
   const item=s.items[index];
   Array.from($("visualCanvas").children).forEach((button,i)=>{
@@ -3027,7 +3043,7 @@ $("visualOpen").onclick=async()=>{
     if(!path||sensitivePath(path))return toast("Open a static HTML file to use Visual Builder.");
     const source=project.files[path],items=visualLeaves(source);
     if(!items.length)return toast("No supported plain text elements. Try a heading, paragraph or button.");
-    visualSession={target,path,source,items,index:0,busy:false};
+    visualSession={target,path,source,items,index:-1,busy:false};
     $("visualPath").textContent=path;
     const canvas=$("visualCanvas");
     canvas.replaceChildren();
@@ -3067,6 +3083,10 @@ $("visualApply").onclick=async()=>{
     if(!parsed||parsed.text!==$("visualText").value.trim()||
        JSON.stringify(parsed.attributes)!==JSON.stringify(item.attributes))
       throw Error("Edit cannot be represented safely in HTML.");
+    for(const rule of visualRules(item)){
+      if(parsed.styles[rule.property]?.value!==rule.normalized||parsed.styles[rule.property]?.priority!==rule.priority)
+        throw Error("This inline style could not be changed reliably. Edit it in Code or change text only.");
+    }
     const before={...project.files},after={...before,[s.path]:result};
     if(new TextEncoder().encode(result).length>1000000||Object.values(after).reduce((n,v)=>n+new TextEncoder().encode(v).length,0)>10000000)
       throw Error("Workspace size limit reached.");
