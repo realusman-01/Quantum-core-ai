@@ -14,6 +14,7 @@ const stream=(...events)=>events.map(event=>'data: '+JSON.stringify(event)+'\n\n
   const p=await browser.newPage({viewport:{width,height:780},isMobile:true,hasTouch:true});
   p.setDefaultTimeout(6000);const errors=[],requests=[];p.on('pageerror',e=>errors.push(e.message));
   await p.route('**/*',async r=>{
+    if(r.request().url()==='https://qa.invalid/vendor/studio-intent.js')return r.fulfill({contentType:'text/javascript',body:fs.readFileSync(path.join(__dirname,'../vendor/studio-intent.js'),'utf8')});
     if(r.request().url()===url)return r.fulfill({contentType:'text/html',body:fs.readFileSync(target,'utf8')});
     if(r.request().url()==='https://qa.invalid/api/chat'){
       const payload=r.request().postDataJSON();requests.push(payload);

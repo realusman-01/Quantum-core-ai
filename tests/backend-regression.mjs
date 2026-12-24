@@ -1,3 +1,4 @@
+import '../vendor/studio-intent.js';
 import {findYouTubeVideos,analyzeYouTubeVideo,YouTubeVideoError} from '../lib/youtube-video.js';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -12,7 +13,7 @@ const env={SUPABASE_URL:'https://mock.invalid',SUPABASE_SECRET_KEY:'mock',GEMINI
 const j=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json'}});
 const valid={summary:'ok',operations:[{type:'write',path:'src/a.js',content:'let x=1;'}]};
 const candidate=(payload=valid,reason='STOP')=>({candidates:[{finishReason:reason,content:{parts:[{thought:true,text:'not output'},{text:JSON.stringify(payload)}]}}]});
-const body={studioAgent:true,studioTask:'make it',mode:'fast',guestId:'guest_TEST_1234567890',conversationId:'studio_qa',contents:[{role:'user',parts:[{text:'project context'}]}]};
+const body={studioAgent:true,studioTask:'Update the project heading',mode:'fast',guestId:'guest_TEST_1234567890',conversationId:'studio_qa',contents:[{role:'user',parts:[{text:'project context'}]}]};
 const req=(payload=body,auth=false,ip='192.0.2.1')=>new Request('https://mock.invalid/api/chat',{method:'POST',headers:{...(auth?{authorization:'Bearer mock'}:{}),'x-vercel-forwarded-for':ip},body:JSON.stringify(payload)});
 function mockChat(mock,verify=()=>false) {
  const sec=Function('fetch','process','createHmac','timingSafeEqual',secSrc+'\nreturn {consumeRateLimit,safeError,validGuestId};')(mock,{env},createHmac,timingSafeEqual);

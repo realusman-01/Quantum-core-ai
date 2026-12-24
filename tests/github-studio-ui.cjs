@@ -13,6 +13,7 @@ const snapshot={repo:'example/demo',branch:'main',baseBranch:'main',head:'1'.rep
  p.on('pageerror',e=>errors.push(e.message));
  await p.route('**/*',async route=>{
    const u=route.request().url();
+   if(u==='https://qa.invalid/vendor/studio-intent.js')return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(path.join(__dirname,'../vendor/studio-intent.js'),'utf8')});
    if(u==='https://qa.invalid/studio.html')return route.fulfill({contentType:'text/html',body:studio});
    if(u.includes('supabase-js'))return route.fulfill({contentType:'text/javascript',body:'window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:"synthetic"}}})}})};'});
    // At 390px simulate the first ZIP script failing before Monaco starts.
