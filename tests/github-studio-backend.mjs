@@ -10,9 +10,9 @@ const privateFile={path:'.env',mode:'100644',type:'blob',sha:sha('5'),size:10};
 const binary={path:'logo.png',mode:'100644',type:'blob',sha:sha('6'),size:99};
 const workflow={path:'.github/workflows/ci.yml',mode:'100644',type:'blob',sha:sha('7'),size:50};
 const entries=[good,privateFile,binary,workflow];
-let calls=[],heads={},trees={},commitBody=null,remoteOps=0;let authToken='mock';
+let calls=[],heads={},trees={},commitBody=null,remoteOps=0,expectedParent=head;let authToken='mock';
 const j=(v,s=200)=>Response.json(v,{status:s});
-function reset(){calls=[];heads={main:{sha:head,commit:{tree:{sha:tree},message:'Base'},parents:[]}};trees={[tree]:entries};commitBody=null;remoteOps=0;}
+function reset(){calls=[];heads={main:{sha:head,commit:{tree:{sha:tree},message:'Base'},parents:[]}};trees={[tree]:entries};commitBody=null;remoteOps=0;expectedParent=head;}
 reset();
 const bytes=new Uint8Array(24);bytes.set([0x50,0x4b]);
 const fetchImpl=async (url,opt={})=>{
@@ -37,8 +37,8 @@ const fetchImpl=async (url,opt={})=>{
   remoteOps++;const data=JSON.parse(opt.body);assert.equal(data.base_tree,tree);
   const m=new Map(entries.map(x=>[x.path,x]));for(const op of data.tree){if(op.sha===null)m.delete(op.path);else m.set(op.path,{...op,type:'blob'});}trees[nextTree]=[...m.values()];return j({sha:nextTree});
  }
- if(path==='/repos/example/demo/git/commits'&&method==='POST'){remoteOps++;commitBody=JSON.parse(opt.body);assert.deepEqual(commitBody.parents,[head]);return j({sha:commit});}
- if(path==='/repos/example/demo/git/refs'&&method==='POST'){remoteOps++;const data=JSON.parse(opt.body);assert.equal(data.ref,'refs/heads/'+work);heads[work]={sha:commit,commit:{tree:{sha:nextTree},message:commitBody.message},parents:[{sha:head}]};return j({ref:data.ref,object:{sha:commit}});}
+ if(path==='/repos/example/demo/git/commits'&&method==='POST'){remoteOps++;commitBody=JSON.parse(opt.body);assert.deepEqual(commitBody.parents,[expectedParent]);return j({sha:commit});}
+ if(path==='/repos/example/demo/git/refs'&&method==='POST'){remoteOps++;const data=JSON.parse(opt.body);assert.equal(data.ref,'refs/heads/'+work);heads[work]={sha:commit,commit:{tree:{sha:nextTree},message:commitBody.message},parents:[{sha:expectedParent}]};return j({ref:data.ref,object:{sha:commit}});}
  throw Error('Unexpected '+method+' '+url);
 };
 for(const value of ['https://github.com/example/demo','example/demo','https://github.com/example/demo.git'])assert.equal(repoName(value),repo);
@@ -62,5 +62,17 @@ const receipt=await commitRepository({snapshot:snap,changes,message:'QA implemen
 assert(calls.some(c=>c.url.endsWith('/git/ref/heads/'+work)));assert(!calls.some(c=>c.url.includes('/commits/qc-studio')));
 const before=remoteOps;const recovered=await commitRepository({snapshot:snap,changes,message:'QA implementation',token:authToken,owner,operationId:op,fetchImpl});assert(recovered.recovered);assert.equal(recovered.snapshot.head,receipt.snapshot.head);assert.equal(remoteOps,before);
 await assert.rejects(commitRepository({snapshot:snap,changes:[{type:'write',path:'src/app.js',content:'let x=3;'}],token:authToken,owner,operationId:op,fetchImpl}),/did not match/);assert.equal(remoteOps,before);
+// A user may merge and delete a work branch in GitHub while keeping Studio open.
+const removedBranch='qc-studio/'+'b'.repeat(32),mergedHead=sha('c');
+const deletedSnapshot={...snap,branch:removedBranch,head:sha('b')};deletedSnapshot.signature=signSnapshot(deletedSnapshot,owner);
+reset();heads.main.sha=mergedHead;expectedParent=mergedHead;
+const continued=await commitRepository({snapshot:deletedSnapshot,changes,token:authToken,owner,operationId:op,fetchImpl});
+assert.equal(continued.snapshot.branch,work);assert.equal(continued.snapshot.baseBranch,'main');assert.equal(heads.main.sha,mergedHead);assert.deepEqual(commitBody.parents,[mergedHead]);assert(verifySnapshot(continued.snapshot,owner));
+assert(calls.every(c=>!(c.method==='PATCH'&&c.url.endsWith('/main'))));
+const continuedWrites=remoteOps;const replay=await commitRepository({snapshot:deletedSnapshot,changes,token:authToken,owner,operationId:op,fetchImpl});assert(replay.recovered);assert.equal(remoteOps,continuedWrites);
+reset();heads.main.sha=mergedHead;heads.main.commit.tree.sha=sha('e');
+await assert.rejects(commitRepository({snapshot:deletedSnapshot,changes,token:authToken,owner,operationId:op,fetchImpl}),/base branch has different files/);assert.equal(remoteOps,0);
+reset();const collision={...deletedSnapshot,branch:work};collision.signature=signSnapshot(collision,owner);
+await assert.rejects(commitRepository({snapshot:collision,changes,token:authToken,owner,operationId:op,fetchImpl}),/no longer exists/);assert.equal(remoteOps,0);
 const secret=sealSession({owner,token:'some-private-provider-token',exp:Date.now()+10000});assert(!secret.includes('some-private'));assert.equal(openSession(secret)?.owner,owner);assert.equal(openSession(secret.slice(0,-4)+'AAAA'),null);assert.equal(openSession(sealSession({owner,exp:Date.now()-1})),null);
 console.log('GitHub backend PASS: URL/path allowlist, public read-only/auth install, verified signed manifest, protected/invalid file rejection, work branch only, preserved omitted files, idempotent interrupted commit recovery, secure encrypted session.');
