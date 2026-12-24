@@ -468,9 +468,23 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 @media(max-width:900px) and (max-height:780px){#right:has(#studioImageChip:not([hidden])) .intro{display:none}}
 @media(max-width:900px) and (max-height:480px){#right .log{padding:2px 9px}#studioAgentOptions{padding:0 5px}}
 
+
+#githubPublishPanel,#githubDeploymentStatus{display:grid;gap:8px;padding-top:12px;border-top:1px solid #394760;min-width:0}
+#githubPublishPanel[hidden],#githubPublish[hidden],#githubPublishReview[hidden]{display:none!important}
+#githubPublishNotice{border-color:#a88a63;color:#ffe1b5}
+#githubPublishPaths{max-height:160px;font-size:12px;overflow-wrap:anywhere}
+
+#vercelDialog{width:min(560px,calc(100vw - 24px))}
+#vercelPanel{padding:16px;display:grid;gap:12px}
+#vercelPanel [hidden]{display:none!important}
+#vercelPanel .btn{min-height:44px;overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center;text-align:center}
+#vercelPanel select{width:100%;min-width:0;min-height:44px;background:#0f1625;color:#edf1ff;border:1px solid #475673;border-radius:9px;padding:8px}
+#vercelDeploymentList{display:grid;gap:8px;font-size:12px}
+#vercelDeploymentList .github-notice{display:grid;gap:6px}
+#vercelLogView{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;background:#101420;padding:10px;border-radius:8px;font-size:12px}
 </style></head><body><div class="app" inert>
 <header class="top"><div class="brand"><span class="mark"><i class="fa-solid fa-code"></i></span><span class="brand-copy"><span class="brand-title">QUANTUM STUDIO</span><small>BUILD · CODE · CREATE</small></span></div><label class="project-switcher" for="projectSelect"><span class="project-label">PROJECT</span><span class="project-control"><select id="projectSelect" class="project-select" aria-label="Switch project"></select></span></label><div class="actions"><button class="btn" id="back" aria-label="Back to Quantum Core AI" title="Back to Quantum Core AI">← <span class="hide-mobile">Quantum Core</span></button><button class="btn" id="import" aria-label="Import project" title="Import project"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3h6l3 3v15H9v-5M18 3v4h3M3 12h11m-4-4 4 4-4 4"/></svg><span class="hide-mobile"> Import</span></button><button class="btn" id="undoChanges" aria-label="Undo agent changes" title="Undo agent changes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10h10a7 7 0 1 1 0 14" transform="translate(0 -3)"/><path d="m3 7 5-5M3 7l5 5"/></svg><span class="hide-mobile"> Undo</span></button><button class="btn" id="export" aria-label="Export project" title="Export project"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v4M12 3v4h3M6 3v18h9v-4m-4-4h11m-4-4 4 4-4 4"/></svg><span class="hide-mobile"> Export</span></button><button class="btn primary" id="newProject" aria-label="Create project" title="Create project">+ <span class="hide-mobile">New project</span></button></div></header>
-<main class="main"><aside class="side" id="side"><div class="head">PROJECT EXPLORER <span><button class="btn" id="newFile" aria-label="Create file">+ File</button> <button class="btn mobile-only" id="closeFiles" aria-label="Close files">×</button></span></div><div class="project-name" id="projectName">My Project</div><div id="githubBadge" class="github-project-badge" hidden></div><div class="filter-bar"><input id="fileFilter" type="search" placeholder="Find a file…" aria-label="Filter files by path" aria-controls="tree" aria-keyshortcuts="Control+p Meta+p" title="Find file (Ctrl or Cmd + P)" autocomplete="off" spellcheck="false"><span id="fileCount" aria-live="polite"></span></div><div id="noFiles" hidden>No matching files. Clear the filter to see all files.</div><div class="tree" id="tree"></div><div class="side-foot"><button class="btn github-entry" id="githubOpen" aria-label="GitHub repository"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub</button><button class="btn" id="versionsOpen">History &amp; deploy</button><button class="btn" id="cloudOpen">Cloud backup</button><button class="btn" id="syntaxOpen">Check code</button><button class="btn" id="visualOpen">Visual Builder</button><button class="btn" id="terminalOpen">Terminal</button><button class="btn" id="rename" title="Rename project">Rename project</button><button class="btn" id="renameFile">Rename file</button><button class="btn" id="deleteFile">Delete file</button><button class="btn" id="delete">Delete project</button></div></aside>
+<main class="main"><aside class="side" id="side"><div class="head">PROJECT EXPLORER <span><button class="btn" id="newFile" aria-label="Create file">+ File</button> <button class="btn mobile-only" id="closeFiles" aria-label="Close files">×</button></span></div><div class="project-name" id="projectName">My Project</div><div id="githubBadge" class="github-project-badge" hidden></div><div class="filter-bar"><input id="fileFilter" type="search" placeholder="Find a file…" aria-label="Filter files by path" aria-controls="tree" aria-keyshortcuts="Control+p Meta+p" title="Find file (Ctrl or Cmd + P)" autocomplete="off" spellcheck="false"><span id="fileCount" aria-live="polite"></span></div><div id="noFiles" hidden>No matching files. Clear the filter to see all files.</div><div class="tree" id="tree"></div><div class="side-foot"><button class="btn github-entry" id="githubOpen" aria-label="GitHub repository"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub</button><button class="btn" id="vercelOpen" aria-label="Vercel deployments">▲ Vercel</button><button class="btn" id="versionsOpen">History &amp; deploy</button><button class="btn" id="cloudOpen">Cloud backup</button><button class="btn" id="syntaxOpen">Check code</button><button class="btn" id="visualOpen">Visual Builder</button><button class="btn" id="terminalOpen">Terminal</button><button class="btn" id="rename" title="Rename project">Rename project</button><button class="btn" id="renameFile">Rename file</button><button class="btn" id="deleteFile">Delete file</button><button class="btn" id="delete">Delete project</button></div></aside>
 <section class="center"><div class="mobile-tabs"><button class="active" data-tab="files">Files</button><button data-tab="code">Code</button><button data-tab="preview">Preview</button><button data-tab="ai">AI</button></div><div class="toolbar"><div class="tabs" id="activeFile">index.html</div><button class="btn" id="codeTab">Code</button><button class="btn" id="previewTab">Preview</button><button type="button" class="btn" id="previewFullscreen" aria-label="Full screen preview" title="Full screen preview" aria-pressed="false" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5"/></svg><span>Full screen</span></button><button class="btn" id="consoleToggle">Console</button><button class="btn primary" id="run">▶ Run</button></div><div class="work"><div class="editor" id="editor"><div id="monacoEditor" style="width:100%;height:100%"></div><textarea id="code" aria-label="Source code editor" spellcheck="false" style="display:none"></textarea></div><div class="preview" id="preview"><iframe id="frame" title="Project preview" sandbox="allow-scripts allow-forms"></iframe><button type="button" id="previewExitFullscreen" aria-label="Exit full screen preview" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3"/></svg>Exit full screen</button></div><div class="console" id="console"><div class="console-log" id="consoleLog">Quantum Studio Project Console\nType help to see available project commands. This is a restricted project console, not a system shell.</div><div class="console-entry"><span>qc $</span><input id="consoleInput" aria-label="Project console command" autocomplete="off" spellcheck="false" placeholder="help, ls, cat index.html, preview, status, clear"></div></div></div></section>
 <aside class="right" id="right"><div class="head">✦ AI DEVELOPER <span><button class="btn" id="memoryAI" title="Review recent local builds">Memory</button> <button class="btn" id="clearAI">Clear</button> <button class="btn mobile-only" id="closeAI" aria-label="Close AI">×</button></span></div><div class="agent-mode-switch" role="group" aria-label="Agent mode"><button type="button" id="modeBuild" aria-pressed="true"><i class="fa-solid fa-code" aria-hidden="true"></i> Build</button><button type="button" id="modeAsk" aria-pressed="false"><i class="fa-regular fa-comment" aria-hidden="true"></i> Ask</button><button type="button" id="modeResearch" aria-pressed="false"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Research</button></div><div id="studioAgentOptions"><label id="reviewChoice"><input type="checkbox" id="reviewBuild"> Review file list before applying changes</label><div id="routingChoice" class="studio-routing" role="group" aria-label="AI routing preference"><span>Routing</span><button type="button" id="routingAuto" aria-pressed="true" title="Optimize short read-only questions; keep full coding checks">Auto</button><button type="button" id="routingThorough" aria-pressed="false" title="Prefer full core order for detailed answers">Thorough</button></div></div><div class="intro"><div class="agent-connected"><span class="live-dot"></span> <span id="modeConnection">PROJECT CONNECTED</span></div><strong id="modeTitle">Autonomous Coding Agent</strong><p id="modeDescription">Tell the agent what to build, fix or improve. It scans your project and applies file changes automatically.</p><div class="agent-capabilities" id="buildCapabilities"><span><i class="fa-solid fa-folder-tree"></i> Multi-file</span><span><i class="fa-solid fa-wand-magic-sparkles"></i> Auto-implement</span><span><i class="fa-solid fa-clock-rotate-left"></i> Undo</span></div></div><div class="log" id="log"><div class="bubble">Welcome to Quantum Studio. Select a file and tell me what you want to build.</div></div><div class="agent"><div id="studioImageControls"><input id="studioImageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" id="studioImagePick" title="Visual reference only. PNG, JPEG or WebP up to 2.5 MB. Image sent for AI analysis when you submit." aria-label="Attach an image reference"><i class="fa-solid fa-image" aria-hidden="true"></i> Image reference</button><div id="studioImageChip" hidden><img id="studioImagePreview" alt="Attached visual reference thumbnail"><div><span id="studioImageName"></span>Sent when submitted · not a project file</div><button type="button" id="studioImageRemove" aria-label="Remove image reference">×</button></div></div><textarea id="prompt" aria-label="Coding agent request" placeholder="Ask Quantum AI to build or debug something..."></textarea><div class="agent-foot"><span id="modePrivacy"><i class="fa-solid fa-shield-halved"></i> Changes are reversible</span><button class="btn primary" id="ask"><i class="fa-solid fa-wand-magic-sparkles"></i> Implement</button></div></div></aside></main>
 <footer class="bottom"><span id="save">● Saved locally</span><span id="lang">HTML · UTF-8</span></footer></div><input type="file" id="fileImport" accept=".zip,.json,.qstudio.json,application/zip" hidden><div id="toast" role="status" aria-live="polite"></div>
@@ -543,9 +557,19 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 <h3>Your cloud backups</h3><div id="cloudList"></div>
 <p>Restoring creates a separate local project. Conflicts never overwrite a newer cloud version. Delete only removes the selected cloud backup.</p>
 </div></dialog>
+<dialog id="vercelDialog" class="workspace-dialog" aria-labelledby="vercelTitle"><div id="vercelPanel">
+<div class="github-dialog-head"><h2 id="vercelTitle">Vercel connection</h2><button class="btn" id="vercelClose" aria-label="Close Vercel dialog">×</button></div>
+<p>Connect your own Vercel account and authorize specific projects. Studio reads deployment status and optional build logs; it never deploys, changes environment variables, or sends build logs to AI automatically.</p>
+<div class="github-notice" id="vercelStatus" role="status" aria-live="polite">Checking connection…</div>
+<div class="github-buttons"><button class="btn primary" id="vercelConnect" hidden>Connect Vercel</button><button class="btn" id="vercelDisconnect" hidden>Disconnect this browser</button><a class="btn" href="https://vercel.com/dashboard" target="_blank" rel="noopener noreferrer">Open Vercel dashboard ↗</a></div>
+<label id="vercelProjectLabel" hidden>Authorized project<select id="vercelProjects"><option value="">Select a Vercel project</option></select></label>
+<div class="github-buttons"><button class="btn" id="vercelRefresh" hidden>Refresh projects</button><button class="btn primary" id="vercelCheck" hidden disabled>Check deployments</button></div>
+<div id="vercelDeploymentList"></div><pre id="vercelLogView" hidden aria-label="Recent redacted build logs"></pre>
+<p>Disconnecting this browser does not uninstall the integration from Vercel. Manage or revoke access in your Vercel account.</p>
+</div></dialog>
 <dialog id="githubDialog" aria-labelledby="githubTitle"><div class="github-dialog-inner">
 <div class="github-dialog-head"><h2 id="githubTitle">GitHub connection</h2><button type="button" class="btn" id="githubClose" aria-label="Close GitHub dialog">×</button></div>
-<p>Projects always save locally. GitHub imports create a separate local project. Only explicitly enabled work branches receive commits; your main branch stays untouched. Repository automation may run when a work branch is pushed. Build requests send relevant non-protected project code to AI processing services for analysis. If a model is unavailable, the service may use an eligible backup model.</p>
+<p>Projects always save locally. GitHub imports create a separate local project. Automatic commits use dedicated work branches. Main only changes when you explicitly approve a reviewed main publication. Repository automation may run when a work branch is pushed. Build requests send relevant non-protected project code to AI processing services for analysis. If a model is unavailable, the service may use an eligible backup model.</p>
 <h3 class="github-account-heading">GitHub account</h3>
 <div class="github-notice" id="githubStatus" role="status" aria-live="polite">Checking connection…</div>
 <div class="github-buttons"><button class="btn" id="githubConnect" hidden>Connect GitHub</button><a href="#" id="githubInstall" class="btn" target="_blank" rel="noopener noreferrer" hidden>Select repository access</a><button class="btn" id="githubList" hidden>Refresh repositories</button><button class="btn" id="githubDisconnect" hidden>Disconnect GitHub</button></div>
@@ -556,7 +580,7 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 <label>Branch (optional)<input id="githubBranch" placeholder="Default branch" maxlength="120" spellcheck="false"></label>
 <button class="btn primary" id="githubImport">Import repository</button>
 <p>Limits: 300 editable files, 10 MB text project, 2.7 MB compressed transfer and 10 imports/day. Protected, binary and oversized files are not edited or deleted on GitHub.</p>
-<div id="githubLinked" hidden><div class="github-notice" id="githubLinkedInfo"></div><label class="github-auto-label"><input type="checkbox" id="githubAuto"> Automatically commit validated agent changes to a dedicated work branch. Local changes remain saved even if GitHub fails.</label><div class="github-buttons"><button class="btn" id="githubReview">Review local changes</button><button class="btn primary" id="githubCommit" hidden>Commit reviewed changes</button><button class="btn" id="githubResume" hidden>Resume pending sync</button></div><div class="github-review" id="githubReviewList"></div><a id="githubCompare" hidden target="_blank" rel="noopener noreferrer">View GitHub diff</a><section id="githubOverview"><h3>Repository &amp; Deployment</h3><p>Read-only overview. Review remote changes on GitHub before opening or merging a pull request. Deployment, rollback and domains are managed in Vercel.</p><div class="github-buttons"><button class="btn" id="githubOverviewRefresh">Refresh overview</button><button class="btn" id="githubOverviewDeploy">History &amp; deployment</button></div><div id="githubOverviewStatus" class="github-notice" role="status" aria-live="polite"></div><div id="githubOverviewResults" hidden><div id="githubOverviewLinks" class="github-buttons"></div><label>Branches (up to 20)<select id="githubOverviewBranches"><option value="">Choose a branch</option></select></label><button class="btn" id="githubOverviewImport" disabled>Prepare separate branch import</button><h3>Recent commits at linked revision (up to 10)</h3><div id="githubOverviewCommits" class="github-overview-list"></div><h3>Matching pull requests (up to 5)</h3><div id="githubOverviewPulls" class="github-overview-list"></div><a class="btn" href="https://vercel.com/dashboard" target="_blank" rel="noopener noreferrer">Open Vercel dashboard ↗</a></div></section></div>
+<div id="githubLinked" hidden><div class="github-notice" id="githubLinkedInfo"></div><label class="github-auto-label"><input type="checkbox" id="githubAuto"> Automatically commit validated agent changes to a dedicated work branch. Local changes remain saved even if GitHub fails.</label><div class="github-buttons"><button class="btn" id="githubReview">Review local changes</button><button class="btn primary" id="githubCommit" hidden>Commit reviewed changes</button><button class="btn" id="githubResume" hidden>Resume pending sync</button><button class="btn" id="githubDiscardPublish" hidden>Discard pending publication</button><button class="btn" id="githubPublishReview" hidden>Review main publication</button></div><div class="github-review" id="githubReviewList"></div><section id="githubPublishPanel" hidden><div class="github-notice" id="githubPublishNotice" role="status"></div><div id="githubPublishPaths" class="github-overview-list"></div><button type="button" class="btn primary" id="githubPublish" hidden>Publish reviewed changes to main</button></section><a id="githubCompare" hidden target="_blank" rel="noopener noreferrer">View GitHub diff</a><section id="githubDeploymentStatus"><h3>Deployment status</h3><p>Status is for the exact linked commit. A GitHub commit may trigger Vercel only if auto-deployment is configured.</p><button class="btn" id="githubDeploymentRefresh">Check Vercel status</button><div class="github-notice" role="status" id="githubDeploymentReport">No deployment check yet.</div></section><section id="githubOverview"><h3>Repository &amp; Deployment</h3><p>Read-only overview. Review remote changes on GitHub before opening or merging a pull request. Deployment, rollback and domains are managed in Vercel.</p><div class="github-buttons"><button class="btn" id="githubOverviewRefresh">Refresh overview</button><button class="btn" id="githubOverviewDeploy">History &amp; deployment</button></div><div id="githubOverviewStatus" class="github-notice" role="status" aria-live="polite"></div><div id="githubOverviewResults" hidden><div id="githubOverviewLinks" class="github-buttons"></div><label>Branches (up to 20)<select id="githubOverviewBranches"><option value="">Choose a branch</option></select></label><button class="btn" id="githubOverviewImport" disabled>Prepare separate branch import</button><h3>Recent commits at linked revision (up to 10)</h3><div id="githubOverviewCommits" class="github-overview-list"></div><h3>Matching pull requests (up to 5)</h3><div id="githubOverviewPulls" class="github-overview-list"></div><a class="btn" href="https://vercel.com/dashboard" target="_blank" rel="noopener noreferrer">Open Vercel dashboard ↗</a></div></section></div>
 </div></dialog>
 <script>
 (function(){
@@ -2310,7 +2334,7 @@ async function githubRequest(body,signal){
   const data=await res.json().catch(()=>({}));if(!res.ok)throw Error(data.error||"GitHub request failed ("+res.status+"). Local projects are preserved.");return data;
 }
 function gitNotice(t){$("githubStatus").textContent=t;}
-function setGithubBusy(b){githubBusy=b;if(b)resetGithubOverview();$("githubOverviewRefresh").disabled=b||!!githubOverviewJob;for(const id of ["githubImport","githubConnect","githubDisconnect","githubList","githubRepoList","githubReview","githubCommit","githubResume","githubAuto"])$(id).disabled=b;}
+function setGithubBusy(b){githubBusy=b;if(b){resetGithubOverview();stopGithubDeploymentReport();}$("githubOverviewRefresh").disabled=b||!!githubOverviewJob;for(const id of ["githubImport","githubConnect","githubDisconnect","githubList","githubRepoList","githubReview","githubCommit","githubResume","githubAuto","githubPublishReview","githubPublish","githubDeploymentRefresh","githubDiscardPublish"])$(id).disabled=b;}
 function persistGitMeta(target,next){
   if(!projects.includes(target))throw Error("Project was removed. No local files were overwritten.");
   const prior=target.github;
@@ -2319,13 +2343,15 @@ function persistGitMeta(target,next){
   if(project===target)renderGitHubBadge();
 }
 function renderGithubLinked(){
-  const g=project?.github;ensureGithubOverview();$("githubLinked").hidden=!localGitSnapshot(g);
-  $("githubReviewList").replaceChildren();$("githubCommit").hidden=true;githubReviewData=null;
+  const g=project?.github;ensureGithubOverview();ensureGithubDeploymentReport();$("githubLinked").hidden=!localGitSnapshot(g);
+  $("githubReviewList").replaceChildren();$("githubCommit").hidden=true;githubReviewData=null;clearPublishReview();
   if(!localGitSnapshot(g))return;
-  const s=g.snapshot;$("githubLinkedInfo").textContent=s.repo+"\nBranch: "+s.branch+"\nLast confirmed commit: "+s.head.slice(0,10)+"\n"+g.omitted+" unsupported or protected remote entries not imported. "+(s.writable?"Writes use a dedicated work branch.":"Public read-only import; reconnect and reimport with permission to commit.");
+  const s=g.snapshot;$("githubLinkedInfo").textContent=s.repo+"\nBranch: "+s.branch+"\nLast confirmed commit: "+s.head.slice(0,10)+"\n"+g.omitted+" unsupported or protected remote entries not imported. "+(s.writable?"Automatic writes use a dedicated work branch; main publication is explicitly reviewed.":"Public read-only import; reconnect and reimport with permission to commit.");
   $("githubAuto").checked=!!g.autoCommit;$("githubAuto").disabled=githubBusy||!s.writable;
   $("githubReview").disabled=githubBusy||!s.writable||!!g.pending;
-  $("githubResume").hidden=!g.pending;
+  $("githubPublishReview").hidden=!s.writable||s.baseBranch!=="main"||!(s.branch==="main"||/^qc-studio\/[a-f0-9]{32}$/.test(s.branch))||!!g.pending;
+  $("githubPublishReview").disabled=githubBusy;
+  $("githubResume").hidden=!g.pending;$("githubDiscardPublish").hidden=g.pending?.kind!=="publish";
   const compare=gitSafeLink(g.compareUrl);$("githubCompare").hidden=!compare;if(compare)$("githubCompare").href=compare;
 }
 function clearGithubRepositories(clearSelected=false){
@@ -2446,11 +2472,11 @@ async function gitChanges(files,snapshot){
   }
   return changes;
 }
-function showGitReview(changes,base){
+function showGitReview(changes,base,destination="work branch"){
   const list=$("githubReviewList");list.replaceChildren();const tracked=new Set(base.manifest.map(x=>x.path));
   for(const op of changes){
     const details=document.createElement("details"),title=document.createElement("summary");title.textContent=(op.type==="delete"?"Delete":tracked.has(op.path)?"Update":"Create")+" · "+op.path;details.append(title);
-    const pre=document.createElement("pre");pre.textContent=op.type==="delete"?"This tracked file will be removed from the work branch.":op.content;details.append(pre);list.append(details);
+    const pre=document.createElement("pre");pre.textContent=op.type==="delete"?"This tracked file will be removed from "+destination+".":op.content;details.append(pre);list.append(details);
   }
 }
 async function reviewGitChanges(){
@@ -2460,30 +2486,30 @@ async function reviewGitChanges(){
     $("githubCommit").hidden=!changes.length;gitNotice(changes.length?"Review "+changes.length+" file change(s). Commit creates or updates only the GitHub work branch.":"No uncommitted changes.");
   }catch(e){gitNotice(e.message);}finally{setGithubBusy(false);}
 }
-async function commitGitHub(target,changes,message){
+async function commitGitHub(target,changes,message,publication=null){
   if(githubBusy)throw Error("Another GitHub operation is running.");
   requireWritableWorkspace();
   const g=target.github;if(!g?.snapshot?.writable)throw Error("Repository is not connected for writes.");
-  if(!g.pending&&!changes?.length)throw Error("No changes to commit.");
+  if(!g.pending&&!changes?.length&&!publication)throw Error("No changes to commit.");
   setGithubBusy(true);
   try{
     // Persist the entire intended operation and ID before touching the remote.
     // If a connection fails after a commit, the same request safely recovers it.
     let pending=g.pending;
-    if(!pending){pending={operationId:crypto.randomUUID().replace(/-/g,""),snapshot:g.snapshot,changes,message};persistGitMeta(target,{...g,pending});}
+    if(!pending){pending={operationId:crypto.randomUUID().replace(/-/g,""),snapshot:g.snapshot,changes,message,...(publication?{kind:"publish",plan:publication}: {})};persistGitMeta(target,{...g,pending});}
     await flushWorkspace();
-    gitNotice("Local edits saved. Sending "+pending.changes.length+" change(s) to GitHub…");
-    const result=await githubRequest({action:"commit",...pending});
+    gitNotice(pending.kind==="publish"?"Local edits saved. Publishing the reviewed revision to main…":"Local edits saved. Sending "+pending.changes.length+" change(s) to GitHub…");
+    const result=await githubRequest({action:pending.kind==="publish"?"publish":"commit",...pending});
     if(!result?.snapshot||!result.snapshot.head||!result.commitUrl)throw Error("GitHub returned an incomplete commit receipt.");
     persistGitMeta(target,{...target.github,snapshot:result.snapshot,pending:null,compareUrl:result.compareUrl});
     await flushWorkspace();
-    gitNotice((result.recovered?"Recovered":"Verified")+" GitHub commit "+result.snapshot.head.slice(0,10)+" on "+result.snapshot.branch+". Local files retained.");return result;
+    gitNotice((result.recovered?"Recovered":"Verified")+" GitHub commit "+result.snapshot.head.slice(0,10)+" on "+result.snapshot.branch+". Local files retained."+(result.published?" Checking deployment status; deployment is not yet confirmed.":""));return result;
   }catch(e){gitNotice("GitHub sync remains pending. Local files are preserved. "+e.message);throw e;}
   finally{setGithubBusy(false);if(project===target)renderGithubLinked();}
 }
 $("githubOpen").onclick=openGithubDialog;$("githubClose").onclick=()=>{if(!githubBusy)$("githubDialog").close();};
 $("githubDialog").addEventListener("cancel",e=>{if(githubBusy)e.preventDefault();});
-$("githubDialog").addEventListener("close",()=>{++githubStatusVersion;++githubListVersion;githubStatusData=null;resetGithubOverview();});
+$("githubDialog").addEventListener("close",()=>{++githubStatusVersion;++githubListVersion;githubStatusData=null;resetGithubOverview();stopGithubDeploymentReport();githubDeploymentKey="";$("githubDeploymentReport").textContent="No deployment check yet.";clearPublishReview();});
 $("githubImport").onclick=importGithubProject;
 $("githubConnect").onclick=async()=>{if(activeJob||githubBusy)return;try{if(!save())return;await flushWorkspace();const d=await githubRequest({action:"authorize"});const u=new URL(d.authorizeUrl);if(u.origin!=="https://github.com"||u.pathname!=="/login/oauth/authorize")throw Error("Invalid GitHub authorization destination.");location.href=u.href;}catch(e){gitNotice(e.message);}};
 $("githubDisconnect").onclick=async()=>{
@@ -2498,7 +2524,7 @@ $("githubRepoList").onchange=e=>{if(e.target.value){$("githubRepo").value=e.targ
 $("githubAuto").onchange=e=>{if(!project.github?.snapshot?.writable){e.target.checked=false;return;}try{persistGitMeta(project,{...project.github,autoCommit:e.target.checked});gitNotice(e.target.checked?"Auto-commit enabled for validated agent changes on a dedicated branch. Existing manual changes require review.":"Auto-commit off. Local work continues.");}catch(err){e.target.checked=!!project.github.autoCommit;gitNotice(err.message);}};
 $("githubReview").onclick=reviewGitChanges;
 $("githubCommit").onclick=async()=>{const r=githubReviewData;if(!r||r.origin!==project)return gitNotice("Review local changes first.");save();if(!sameFiles(project.files,r.before))return gitNotice("Files changed since review. Review again.");try{await commitGitHub(project,r.changes,"Quantum Studio reviewed update");}catch{}};
-$("githubResume").onclick=async()=>{if(!project.github?.pending)return;try{await commitGitHub(project,null,"");}catch{}};
+$("githubResume").onclick=async()=>{if(!project.github?.pending)return;try{const result=await commitGitHub(project,null,"");if(result?.published)startGithubDeploymentReport(true);}catch{}};
 
 // @studio-source githubpro
 // Read-only GitHub management. All repo creation, branch mutation, PR merging,
@@ -2588,6 +2614,185 @@ $("githubOverviewImport").onclick=()=>{
 };
 $("githubOverviewDeploy").onclick=()=>{if(!githubBusy){$("githubDialog").close();$("versionsOpen").click();}};
 // @studio-end githubpro
+// @studio-source publish
+let publishReviewData=null,githubDeploymentJob=null,githubDeploymentKey="";
+function clearPublishReview(){
+  publishReviewData=null;$("githubPublishPanel").hidden=true;$("githubPublish").hidden=true;$("githubPublishPaths").replaceChildren();
+}
+function stopGithubDeploymentReport(){
+  githubDeploymentJob?.controller.abort();githubDeploymentJob=null;$("githubDeploymentRefresh").disabled=githubBusy;
+}
+function ensureGithubDeploymentReport(){
+  const s=localGitSnapshot(project?.github),key=s?project.id+"|"+s.signature:"";
+  if(key!==githubDeploymentKey){stopGithubDeploymentReport();githubDeploymentKey=key;$("githubDeploymentReport").textContent="No deployment check yet.";}
+}
+$("githubPublishReview").onclick=async()=>{
+  if(githubBusy||activeJob||project.github?.pending)return;
+  const target=project,s=localGitSnapshot(target.github);if(!s?.writable||s.baseBranch!=="main")return;
+  clearPublishReview();githubReviewData=null;$("githubCommit").hidden=true;setGithubBusy(true);
+  $("githubPublishPanel").hidden=false;$("githubPublishNotice").textContent="Checking exact main and source revisions…";
+  try{
+    if(!save())throw Error("Save your workspace first.");await flushWorkspace();
+    const before={...target.files},changes=await gitChanges(before,s);
+    for(const op of changes)if(op.type==="write")validateFile(op.path,op.content);
+    // Compiled-language checks use the same bounded parser worker as Build.
+    // No remote terminal or automatic model repair is consumed for publishing.
+    await checkBuildSyntax({next:before,changed:changes,verification:[]},{operations:changes},new AbortController().signal);
+    if(project!==target||target.github.snapshot!==s||!sameFiles(target.files,before)||file&&editorGet()!==before[file])throw Error("Files changed. Review again.");
+    const plan=await githubRequest({action:"publish_plan",snapshot:s,changes});
+    if(project!==target||target.github.snapshot!==s||!sameFiles(target.files,before)||file&&editorGet()!==before[file])throw Error("Files changed. Review again.");
+    if(plan.repo!==s.repo||plan.sourceBranch!==s.branch||plan.sourceHead!==s.head||!overviewSHA(plan.mainHead)||!overviewSHA(plan.mainTree)||!/^[a-f0-9]{64}$/.test(plan.signature||"")||!Array.isArray(plan.paths)||plan.paths.length>80||plan.paths.some(row=>safeProjectPath(row?.path)!==row.path||!["create","update","delete"].includes(row.type)))throw Error("Invalid publication plan.");
+    publishReviewData={target,s,before,changes,plan};
+    $("githubPublishNotice").textContent="Destination: "+s.repo+" · main "+plan.mainHead.slice(0,10)+"\nSource: "+s.branch+" · "+s.head.slice(0,10)+"\nReview the "+plan.paths.length+" final changed file(s) below. If enabled, GitHub automation and Vercel production deployment may run. Main protection and conflicts are respected. Local syntax checks are limited; inspect Preview and run your own tests before publishing.";
+    const list=$("githubPublishPaths");
+    for(const row of plan.paths){const p=document.createElement("p");p.textContent=row.type.toUpperCase()+" · "+row.path;list.append(p);}
+    if(s.branch!=="main")overviewLink("githubPublishPaths","Review already committed branch changes on GitHub","https://github.com/"+s.repo+"/compare/"+plan.mainHead+"..."+s.head);
+    showGitReview(changes,s,"main branch");
+    $("githubPublish").hidden=false;
+    $("githubPublishPanel").scrollIntoView({block:"nearest"});
+  }catch(error){$("githubPublishNotice").textContent=error.message||"Main publication cannot be reviewed. Use a GitHub pull request.";}
+  finally{setGithubBusy(false);}
+};
+$("githubPublish").onclick=async()=>{
+  const r=publishReviewData;if(!r||githubBusy||activeJob||project!==r.target||project.github?.snapshot!==r.s)return;
+  if(!save()||!sameFiles(project.files,r.before)){clearPublishReview();return gitNotice("Files changed. Review main publication again.");}
+  // This deliberately labeled button is the user action approving the plan.
+  try{const result=await commitGitHub(project,r.changes,"Reviewed main publication",r.plan);if(result?.published)startGithubDeploymentReport(true);}
+  catch(error){gitNotice("Publication not confirmed. Local edits are preserved. Resume the same operation or review GitHub. "+error.message);}
+};
+async function startGithubDeploymentReport(auto=false){
+  if(githubBusy||!$("githubDialog").open||githubDeploymentJob)return;
+  const target=project,s=localGitSnapshot(target.github);if(!s)return;
+  ensureGithubDeploymentReport();
+  const job={controller:new AbortController()};githubDeploymentJob=job;
+  const current=()=>githubDeploymentJob===job&&project===target&&target.github?.snapshot===s&&$("githubDialog").open&&!job.controller.signal.aborted;
+  $("githubDeploymentRefresh").disabled=true;
+  $("githubDeploymentReport").textContent="Checking deployment events for "+s.head.slice(0,10)+"…";
+  try{
+    for(let attempt=0;attempt<(auto?3:1);attempt++){
+      if(!current())return;
+      let report=await directVercelReport(target,s,job.controller.signal);
+      if(!current())return;
+      if(!report)report=await githubRequest({action:"vercel_report",snapshot:s},job.controller.signal);
+      if(!current())return;
+      if(report.head!==s.head||!Array.isArray(report.reports)||!Array.isArray(report.unavailable))throw Error("Invalid deployment report.");
+      const rows=report.reports.slice(0,30).filter(row=>["READY","FAILED","PENDING","BUILDING","QUEUED","INITIALIZING","BLOCKED","CANCELED","UNKNOWN"].includes(row?.state));
+      $("githubDeploymentReport").textContent="Commit "+s.head.slice(0,10)+(report.direct?" · Vercel API status\n":" · GitHub-reported Vercel status\n")+(rows.length?rows.map(row=>String(row.name).slice(0,100)+" · "+row.state+" ("+String(row.source).slice(0,40)+")").join("\n"):"No Vercel status reported yet.")+(report.unavailable.length?"\nSome GitHub status permissions are unavailable. Check Vercel directly.":"");
+      if(!auto||attempt===2||rows.length&&!rows.some(row=>["PENDING","BUILDING","QUEUED","INITIALIZING","UNKNOWN"].includes(row.state)))break;
+      await new Promise(resolve=>{const cancel=()=>{clearTimeout(timer);resolve();},timer=setTimeout(()=>{job.controller.signal.removeEventListener("abort",cancel);resolve();},8000);job.controller.signal.addEventListener("abort",cancel,{once:true});});
+    }
+  }catch(error){if(current())$("githubDeploymentReport").textContent="Deployment status not confirmed. "+error.message;}
+  finally{if(githubDeploymentJob===job){githubDeploymentJob=null;$("githubDeploymentRefresh").disabled=githubBusy;}}
+}
+$("githubDeploymentRefresh").onclick=()=>startGithubDeploymentReport();
+$("githubDiscardPublish").onclick=async()=>{
+ if(githubBusy||project.github?.pending?.kind!=="publish")return;
+ if(!confirm("Discard only the local pending publication? Check GitHub first if its result is uncertain. Local files will stay saved and auto-commit will be off."))return;
+ try{persistGitMeta(project,{...project.github,pending:null,autoCommit:false});await flushWorkspace();renderGithubLinked();gitNotice("Pending publication discarded locally. Import or review the latest main before trying again.");}
+ catch(error){gitNotice(error.message);}
+};
+// @studio-end publish
+// @studio-source vercelui
+// User-authorized read-only Vercel connection. Access tokens never run in
+// the browser. Project and deployment references are short-lived opaque values.
+let vercelJob=null,vercelConnected=false,vercelProjectsData=[];
+const vercelSelections=new Map();
+function stopVercelJob(){vercelJob?.controller.abort();vercelJob=null;}
+function resetVercelView(){
+ stopVercelJob();vercelConnected=false;vercelProjectsData=[];
+ for(const id of ["vercelConnect","vercelDisconnect","vercelRefresh","vercelProjects"])$(id).disabled=false;
+ $("vercelConnect").hidden=true;$("vercelDisconnect").hidden=true;
+ $("vercelProjectLabel").hidden=true;$("vercelRefresh").hidden=true;$("vercelCheck").hidden=true;$("vercelCheck").disabled=true;
+ $("vercelProjects").replaceChildren(new Option("Select a Vercel project",""));
+ $("vercelDeploymentList").replaceChildren();$("vercelLogView").hidden=true;$("vercelLogView").textContent="";
+}
+async function vercelAction(action){
+ if(vercelJob||!$("vercelDialog").open)return;
+ const job={controller:new AbortController(),target:project};vercelJob=job;
+ const current=()=>vercelJob===job&&project===job.target&&$("vercelDialog").open;
+ const ids=["vercelConnect","vercelDisconnect","vercelRefresh","vercelCheck","vercelProjects"];
+ for(const id of ids)$(id).disabled=true;
+ try{await action(job,current);}
+ catch(error){if(current())$("vercelStatus").textContent=error.message||"Vercel request not confirmed.";}
+ finally{if(vercelJob===job){vercelJob=null;for(const id of ids)$(id).disabled=false;$("vercelCheck").disabled=!$("vercelProjects").value;}}
+}
+function renderVercelConnection(data,callback){
+ vercelConnected=data.connected===true;
+ $("vercelConnect").hidden=!data.configured||vercelConnected;
+ $("vercelDisconnect").hidden=!vercelConnected;
+ $("vercelProjectLabel").hidden=!vercelConnected;$("vercelRefresh").hidden=!vercelConnected;$("vercelCheck").hidden=!vercelConnected;
+ $("vercelStatus").textContent=vercelConnected?"Vercel account connected. Refresh authorized projects to choose one."
+  :!data.configured?"Connect Vercel is awaiting the app owner's read-only integration registration. GitHub-reported deployment checks remain available."
+  :callback==="authorization-failed"?"Vercel authorization was not completed. Start again from Connect Vercel.":"Authorize access to the Vercel projects you choose.";
+}
+async function openStudioVercel(){
+ if(activeJob||githubBusy||$("vercelDialog").open)return;
+ if(!save())return;
+ const url=new URL(location.href),callback=url.searchParams.get("vercel");
+ if(callback){url.searchParams.delete("vercel");window.history.replaceState(null,"",url.href);}
+ resetVercelView();$("vercelStatus").textContent="Checking connection…";$("vercelDialog").showModal();
+ await vercelAction(async(job,current)=>{
+  const data=await githubRequest({action:"vercel_connection"},job.controller.signal);if(current())renderVercelConnection(data,callback);
+ });
+}
+$("vercelOpen").onclick=openStudioVercel;
+$("vercelClose").onclick=()=>$("vercelDialog").close();
+$("vercelDialog").onclose=resetVercelView;
+$("vercelConnect").onclick=()=>vercelAction(async(job,current)=>{
+ if(!save())throw Error("Save your workspace first.");await flushWorkspace();
+ const data=await githubRequest({action:"vercel_authorize"},job.controller.signal);
+ if(!current())return;
+ const u=new URL(data.authorizeUrl);
+ if(u.origin!=="https://vercel.com"||!/^\/integrations\/[a-z0-9-]{3,100}\/new$/.test(u.pathname)||!u.searchParams.get("state"))throw Error("Invalid Vercel authorization destination.");
+ location.href=u.href;
+});
+$("vercelDisconnect").onclick=()=>vercelAction(async(job,current)=>{
+ await githubRequest({action:"vercel_disconnect"},job.controller.signal);if(!current())return;
+ resetVercelView();vercelSelections.clear();renderVercelConnection({configured:true,connected:false});
+});
+$("vercelRefresh").onclick=()=>vercelAction(async(job,current)=>{
+ $("vercelStatus").textContent="Fetching authorized Vercel projects…";
+ const data=await githubRequest({action:"vercel_projects"},job.controller.signal);if(!current())return;
+ if(!Array.isArray(data.projects))throw Error("Invalid Vercel project response.");
+ vercelProjectsData=data.projects.slice(0,20).filter(p=>typeof p?.ref==="string"&&p.ref.length<=3000&&typeof p.name==="string");
+ const picker=$("vercelProjects");picker.replaceChildren(new Option("Select a Vercel project",""));
+ for(const p of vercelProjectsData)picker.add(new Option(p.name.slice(0,100)+(p.repo?" · "+String(p.repo).slice(0,120):""),p.ref));
+ $("vercelStatus").textContent=vercelProjectsData.length?"Choose an authorized project and check its deployments.":"No authorized projects found. Manage project access on Vercel.";
+});
+$("vercelProjects").onchange=()=>{$("vercelCheck").disabled=!$("vercelProjects").value;};
+$("vercelCheck").onclick=()=>vercelAction(async(job,current)=>{
+ const selected=vercelProjectsData.find(p=>p.ref===$("vercelProjects").value);if(!selected)return;
+ const snapshot=localGitSnapshot(job.target.github)||null;
+ $("vercelDeploymentList").replaceChildren();$("vercelLogView").hidden=true;$("vercelLogView").textContent="";
+ $("vercelStatus").textContent="Checking Vercel deployment status…";
+ const report=await githubRequest({action:"vercel_deployments",ref:selected.ref,snapshot},job.controller.signal);if(!current())return;
+ if(!Array.isArray(report.deployments))throw Error("Invalid Vercel deployment report.");
+ if(snapshot&&report.exactCommit===snapshot.head){
+  vercelSelections.set(job.target.id,{repo:snapshot.repo,ref:selected.ref});
+  $("vercelStatus").textContent="Vercel API · exact GitHub commit "+snapshot.head.slice(0,10)+".";
+ }else $("vercelStatus").textContent="Vercel API · selected project's recent deployments. Not verified against the linked GitHub commit.";
+ for(const row of report.deployments.slice(0,5)){
+  const card=document.createElement("div"),label=document.createElement("p"),button=document.createElement("button");card.className="github-notice";
+  label.textContent=String(row.name).slice(0,100)+" · "+String(row.target).slice(0,30)+" · "+String(row.state).slice(0,20)+(overviewSHA(row.commit)?" · "+row.commit.slice(0,10):"");card.append(label);
+  if(typeof row.logRef==="string"&&row.logRef.length<=3000){button.type="button";button.className="btn";button.textContent="Show recent build logs";button.onclick=()=>vercelAction(async(logJob,stillCurrent)=>{
+    $("vercelLogView").hidden=false;$("vercelLogView").textContent="Loading recent build logs…";
+    const logs=await githubRequest({action:"vercel_logs",ref:row.logRef},logJob.controller.signal);if(!stillCurrent())return;
+    if(!Array.isArray(logs.lines))throw Error("Invalid build log response.");
+    $("vercelLogView").textContent=String(logs.note||"Recent logs").slice(0,200)+"\n"+logs.lines.slice(0,30).map(line=>String(line).slice(0,600)).join("\n");
+   });card.append(button);}
+  $("vercelDeploymentList").append(card);
+ }
+ if(!$("vercelDeploymentList").children.length)overviewMessage("vercelDeploymentList","No matching deployment reported yet.");
+});
+async function directVercelReport(target,snapshot,signal){
+ const selection=vercelSelections.get(target.id);
+ if(!selection||selection.repo!==snapshot.repo)return null;
+ try{const report=await githubRequest({action:"vercel_deployments",ref:selection.ref,snapshot},signal);
+  if(report.exactCommit!==snapshot.head||!Array.isArray(report.deployments))return null;
+  return {head:snapshot.head,reports:report.deployments.slice(0,5).map(d=>({name:d.name,state:d.state==="ERROR"?"FAILED":d.state,source:"Vercel API"})),unavailable:[],direct:true};
+ }catch{if(!signal.aborted)vercelSelections.delete(target.id);return null;}
+}
+// @studio-end vercelui
 function initMonaco(){const loader=document.createElement("script");loader.src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js";loader.onload=()=>{try{window.require.config({paths:{vs:"https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs"}});window.require(["vs/editor/editor.main"],()=>{try{monacoEditor=window.monaco.editor.create($("monacoEditor"),{value:editorGet(),language:languageId(file),ariaLabel:"Source code editor",theme:"vs-dark",automaticLayout:true,fontSize:13,lineNumbersMinChars:4,glyphMargin:false,lineDecorationsWidth:12,minimap:{enabled:false},wordWrap:"on",scrollBeyondLastLine:false,renderLineHighlight:"line",padding:{top:14,bottom:14},fontFamily:"Consolas, 'Courier New', monospace"});monacoEditor.onDidChangeModelContent(()=>{$("code").value=monacoEditor.getValue();schedule()});$("monacoEditor").style.display="block";$("code").style.display="none"}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block";toast("Editor fallback enabled: "+e.message)}},()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco unavailable. Basic editor enabled.")})}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block"}};loader.onerror=()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco could not load. Basic editor enabled.")};document.head.appendChild(loader)}
 // @studio-source cloud
 // Manual per-project cloud snapshots. Local storage is always authoritative.
@@ -3260,7 +3465,7 @@ async function startWorkspace(owner,message){
   try{
     await load();activateSection((()=>{try{return localStorage.getItem(ACTIVE_SECTION_KEY)||"files"}catch(e){return "files"}})(),false);switchAgentState();
     if(!owner)blockWorkspace(message);
-    else if(!storageConflict){if(activeSection==="preview")run();initMonaco();if(new URLSearchParams(location.search).has("github")||localStorage.getItem(GIT_IMPORT_DRAFT)||project?.github?.pending)setTimeout(()=>{if(!storageConflict)openGithubDialog()},200);}
+    else if(!storageConflict){if(activeSection==="preview")run();initMonaco();if(new URLSearchParams(location.search).has("vercel"))setTimeout(()=>{if(!storageConflict)openStudioVercel()},200);else if(new URLSearchParams(location.search).has("github")||localStorage.getItem(GIT_IMPORT_DRAFT)||project?.github?.pending)setTimeout(()=>{if(!storageConflict)openGithubDialog()},200);}
   }catch(e){blockWorkspace("Workspace storage is unavailable. Your saved files were not replaced. Reload after restoring browser storage.");}
   finally{document.querySelector(".app").inert=false;}
 }

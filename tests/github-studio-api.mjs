@@ -35,3 +35,15 @@ r=await handler.fetch(req({action:'overview',snapshot:{}},{auth:false}));assert.
 const countBeforeOverview=calls.filter(x=>x.url.includes('api.github.com')).length;
 r=await handler.fetch(req({action:'overview',snapshot:{}},{cookie:sessionPair}));assert.equal(r.status,403);assert.equal(calls.filter(x=>x.url.includes('api.github.com')).length,countBeforeOverview);
 console.log('Repository overview endpoint refuses anonymous and forged snapshot with no GitHub request.');
+// Vercel integration uses the same signed-in Studio identity, but a distinct
+// session and callback. No app credentials means a truthful unavailable state.
+for(const k of ['VERCEL_STUDIO_INTEGRATION_ID','VERCEL_STUDIO_INTEGRATION_SECRET','VERCEL_STUDIO_INTEGRATION_SLUG','VERCEL_STUDIO_SESSION_SECRET'])delete process.env[k];
+r=await handler.fetch(req({action:'vercel_connection'}));assert.equal(r.status,200);assert.deepEqual(await r.json(),{configured:false,connected:false});
+r=await handler.fetch(req({action:'vercel_connection'},{auth:false}));assert.equal(r.status,401);
+r=await handler.fetch(req({action:'vercel_authorize'}));assert.equal(r.status,503);
+r=await handler.fetch(req({action:'vercel_deployments',ref:'untrusted'}));assert.equal(r.status,401);
+r=await handler.fetch(new Request(base+'?provider=vercel&code=bad&state=bad'));assert.equal(r.status,303);assert.equal(r.headers.get('location'),'/studio.html?vercel=unavailable');
+r=await handler.fetch(req({action:'publish_plan',snapshot:{}},{cookie:sessionPair}));assert.equal(r.status,401);
+r=await handler.fetch(req({action:'publish',snapshot:{}},{cookie:sessionPair}));assert.equal(r.status,401);
+r=await handler.fetch(req({action:'vercel_report',snapshot:{}}));assert.equal(r.status,403);
+console.log('Publish and Vercel endpoints fail closed for anonymous, missing connection, missing configuration and forged snapshot.');

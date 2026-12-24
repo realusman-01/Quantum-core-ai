@@ -142,3 +142,52 @@ elapsed time without exposing model names. Stop cancels in-flight
 generation and prevents new fallback calls when stream cancellation
 reaches the server. At most one server-side patch repair is permitted;
 a subsequent fresh valid patch is not mislabeled as a repair.
+
+## Explicit publication to main
+
+The regular AI/work-branch commit path is unchanged. In GitHub, **Review
+main publication** prepares an exact signed plan for a linked writable main
+snapshot or its dedicated Studio work branch. Review the final changed
+files and confirm **Publish reviewed changes to main**. The server
+rechecks the source and main refs, refuses protected/omitted changes or
+divergent work, and performs only a non-force fast-forward. GitHub branch
+protection is never bypassed. Interrupted publication retains the local
+files and the original operation ID; resume it or explicitly discard the
+pending local operation and review the remote before trying again.
+
+GitHub-connected Vercel projects may auto-deploy when main changes. Studio
+checks the exact linked SHA with GitHub-reported Vercel commit statuses and
+checks. No deployment record or unavailable permissions are not READY.
+
+## Direct Vercel connection (owner registration required)
+
+Studio uses the official [Vercel external integration flow](https://vercel.com/docs/integrations/create-integration/upgrade-integration#use-external-flow),
+with the [short-lived installation token grant](https://vercel.com/docs/integrations/create-integration/short-lived-access-tokens).
+The app owner must register a Connectable Account / External integration
+in the Vercel Integrations Console and enable only **Project: Read** and
+**Deployment: Read** (other scopes None), select Issue Only Short-Lived
+Access Tokens, and configure this exact redirect:
+`https://quantum-core-ai.vercel.app/api/github?provider=vercel`.
+Complete required registration fields, provider terms and review through
+the owner's Vercel account.
+
+Set these server-only production environment variables, with a distinct
+random session encryption key of at least 32 characters:
+
+- `VERCEL_STUDIO_INTEGRATION_ID` (integration client ID)
+- `VERCEL_STUDIO_INTEGRATION_SECRET` (integration client secret)
+- `VERCEL_STUDIO_INTEGRATION_SLUG` (external integration slug)
+- `VERCEL_STUDIO_SESSION_SECRET` (server-only encryption key)
+
+Without valid registration/configuration, Connect Vercel is explicitly
+unavailable; the GitHub-reported status fallback still works. The secure
+per-user flow binds the authorized installation to the signed-in Studio
+account. It stores no long-lived Vercel API token. A short-lived installation
+token is obtained server-side for each read, with team and project scope.
+Users select from the authorized projects. Linked GitHub repo and exact SHA
+must match before claiming a corresponding production deployment; unrelated
+projects are clearly labeled. Build logs are bounded, redacted for common
+credentials, and read only on explicit click, never automatically sent to AI.
+Disconnect this browser clears the local authorization session; uninstall/
+revocation is managed by the user on Vercel. No deployment, billing,
+environment variable, domain or other write API is called by this connection.

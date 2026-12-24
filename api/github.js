@@ -1,6 +1,7 @@
 import {randomBytes,createHash,timingSafeEqual} from 'node:crypto';
 import {endpointIdentity,consumeRateLimit,safeError} from '../lib/endpoint-security.js';
-import {githubConfig,sealSession,openSession,githubUser,githubRepos,importRepository,commitRepository,deploymentReport,repositoryOverview,GitHubStudioError,LIMITS} from '../lib/github-studio.js';
+import {githubConfig,sealSession,openSession,githubUser,githubRepos,importRepository,commitRepository,deploymentReport,repositoryOverview,publicationPlan,publishRepository,githubVercelStatus,GitHubStudioError,LIMITS} from '../lib/github-studio.js';
+import {studioVercelConfig,currentVercelSession,startStudioVercel,completeStudioVercel,studioVercelProjects,studioVercelDeployments,studioVercelLogs,VERCEL_OAUTH_COOKIE,VERCEL_SESSION_COOKIE} from '../lib/studio-vercel.js';
 export const config={runtime:'nodejs',maxDuration:120};
 const BASE='https://quantum-core-ai.vercel.app',CALLBACK=BASE+'/api/github';
 const OAUTH='__Host-qc_git_oauth',SESSION='__Host-qc_git_session';
@@ -14,6 +15,14 @@ function currentSession(req,owner){const session=openSession(cookies(req)[SESSIO
 export default {async fetch(req){
  const u=new URL(req.url),cfg=githubConfig();
  if(req.method==='GET'){
+  if(u.searchParams.get('provider')==='vercel'){
+   const clear=cookie(VERCEL_OAUTH_COOKIE,'',0);
+   if(u.origin!==BASE||!studioVercelConfig())return redirect('/studio.html?vercel=unavailable',[clear]);
+   try{
+    const value=await completeStudioVercel({cookie:cookies(req)[VERCEL_OAUTH_COOKIE],state:u.searchParams.get('state'),code:u.searchParams.get('code')});
+    return redirect('/studio.html?vercel=connected',[clear,cookie(VERCEL_SESSION_COOKIE,value,28800)]);
+   }catch{return redirect('/studio.html?vercel=authorization-failed',[clear]);}
+  }
   if(u.origin!==BASE||!cfg)return redirect('/studio.html?github=unavailable');
   const st=openSession(cookies(req)[OAUTH]),code=u.searchParams.get('code'),state=u.searchParams.get('state'),clear=cookie(OAUTH,'',0);
   if(!st||!equal(st.state,state)||typeof code!=='string'||!code||code.length>512||typeof st.owner!=='string'||typeof st.verifier!=='string')return redirect('/studio.html?github=authorization-failed',[clear]);
@@ -33,6 +42,22 @@ export default {async fetch(req){
   const raw=await req.text();if(raw.length>3_000_000)return json({error:'GitHub operation exceeds the request limit.'},413);
   let body;try{body=JSON.parse(raw);}catch{return json({error:'Invalid request.'},400);}
   const identity=await endpointIdentity(req,null,{guestAllowed:false}),session=currentSession(req,identity.id),action=body?.action;
+  if(action==='vercel_connection'||action==='vercel_authorize'||action==='vercel_disconnect'||action==='vercel_projects'||action==='vercel_deployments'||action==='vercel_logs'){
+   const vs=currentVercelSession(cookies(req)[VERCEL_SESSION_COOKIE],identity.id);
+   if(action==='vercel_connection')return json({configured:Boolean(studioVercelConfig()),connected:Boolean(vs)});
+   if(action==='vercel_disconnect')return json({connected:false},200,{'Set-Cookie':cookie(VERCEL_SESSION_COOKIE,'',0)});
+   if(action==='vercel_authorize'){
+    if(u.origin!==BASE)return json({error:'Vercel authorization is available only on production.'},403);
+    await consumeRateLimit(req,identity,'studio_vercel_oauth',10);
+    const result=startStudioVercel(identity.id);
+    return json({authorizeUrl:result.authorizeUrl},200,{'Set-Cookie':cookie(VERCEL_OAUTH_COOKIE,result.cookie,600)});
+   }
+   if(!vs)return json({error:'Connect your Vercel account first.'},401);
+   await consumeRateLimit(req,identity,'studio_vercel_read',60);
+   if(action==='vercel_projects')return json(await studioVercelProjects(vs));
+   if(action==='vercel_deployments')return json(await studioVercelDeployments({session:vs,ref:body.ref,snapshot:body.snapshot}));
+   return json(await studioVercelLogs({session:vs,ref:body.ref}));
+  }
   if(action==='status')return json({configured:Boolean(cfg),connected:Boolean(session),login:session?.login||null,installUrl:cfg?'https://github.com/apps/'+cfg.slug+'/installations/new':null,limits:LIMITS});
   if(action==='disconnect')return json({connected:false},200,{'Set-Cookie':cookie(SESSION,'',0)});
   if(action==='authorize'){
@@ -61,6 +86,21 @@ export default {async fetch(req){
     await consumeRateLimit(req,identity,"github_list",60);
     if(!session)await consumeRateLimit(req,{kind:"user",id:"qc-public-github-global"},"github_public_hour",10,{windowMs:3600000});
     return json(await deploymentReport({snapshot:body.snapshot,token:session?.token,owner:identity.id}));
+  }
+  if(action==='vercel_report'){
+    await consumeRateLimit(req,identity,'github_list',60);
+    if(!session)await consumeRateLimit(req,{kind:"user",id:"qc-public-github-global"},"github_public_hour",10,{windowMs:3600000});
+    return json(await githubVercelStatus({snapshot:body.snapshot,token:session?.token,owner:identity.id}));
+  }
+  if(action==='publish_plan'){
+    if(!session)return json({error:'Connect GitHub before reviewing a main publication.'},401);
+    await consumeRateLimit(req,identity,'github_list',60);
+    return json(await publicationPlan({snapshot:body.snapshot,changes:body.changes,token:session.token,owner:identity.id}));
+  }
+  if(action==='publish'){
+    if(!session)return json({error:'Connect GitHub before publishing. Local files are saved.'},401);
+    await consumeRateLimit(req,identity,'github_commit',LIMITS.commitsPerDay);
+    return json(await publishRepository({snapshot:body.snapshot,changes:body.changes,plan:body.plan,operationId:body.operationId,token:session.token,owner:identity.id}));
   }
   if(action==='commit'){
     if(!session)return json({error:'Connect GitHub before committing. Your local files are saved.'},401);
