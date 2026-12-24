@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path');
 const A='a1000000-0000-4000-8000-000000000010',B='b1000000-0000-4000-8000-000000000010';
-const key='qc_studio_projects_v1',base={id:'local-source',name:'Local site',files:{'index.html':'<h1>Local data</h1>','.env':'NEVER_UPLOAD','script.js':'console.log("hi")'},buildMemory:[{role:'user',parts:[{text:'Create a page'}]},{role:'model',parts:[{text:'Created a page'}]}],pendingBuild:{task:'PRIVATE_PENDING'},versions:[],updated:1};
+const key='qc_studio_projects_v1',base={id:'local-source',name:'Local site',files:{'index.html':'<h1>Local data</h1>','.env':'NEVER_UPLOAD','key-note.txt':'rl_'+'x'.repeat(44),'research-key.txt':'tvly-'+'x'.repeat(48),'authorization.txt':'Bearer '+'x'.repeat(40),'script.js':'console.log("hi")'},buildMemory:[{role:'user',parts:[{text:'Create a page'}]},{role:'model',parts:[{text:'Created a page'}]}],pendingBuild:{task:'PRIVATE_PENDING'},versions:[],updated:1};
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.STUDIO_CHROMIUM_PATH,args:['--no-sandbox']});
  try{
@@ -62,12 +62,14 @@ const key='qc_studio_projects_v1',base={id:'local-source',name:'Local site',file
   await page.locator('#cloudPrepare').click();await page.locator('#cloudReview').waitFor({state:'visible'});
   assert.match(await page.locator('#cloudReviewFiles').textContent(),/index.html/);
   assert.match(await page.locator('#cloudReviewExcluded').textContent(),/\.env/);
+  for(const filename of ['key-note.txt','research-key.txt','authorization.txt'])assert((await page.locator('#cloudReviewExcluded').textContent()).includes(filename));
   assert.match(await page.locator('#cloudReviewMemory').textContent(),/Create a page/);
   assert.equal(await page.evaluate(()=>qaCloud.requests.length),1);
   await page.locator('#cloudSaveNew').click();await expectStatus(/Cloud backup saved/);
   const newRow=await page.evaluate(A=>qaCloud.rows.find(r=>r.user_id===A),A);
   assert.equal(newRow.slot,1);
   assert(!JSON.stringify(newRow).includes('NEVER_UPLOAD'));
+  for(const filename of ['key-note.txt','research-key.txt','authorization.txt']){assert(!Object.hasOwn(newRow.payload.files,filename));assert.match(await page.locator('#cloudStatus').textContent(),/Cloud backup saved/);}
   assert(!JSON.stringify(newRow).includes('PRIVATE_PENDING'));
   assert.deepEqual(newRow.payload.buildMemory,base.buildMemory);
   assert.deepEqual((await saved())[0].files,base.files);
