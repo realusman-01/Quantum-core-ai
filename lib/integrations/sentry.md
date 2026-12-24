@@ -1,0 +1,16 @@
+# Sentry account connection (read-only)
+
+This adapter implements the **OAuth2 authorization code flow for user applications**, not the public-installation webhook flow. The current [Sentry OAuth2 and PKCE documentation](https://docs.sentry.io/api/auth/#oauth2) documents a registered client ID and secret, exact callback, user-selected organization, random state and S256 PKCE. The owner must obtain a registered OAuth application capable of these scopes before enabling production connection. An existing Sentry public/internal installation integration, a DSN, and a personal token are **not** interchangeable with that registration. Registration availability/account approval and live provider authorization are not verified.
+
+## App owner configuration
+
+- Set `SENTRY_STUDIO_CLIENT_ID` and `SENTRY_STUDIO_CLIENT_SECRET` server-side, scoped to the production deployment. Never expose the secret to browser storage, API responses or AI context. Register the exact Studio Sentry callback URI used by the common integration endpoint.
+- Request and allow only `org:read project:read event:read`. The first permits the [organization/project listing](https://docs.sentry.io/api/organizations/list-an-organizations-projects/), and the last permits the [organization issue search](https://docs.sentry.io/api/events/list-an-organizations-issues/). Studio refuses missing or extra token scopes, including all write/admin scopes.
+- Auth uses the official `sentry.io` authorization and token endpoints; PKCE and owner/state integrity are managed by Studio's common connection flow. The user explicitly selects a Sentry organization. The adapter checks that exactly one organization is returned by the token and verifies the project's current access again before every inspection.
+- No refresh token or returned user object is retained. The Studio session caps provider token retention at eight hours or the shorter common session TTL. Disconnecting locally discards the Studio connection; to revoke the provider's grant, use Sentry's own account/app authorization controls.
+- Cloud-hosted Sentry only: requests use `sentry.io`, `us.sentry.io` or `de.sentry.io` with redirects rejected. No self-hosted host input or arbitrary API calls. First page of up to 30 accessible projects; optionally narrow by the exact authorized org slug. Each inspection samples up to 25 unresolved issue groups over 14 days and aggregates only allowlisted category/severity, counts and project slug/platform. Provider issue counts may not represent precise occurrences within that window; totals are sampled, not complete organization totals. Full raw issues remain in Sentry.
+- No raw events, raw exception/error messages, code snippets, stack traces, user details, assigned users/teams, feedback messages, DSNs, tokens, settings mutations or issue mutations are returned to Studio.
+
+## Verification
+
+`node tests/integration-sentry.mjs` exercises synthetic OAuth parameters, strict scope rejection, authorized organization/project isolation, fixed origin and redirects, provider failures, oversized responses, sanitized unresolved issue aggregation and privacy. Live production OAuth, registration and Sentry API data have not been exercised; use a dedicated synthetic Sentry account/project and a registered OAuth client before claiming live activation.

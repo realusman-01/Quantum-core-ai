@@ -2,6 +2,7 @@ import {randomBytes,createHash,timingSafeEqual} from 'node:crypto';
 import {endpointIdentity,consumeRateLimit,safeError} from '../lib/endpoint-security.js';
 import {githubConfig,sealSession,openSession,githubUser,githubRepos,importRepository,commitRepository,deploymentReport,repositoryOverview,publicationPlan,publishRepository,githubVercelStatus,GitHubStudioError,LIMITS} from '../lib/github-studio.js';
 import {studioVercelConfig,currentVercelSession,startStudioVercel,completeStudioVercel,studioVercelProjects,studioVercelDeployments,studioVercelLogs,VERCEL_OAUTH_COOKIE,VERCEL_SESSION_COOKIE} from '../lib/studio-vercel.js';
+import {isStudioIntegrationProvider,studioIntegrationCallback,studioIntegrationAction} from '../lib/studio-integrations.js';
 export const config={runtime:'nodejs',maxDuration:120};
 const BASE='https://quantum-core-ai.vercel.app',CALLBACK=BASE+'/api/github';
 const OAUTH='__Host-qc_git_oauth',SESSION='__Host-qc_git_session';
@@ -15,6 +16,7 @@ function currentSession(req,owner){const session=openSession(cookies(req)[SESSIO
 export default {async fetch(req){
  const u=new URL(req.url),cfg=githubConfig();
  if(req.method==='GET'){
+  if(isStudioIntegrationProvider(u.searchParams.get('provider')))return studioIntegrationCallback(req);
   if(u.searchParams.get('provider')==='vercel'){
    const clear=cookie(VERCEL_OAUTH_COOKIE,'',0);
    if(u.origin!==BASE||!studioVercelConfig())return redirect('/studio.html?vercel=unavailable',[clear]);
@@ -42,6 +44,7 @@ export default {async fetch(req){
   const raw=await req.text();if(raw.length>3_000_000)return json({error:'GitHub operation exceeds the request limit.'},413);
   let body;try{body=JSON.parse(raw);}catch{return json({error:'Invalid request.'},400);}
   const identity=await endpointIdentity(req,null,{guestAllowed:false}),session=currentSession(req,identity.id),action=body?.action;
+  if(typeof action==='string'&&action.startsWith('integration_'))return await studioIntegrationAction(req,identity,body);
   if(action==='vercel_connection'||action==='vercel_authorize'||action==='vercel_disconnect'||action==='vercel_projects'||action==='vercel_deployments'||action==='vercel_logs'){
    const vs=currentVercelSession(cookies(req)[VERCEL_SESSION_COOKIE],identity.id);
    if(action==='vercel_connection')return json({configured:Boolean(studioVercelConfig()),connected:Boolean(vs)});

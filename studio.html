@@ -482,9 +482,21 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 #vercelDeploymentList{display:grid;gap:8px;font-size:12px}
 #vercelDeploymentList .github-notice{display:grid;gap:6px}
 #vercelLogView{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;background:#101420;padding:10px;border-radius:8px;font-size:12px}
+
+#integrationDialog{width:min(560px,calc(100vw - 24px))}
+#integrationPanel{padding:16px;display:grid;gap:12px}
+#integrationPanel [hidden]{display:none!important}
+#integrationProviders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#integrationProviders .btn{display:grid;justify-items:start;gap:4px;min-height:58px;padding:9px;text-align:left;min-width:0;overflow-wrap:anywhere}
+#integrationProviders small{font-size:11px;color:#b9b5cb}#integrationProviders .selected{border-color:#a78bfa;background:#302449}
+#integrationPanel .btn,#integrationPanel select{min-height:44px;overflow-wrap:anywhere}
+#integrationPanel .github-buttons{display:flex;flex-wrap:wrap;gap:8px}
+#integrationReadPanel{display:grid;gap:9px}#integrationReadPanel select{width:100%;border:1px solid #57617c;border-radius:10px;background:#111827;color:#f3f4fa;font-size:14px;padding:8px}
+#integrationResult{white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;background:#101420;padding:10px;border-radius:8px;font-size:12px;margin:0}
+
 </style></head><body><div class="app" inert>
 <header class="top"><div class="brand"><span class="mark"><i class="fa-solid fa-code"></i></span><span class="brand-copy"><span class="brand-title">QUANTUM STUDIO</span><small>BUILD · CODE · CREATE</small></span></div><label class="project-switcher" for="projectSelect"><span class="project-label">PROJECT</span><span class="project-control"><select id="projectSelect" class="project-select" aria-label="Switch project"></select></span></label><div class="actions"><button class="btn" id="back" aria-label="Back to Quantum Core AI" title="Back to Quantum Core AI">← <span class="hide-mobile">Quantum Core</span></button><button class="btn" id="import" aria-label="Import project" title="Import project"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3h6l3 3v15H9v-5M18 3v4h3M3 12h11m-4-4 4 4-4 4"/></svg><span class="hide-mobile"> Import</span></button><button class="btn" id="undoChanges" aria-label="Undo agent changes" title="Undo agent changes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10h10a7 7 0 1 1 0 14" transform="translate(0 -3)"/><path d="m3 7 5-5M3 7l5 5"/></svg><span class="hide-mobile"> Undo</span></button><button class="btn" id="export" aria-label="Export project" title="Export project"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v4M12 3v4h3M6 3v18h9v-4m-4-4h11m-4-4 4 4-4 4"/></svg><span class="hide-mobile"> Export</span></button><button class="btn primary" id="newProject" aria-label="Create project" title="Create project">+ <span class="hide-mobile">New project</span></button></div></header>
-<main class="main"><aside class="side" id="side"><div class="head">PROJECT EXPLORER <span><button class="btn" id="newFile" aria-label="Create file">+ File</button> <button class="btn mobile-only" id="closeFiles" aria-label="Close files">×</button></span></div><div class="project-name" id="projectName">My Project</div><div id="githubBadge" class="github-project-badge" hidden></div><div class="filter-bar"><input id="fileFilter" type="search" placeholder="Find a file…" aria-label="Filter files by path" aria-controls="tree" aria-keyshortcuts="Control+p Meta+p" title="Find file (Ctrl or Cmd + P)" autocomplete="off" spellcheck="false"><span id="fileCount" aria-live="polite"></span></div><div id="noFiles" hidden>No matching files. Clear the filter to see all files.</div><div class="tree" id="tree"></div><div class="side-foot"><button class="btn github-entry" id="githubOpen" aria-label="GitHub repository"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub</button><button class="btn" id="vercelOpen" aria-label="Vercel deployments">▲ Vercel</button><button class="btn" id="versionsOpen">History &amp; deploy</button><button class="btn" id="cloudOpen">Cloud backup</button><button class="btn" id="syntaxOpen">Check code</button><button class="btn" id="visualOpen">Visual Builder</button><button class="btn" id="terminalOpen">Terminal</button><button class="btn" id="rename" title="Rename project">Rename project</button><button class="btn" id="renameFile">Rename file</button><button class="btn" id="deleteFile">Delete file</button><button class="btn" id="delete">Delete project</button></div></aside>
+<main class="main"><aside class="side" id="side"><div class="head">PROJECT EXPLORER <span><button class="btn" id="newFile" aria-label="Create file">+ File</button> <button class="btn mobile-only" id="closeFiles" aria-label="Close files">×</button></span></div><div class="project-name" id="projectName">My Project</div><div id="githubBadge" class="github-project-badge" hidden></div><div class="filter-bar"><input id="fileFilter" type="search" placeholder="Find a file…" aria-label="Filter files by path" aria-controls="tree" aria-keyshortcuts="Control+p Meta+p" title="Find file (Ctrl or Cmd + P)" autocomplete="off" spellcheck="false"><span id="fileCount" aria-live="polite"></span></div><div id="noFiles" hidden>No matching files. Clear the filter to see all files.</div><div class="tree" id="tree"></div><div class="side-foot"><button class="btn github-entry" id="githubOpen" aria-label="GitHub repository"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub</button><button class="btn" id="vercelOpen" aria-label="Vercel deployments">▲ Vercel</button><button type="button" class="btn" id="integrationsOpen" aria-label="Account integrations">Integrations</button><button class="btn" id="versionsOpen">History &amp; deploy</button><button class="btn" id="cloudOpen">Cloud backup</button><button class="btn" id="syntaxOpen">Check code</button><button class="btn" id="visualOpen">Visual Builder</button><button class="btn" id="terminalOpen">Terminal</button><button class="btn" id="rename" title="Rename project">Rename project</button><button class="btn" id="renameFile">Rename file</button><button class="btn" id="deleteFile">Delete file</button><button class="btn" id="delete">Delete project</button></div></aside>
 <section class="center"><div class="mobile-tabs"><button class="active" data-tab="files">Files</button><button data-tab="code">Code</button><button data-tab="preview">Preview</button><button data-tab="ai">AI</button></div><div class="toolbar"><div class="tabs" id="activeFile">index.html</div><button class="btn" id="codeTab">Code</button><button class="btn" id="previewTab">Preview</button><button type="button" class="btn" id="previewFullscreen" aria-label="Full screen preview" title="Full screen preview" aria-pressed="false" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5"/></svg><span>Full screen</span></button><button class="btn" id="consoleToggle">Console</button><button class="btn primary" id="run">▶ Run</button></div><div class="work"><div class="editor" id="editor"><div id="monacoEditor" style="width:100%;height:100%"></div><textarea id="code" aria-label="Source code editor" spellcheck="false" style="display:none"></textarea></div><div class="preview" id="preview"><iframe id="frame" title="Project preview" sandbox="allow-scripts allow-forms"></iframe><button type="button" id="previewExitFullscreen" aria-label="Exit full screen preview" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3"/></svg>Exit full screen</button></div><div class="console" id="console"><div class="console-log" id="consoleLog">Quantum Studio Project Console\nType help to see available project commands. This is a restricted project console, not a system shell.</div><div class="console-entry"><span>qc $</span><input id="consoleInput" aria-label="Project console command" autocomplete="off" spellcheck="false" placeholder="help, ls, cat index.html, preview, status, clear"></div></div></div></section>
 <aside class="right" id="right"><div class="head">✦ AI DEVELOPER <span><button class="btn" id="memoryAI" title="Review recent local builds">Memory</button> <button class="btn" id="clearAI">Clear</button> <button class="btn mobile-only" id="closeAI" aria-label="Close AI">×</button></span></div><div class="agent-mode-switch" role="group" aria-label="Agent mode"><button type="button" id="modeBuild" aria-pressed="true"><i class="fa-solid fa-code" aria-hidden="true"></i> Build</button><button type="button" id="modeAsk" aria-pressed="false"><i class="fa-regular fa-comment" aria-hidden="true"></i> Ask</button><button type="button" id="modeResearch" aria-pressed="false"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Research</button></div><div id="studioAgentOptions"><label id="reviewChoice"><input type="checkbox" id="reviewBuild"> Review file list before applying changes</label><div id="routingChoice" class="studio-routing" role="group" aria-label="AI routing preference"><span>Routing</span><button type="button" id="routingAuto" aria-pressed="true" title="Optimize short read-only questions; keep full coding checks">Auto</button><button type="button" id="routingThorough" aria-pressed="false" title="Prefer full core order for detailed answers">Thorough</button></div></div><div class="intro"><div class="agent-connected"><span class="live-dot"></span> <span id="modeConnection">PROJECT CONNECTED</span></div><strong id="modeTitle">Autonomous Coding Agent</strong><p id="modeDescription">Tell the agent what to build, fix or improve. It scans your project and applies file changes automatically.</p><div class="agent-capabilities" id="buildCapabilities"><span><i class="fa-solid fa-folder-tree"></i> Multi-file</span><span><i class="fa-solid fa-wand-magic-sparkles"></i> Auto-implement</span><span><i class="fa-solid fa-clock-rotate-left"></i> Undo</span></div></div><div class="log" id="log"><div class="bubble">Welcome to Quantum Studio. Select a file and tell me what you want to build.</div></div><div class="agent"><div id="studioImageControls"><input id="studioImageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" id="studioImagePick" title="Visual reference only. PNG, JPEG or WebP up to 2.5 MB. Image sent for AI analysis when you submit." aria-label="Attach an image reference"><i class="fa-solid fa-image" aria-hidden="true"></i> Image reference</button><div id="studioImageChip" hidden><img id="studioImagePreview" alt="Attached visual reference thumbnail"><div><span id="studioImageName"></span>Sent when submitted · not a project file</div><button type="button" id="studioImageRemove" aria-label="Remove image reference">×</button></div></div><textarea id="prompt" aria-label="Coding agent request" placeholder="Ask Quantum AI to build or debug something..."></textarea><div class="agent-foot"><span id="modePrivacy"><i class="fa-solid fa-shield-halved"></i> Changes are reversible</span><button class="btn primary" id="ask"><i class="fa-solid fa-wand-magic-sparkles"></i> Implement</button></div></div></aside></main>
 <footer class="bottom"><span id="save">● Saved locally</span><span id="lang">HTML · UTF-8</span></footer></div><input type="file" id="fileImport" accept=".zip,.json,.qstudio.json,application/zip" hidden><div id="toast" role="status" aria-live="polite"></div>
@@ -556,6 +568,21 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 </section>
 <h3>Your cloud backups</h3><div id="cloudList"></div>
 <p>Restoring creates a separate local project. Conflicts never overwrite a newer cloud version. Delete only removes the selected cloud backup.</p>
+</div></dialog>
+<dialog id="integrationDialog" class="workspace-dialog" aria-labelledby="integrationHeading"><div id="integrationPanel">
+<div class="github-dialog-head"><h2 id="integrationHeading">Account integrations</h2><button type="button" class="btn" id="integrationClose" aria-label="Close integrations dialog">×</button></div>
+<p>Connect your own accounts with read-only permissions. Studio never changes your provider data or sends it to AI automatically. Sessions expire after up to one hour.</p>
+<div id="integrationProviders" role="group" aria-label="Integration providers"></div>
+<h3 id="integrationTitle">Supabase</h3><p id="integrationDescription"></p>
+<div id="integrationStatus" class="github-notice" role="status" aria-live="polite"></div>
+<div class="github-buttons"><button type="button" class="btn primary" id="integrationConnect" hidden>Connect account</button><button type="button" class="btn" id="integrationDisconnect" hidden>Disconnect browser</button><button type="button" class="btn" id="integrationRefresh">Refresh status</button></div>
+<div class="github-buttons"><a class="btn" id="integrationDashboard" target="_blank" rel="noopener noreferrer">Provider dashboard ↗</a><a class="btn" id="integrationSetup" target="_blank" rel="noopener noreferrer">Owner setup docs ↗</a></div>
+<section id="integrationReadPanel" hidden>
+<label id="integrationLocatorLabel" hidden><span id="integrationLocatorTitle">Resource locator</span><input id="integrationLocator" maxlength="350" autocomplete="off" spellcheck="false"></label>
+<button type="button" class="btn" id="integrationList">Fetch authorized resources</button>
+<label>Resource<select id="integrationResource"><option value="">Select an authorized resource</option></select></label><button type="button" class="btn primary" id="integrationInspect" disabled>Read overview</button>
+<pre id="integrationResult" hidden aria-label="Reviewed read-only metadata"></pre><button type="button" class="btn" id="integrationDraft" hidden>Add reviewed metadata to Ask draft</button></section>
+<p>Provider grants can have separate expiration or revocation settings. Disconnecting Studio clears the browser session only. Review metadata carefully before including it in AI requests.</p>
 </div></dialog>
 <dialog id="vercelDialog" class="workspace-dialog" aria-labelledby="vercelTitle"><div id="vercelPanel">
 <div class="github-dialog-head"><h2 id="vercelTitle">Vercel connection</h2><button class="btn" id="vercelClose" aria-label="Close Vercel dialog">×</button></div>
@@ -689,7 +716,7 @@ function projectHistory(target){
 function nextMemory(task,summary){
   return [...history.slice(-4),{role:"user",parts:[{text:sanitizeBuildMemory(task)}]},{role:"model",parts:[{text:sanitizeBuildMemory(summary)}]}];
 }
-function switchAgentState(){stopTerminal();stopSyntax();clearStudioImage();if(activeJob){activeJob.activity?.dispose();activeJob.controller.abort();activeJob=null;}const state=agentStates.get(project.id)||{history:projectHistory(project),undo:[]};agentStates.set(project.id,state);history=state.history;undoStack=state.undo; agentDrafts={build:project.pendingBuild?.task||"",ask:"",research:""};$("prompt").value=agentMode==="build"?agentDrafts.build:"";setAgentBusy(false);$("right").classList.remove("has-activity");$("log").textContent="";const welcome=bubble("ai",agentMode==="research"?"Research is read-only. Ask a public question.":agentMode==="ask"?"Ask is read-only. Ask about your project or a general topic.":project.pendingBuild?.task?(project.pendingBuild.requiresImage?"Previous image-dependent build draft restored. Reattach the visual reference before retrying.":"Previous incomplete build draft restored. Review and retry; existing files remain saved."):"Ready to work on "+project.name+".");welcome.dataset.welcome="true";}
+function switchAgentState(){integrationContextUsed=false;if($("integrationDialog").open)$("integrationDialog").close();stopTerminal();stopSyntax();clearStudioImage();if(activeJob){activeJob.activity?.dispose();activeJob.controller.abort();activeJob=null;}const state=agentStates.get(project.id)||{history:projectHistory(project),undo:[]};agentStates.set(project.id,state);history=state.history;undoStack=state.undo; agentDrafts={build:project.pendingBuild?.task||"",ask:"",research:""};$("prompt").value=agentMode==="build"?agentDrafts.build:"";setAgentBusy(false);$("right").classList.remove("has-activity");$("log").textContent="";const welcome=bubble("ai",agentMode==="research"?"Research is read-only. Ask a public question.":agentMode==="ask"?"Ask is read-only. Ask about your project or a general topic.":project.pendingBuild?.task?(project.pendingBuild.requiresImage?"Previous image-dependent build draft restored. Reattach the visual reference before retrying.":"Previous incomplete build draft restored. Review and retry; existing files remain saved."):"Ready to work on "+project.name+".");welcome.dataset.welcome="true";}
 const STUDIO_ROUTING_PREF="quantum_studio_routing_v1";
 let studioRoutingPreference="auto";
 try{if(localStorage.getItem(STUDIO_ROUTING_PREF)==="thorough")studioRoutingPreference="thorough";}catch{}
@@ -2063,6 +2090,7 @@ async function ask(){
   const q=$("prompt").value.trim();if(activeJob||studioImageReading)return;if(!q){if(studioImageAttachment)toast("Describe what you want to do with the image reference.");return;}if(q.length>6000)return toast("Keep the task under 6000 characters.");
   const gate=window.QuantumStudioIntent;if(!gate)return toast("Intent protection could not load. Reload Studio before sending a request.");
   const intent=gate.classify(q);
+  if(q.includes(integrationContextMarker)){integrationContextUsed=true;if(agentMode==="research")return toast("Integration metadata is private; use Ask instead of public Research.");return askReadOnly(q,false);}
   if(agentMode==="research"){
     if(intent.kind==="greeting"||!/\p{L}|\p{N}/u.test(q))return localStudioReply(q,intent.reply||"Please describe your public research question.");
     return askResearch(q);
@@ -2793,6 +2821,113 @@ async function directVercelReport(target,snapshot,signal){
  }catch{if(!signal.aborted)vercelSelections.delete(target.id);return null;}
 }
 // @studio-end vercelui
+// @studio-source integrations
+// Account-bound read-only integrations. Only explicit provider reads; the
+// selected metadata stays ephemeral and can be reviewed in an Ask draft.
+const integrationCards=[
+ {id:"supabase",label:"Supabase",description:"Projects and exposed public schema metadata. No database rows or SQL.",setupUrl:"https://supabase.com/docs/guides/integrations/build-a-supabase-oauth-integration",dashboard:"https://supabase.com/dashboard",authOrigin:"https://api.supabase.com",authPath:"/v1/oauth/authorize"},
+ {id:"sentry",label:"Sentry",description:"Authorized projects and recent issue counts by category. No raw events or user data.",setupUrl:"https://docs.sentry.io/api/auth/#oauth2",dashboard:"https://sentry.io/organizations/",authOrigin:"https://sentry.io",authPath:"/oauth/authorize/"},
+ {id:"figma",label:"Figma",description:"Inspect a chosen design file's structure, layout and appearance. No comments or raw design text.",setupUrl:"https://www.figma.com/developers/apps",dashboard:"https://www.figma.com/files/",authOrigin:"https://www.figma.com",authPath:"/oauth",locatorLabel:"Figma file link or key",locatorRequired:true,locatorPlaceholder:"https://www.figma.com/design/…"},
+ {id:"cloudflare",label:"Cloudflare",description:"Authorized domain zones and DNS record types. No DNS changes or raw record targets.",setupUrl:"https://developers.cloudflare.com/fundamentals/oauth/create-an-oauth-client/",dashboard:"https://dash.cloudflare.com/",authOrigin:"https://dash.cloudflare.com",authPath:"/oauth2/auth"}
+];
+const integrationContextMarker="[Studio integration context: review only]";
+let integrationJob=null,integrationStates=new Map(),integrationId="supabase",integrationOverview=null,integrationRows=[],integrationOwner=null,integrationContextUsed=false;
+function stopIntegrationJob(){integrationJob?.controller.abort();integrationJob=null;}
+function resetIntegrationSelection(){integrationRows=[];integrationOverview=null;$("integrationResource").replaceChildren(new Option("Select an authorized resource",""));$("integrationResult").textContent="";$("integrationResult").hidden=true;$("integrationDraft").hidden=true;$("integrationInspect").disabled=true;}
+function closeIntegrationView(){stopIntegrationJob();resetIntegrationSelection();$("integrationLocator").value="";integrationStates.clear();}
+async function integrationRequest(body,signal){
+ let auth,owner;try{const session=(await window.quantumStudioSupabase?.auth.getSession())?.data?.session;auth=session?.access_token;owner=session?.user?.id;}catch{}
+ if(!auth||!owner)throw Error("Sign in with Google in Quantum Core AI to connect accounts.");
+ if(integrationOwner&&integrationOwner!==owner){clearIntegrationAccountData();throw Error("Account changed. Open Integrations again.");}integrationOwner=owner;
+ const response=await fetch("/api/github",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json",Authorization:"Bearer "+auth},body:JSON.stringify(body),signal});
+ const data=await response.json().catch(()=>({}));if(!response.ok){const e=Error(typeof data.error==="string"?data.error.slice(0,240):"Integration request failed. Try again.");e.status=response.status;throw e;}return data;
+}
+function renderIntegrationCard(){
+ const card=integrationCards.find(c=>c.id===integrationId),state=integrationStates.get(card.id)||{};
+ for(const button of $("integrationProviders").querySelectorAll("button")){const id=button.dataset.provider,s=integrationStates.get(id);button.classList.toggle("selected",id===card.id);button.setAttribute("aria-pressed",String(id===card.id));button.querySelector("small").textContent=s?.connected?"Connected":s?.configured?"Ready to connect":integrationStates.has(id)?"Setup pending":"Not checked";}
+ $("integrationTitle").textContent=card.label;$("integrationDescription").textContent=card.description;$("integrationDashboard").href=card.dashboard;$("integrationSetup").href=card.setupUrl;
+ $("integrationConnect").hidden=!state.configured||state.connected;$("integrationDisconnect").hidden=!state.connected;
+ $("integrationReadPanel").hidden=!state.connected;
+ const locLabel=state.locatorLabel||card.locatorLabel;$("integrationLocatorLabel").hidden=!locLabel;$("integrationLocatorTitle").textContent=locLabel||"Resource locator";$("integrationLocator").placeholder=String(state.locatorPlaceholder||card.locatorPlaceholder||"").slice(0,150);
+ $("integrationStatus").textContent=state.connected?"Connected for this browser session. Choose an authorized resource to read metadata.":state.configured?"Connect and approve the specific read-only resources you choose.":integrationStates.has(card.id)?"The app owner must register a read-only authorization app before this connection can activate.":"Check account connection status. Sign-in is required.";
+ $("integrationInspect").disabled=!$("integrationResource").value;
+ for(const id of ["integrationRefresh","integrationLocator","integrationResource","integrationConnect","integrationDisconnect","integrationList","integrationDraft"])$(id).disabled=false;
+}
+async function integrationAction(fn){
+ if(integrationJob||!$("integrationDialog").open)return;
+ const job={controller:new AbortController(),target:project,id:integrationId};integrationJob=job;
+ const current=()=>integrationJob===job&&project===job.target&&integrationId===job.id&&$("integrationDialog").open;
+ for(const id of ["integrationRefresh","integrationLocator","integrationResource","integrationConnect","integrationDisconnect","integrationList","integrationInspect","integrationDraft"])$(id).disabled=true;
+ try{await fn(job,current);}catch(error){if(current()){$("integrationStatus").textContent=error.message||"Integration request was not confirmed.";if(error.status===401){const old=integrationStates.get(job.id)||{};integrationStates.set(job.id,{...old,connected:false});resetIntegrationSelection();renderIntegrationCard();$("integrationStatus").textContent=error.message;}}}
+ finally{if(integrationJob===job){integrationJob=null;for(const id of ["integrationRefresh","integrationLocator","integrationResource","integrationConnect","integrationDisconnect","integrationList","integrationDraft"])$(id).disabled=false;$("integrationInspect").disabled=!$("integrationResource").value;}}
+}
+async function refreshIntegrationCatalog(){return integrationAction(async(job,current)=>{
+ $("integrationStatus").textContent="Checking configured connections…";
+ const data=await integrationRequest({action:"integration_catalog"},job.controller.signal);if(!current())return;
+ if(!Array.isArray(data.providers))throw Error("Invalid account connection response.");
+ integrationStates=new Map(data.providers.filter(s=>integrationCards.some(c=>c.id===s?.id)).map(s=>[s.id,{configured:s.configured===true,connected:s.connected===true,locatorLabel:typeof s.locatorLabel==="string"?s.locatorLabel.slice(0,100):null,locatorPlaceholder:typeof s.locatorPlaceholder==="string"?s.locatorPlaceholder.slice(0,150):null,locatorRequired:s.locatorRequired===true}]));
+ resetIntegrationSelection();renderIntegrationCard();
+ });}
+function selectIntegration(id){if(!integrationCards.some(c=>c.id===id))return;stopIntegrationJob();integrationId=id;resetIntegrationSelection();$("integrationLocator").value="";renderIntegrationCard();}
+async function openStudioIntegrations(){
+ if(activeJob||githubBusy||!project||$("integrationDialog").open)return;
+ const url=new URL(location.href),requested=url.searchParams.get("integration"),status=url.searchParams.get("integrationStatus");
+ if(requested||status){url.searchParams.delete("integration");url.searchParams.delete("integrationStatus");window.history.replaceState(null,"",url.href);}
+ closeIntegrationView();if(integrationCards.some(c=>c.id===requested))integrationId=requested;
+ renderIntegrationCard();$("integrationDialog").showModal();await refreshIntegrationCatalog();
+ if(status==="authorization-failed"&&$("integrationDialog").open)$("integrationStatus").textContent="Authorization was not completed. Reconnect and approve only the listed read-only permissions.";
+}
+for(const card of integrationCards){const button=document.createElement("button"),name=document.createElement("strong"),small=document.createElement("small");button.type="button";button.className="btn integration-card";button.dataset.provider=card.id;button.setAttribute("aria-pressed","false");name.textContent=card.label;small.textContent="Not checked";button.append(name,small);button.onclick=()=>{selectIntegration(card.id);if(!integrationStates.has(card.id))refreshIntegrationCatalog();};$("integrationProviders").append(button);}
+$("integrationsOpen").onclick=openStudioIntegrations;
+$("integrationClose").onclick=()=>$("integrationDialog").close();
+$("integrationDialog").addEventListener("close",closeIntegrationView);
+$("integrationRefresh").onclick=refreshIntegrationCatalog;
+$("integrationConnect").onclick=()=>integrationAction(async(job,current)=>{
+ if(!save())throw Error("Save your workspace before connecting an account.");await flushWorkspace();
+ const result=await integrationRequest({action:"integration_authorize",provider:job.id},job.controller.signal);if(!current())return;
+ const card=integrationCards.find(c=>c.id===job.id),url=new URL(result.authorizeUrl);
+ if(url.origin!==card.authOrigin||url.pathname!==card.authPath||url.username||url.password||url.hash||!url.searchParams.get("state"))throw Error("Invalid provider authorization destination.");location.href=url.href;
+});
+$("integrationDisconnect").onclick=()=>integrationAction(async(job,current)=>{
+ await integrationRequest({action:"integration_disconnect",provider:job.id},job.controller.signal);if(!current())return;integrationStates.set(job.id,{...integrationStates.get(job.id),connected:false});resetIntegrationSelection();$("integrationLocator").value="";renderIntegrationCard();$("integrationStatus").textContent="Disconnected from this browser. To revoke the provider grant, visit its account settings.";
+});
+$("integrationList").onclick=()=>integrationAction(async(job,current)=>{
+ const state=integrationStates.get(job.id)||{},card=integrationCards.find(c=>c.id===job.id),locator=$("integrationLocator").value.trim();
+ if((state.locatorRequired||card.locatorRequired)&&!locator)throw Error("Enter the chosen file link or key first.");
+ resetIntegrationSelection();$("integrationStatus").textContent="Reading authorized resources…";
+ const data=await integrationRequest({action:"integration_list",provider:job.id,locator},job.controller.signal);if(!current())return;
+ if(!Array.isArray(data.resources))throw Error("Invalid resource list.");
+ integrationRows=data.resources.slice(0,40).filter(row=>typeof row?.ref==="string"&&row.ref.length<=3650&&typeof row.label==="string");
+ for(const row of integrationRows)$("integrationResource").add(new Option(row.label.slice(0,160)+(row.detail?" · "+String(row.detail).slice(0,120):""),row.ref));
+ if(integrationRows.length===1)$("integrationResource").value=integrationRows[0].ref;
+ $("integrationStatus").textContent=integrationRows.length?"Choose a resource to review its read-only overview.":"No authorized resources found. Check your grant in the provider account.";
+});
+$("integrationLocator").oninput=()=>{stopIntegrationJob();resetIntegrationSelection();renderIntegrationCard();};
+$("integrationResource").onchange=()=>{integrationOverview=null;$("integrationResult").hidden=true;$("integrationDraft").hidden=true;$("integrationInspect").disabled=!$("integrationResource").value;};
+$("integrationInspect").onclick=()=>integrationAction(async(job,current)=>{
+ const selected=integrationRows.find(row=>row.ref===$("integrationResource").value);if(!selected)return;
+ integrationOverview=null;$("integrationResult").hidden=true;$("integrationDraft").hidden=true;$("integrationStatus").textContent="Reading selected metadata…";
+ const data=await integrationRequest({action:"integration_inspect",provider:job.id,ref:selected.ref},job.controller.signal);if(!current())return;
+ if(typeof data.title!=="string"||!Array.isArray(data.lines)||data.lines.some(line=>typeof line!=="string"))throw Error("Invalid provider metadata response.");
+ const text=(data.title.slice(0,180)+"\n"+data.lines.slice(0,50).join("\n")).slice(0,3000);
+ integrationOverview={projectId:job.target.id,provider:job.id,text};$("integrationResult").textContent=text;$("integrationResult").hidden=false;$("integrationDraft").hidden=false;$("integrationStatus").textContent="Verified provider read. Review this metadata before adding it to an AI draft.";
+});
+$("integrationDraft").onclick=()=>{
+ if(!integrationOverview||integrationOverview.projectId!==project?.id||activeJob)return;const card=integrationCards.find(c=>c.id===integrationOverview.provider);
+ const prior=agentMode==="ask"?$("prompt").value:agentDrafts.ask||"";
+ const text=(prior.trim()?prior.trim():"Review this "+card.label+" metadata and suggest practical next steps.")+"\n\n"+integrationContextMarker+"\n"+integrationOverview.text+"\n[End integration context]";
+ if(text.length>6000)return toast("Your Ask draft is too long. Shorten it before adding this metadata.");
+ integrationContextUsed=true;setAgentMode("ask");$("prompt").value=text;agentDrafts.ask=text;$("integrationDialog").close();activateSection("ai");$("prompt").focus();toast("Metadata added to the read-only Ask draft. Nothing has been sent; review it first.");
+};
+
+function clearIntegrationAccountData(){
+ if($("integrationDialog").open)$("integrationDialog").close();closeIntegrationView();integrationOwner=null;
+ for(const mode of ["ask","build","research"])if(agentDrafts[mode]?.includes(integrationContextMarker))agentDrafts[mode]="";
+ if($("prompt").value.includes(integrationContextMarker))$("prompt").value="";
+ if(integrationContextUsed){if(activeJob?.mode==="ask"){activeJob.activity?.dispose();activeJob.controller.abort();activeJob=null;setAgentBusy(false);}$("right").classList.remove("has-activity");$("log").replaceChildren();bubble("ai","Account changed. Private integration context was cleared.");integrationContextUsed=false;}
+}
+window.quantumStudioSupabase?.auth?.onAuthStateChange?.((event,session)=>{if(event!=="INITIAL_SESSION"&&integrationOwner&&(event==="SIGNED_OUT"||session?.user?.id!==integrationOwner))clearIntegrationAccountData();});
+// @studio-end integrations
 function initMonaco(){const loader=document.createElement("script");loader.src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js";loader.onload=()=>{try{window.require.config({paths:{vs:"https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs"}});window.require(["vs/editor/editor.main"],()=>{try{monacoEditor=window.monaco.editor.create($("monacoEditor"),{value:editorGet(),language:languageId(file),ariaLabel:"Source code editor",theme:"vs-dark",automaticLayout:true,fontSize:13,lineNumbersMinChars:4,glyphMargin:false,lineDecorationsWidth:12,minimap:{enabled:false},wordWrap:"on",scrollBeyondLastLine:false,renderLineHighlight:"line",padding:{top:14,bottom:14},fontFamily:"Consolas, 'Courier New', monospace"});monacoEditor.onDidChangeModelContent(()=>{$("code").value=monacoEditor.getValue();schedule()});$("monacoEditor").style.display="block";$("code").style.display="none"}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block";toast("Editor fallback enabled: "+e.message)}},()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco unavailable. Basic editor enabled.")})}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block"}};loader.onerror=()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco could not load. Basic editor enabled.")};document.head.appendChild(loader)}
 // @studio-source cloud
 // Manual per-project cloud snapshots. Local storage is always authoritative.
@@ -3465,7 +3600,7 @@ async function startWorkspace(owner,message){
   try{
     await load();activateSection((()=>{try{return localStorage.getItem(ACTIVE_SECTION_KEY)||"files"}catch(e){return "files"}})(),false);switchAgentState();
     if(!owner)blockWorkspace(message);
-    else if(!storageConflict){if(activeSection==="preview")run();initMonaco();if(new URLSearchParams(location.search).has("vercel"))setTimeout(()=>{if(!storageConflict)openStudioVercel()},200);else if(new URLSearchParams(location.search).has("github")||localStorage.getItem(GIT_IMPORT_DRAFT)||project?.github?.pending)setTimeout(()=>{if(!storageConflict)openGithubDialog()},200);}
+    else if(!storageConflict){if(activeSection==="preview")run();initMonaco();if(new URLSearchParams(location.search).has("integration"))setTimeout(()=>{if(!storageConflict)openStudioIntegrations()},200);else if(new URLSearchParams(location.search).has("vercel"))setTimeout(()=>{if(!storageConflict)openStudioVercel()},200);else if(new URLSearchParams(location.search).has("github")||localStorage.getItem(GIT_IMPORT_DRAFT)||project?.github?.pending)setTimeout(()=>{if(!storageConflict)openGithubDialog()},200);}
   }catch(e){blockWorkspace("Workspace storage is unavailable. Your saved files were not replaced. Reload after restoring browser storage.");}
   finally{document.querySelector(".app").inert=false;}
 }
