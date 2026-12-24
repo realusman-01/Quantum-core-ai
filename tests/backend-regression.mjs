@@ -412,3 +412,23 @@ assert.equal(resp.status,200);assert.equal((await resp.json()).status,'completed
 assert(dreamCalls.some(([u])=>u.includes('rpc/seed_dream_jobs')));assert(dreamCalls.some(([u])=>u.includes('rpc/enqueue_dream_job')));
 assert(dreamCalls.some(([u])=>u.includes('conversation_events?id=in.')));
 console.log('Dream tests PASS (recovery sweep, atomic claim, mark processed, requeue remaining)');
+
+const excerptOp={type:'replace',path:'app.js',find:'const old = 1;',content:'const old = 2;'};
+const excerptPatch={summary:'Targeted update',operations:[excerptOp]};
+assert.deepEqual(JSON.parse(api.studioPayload(candidate(excerptPatch))),excerptPatch);
+for(const find of ['',null,' '.repeat(20),'x'.repeat(7001)])
+  assert.throws(()=>api.studioPayload(candidate({...excerptPatch,operations:[{...excerptOp,find}]})));
+let excerptConfig;
+const excerptApi=mockChat(async(url,opt)=>{
+ if(url.includes('consume_guest_message'))return j(1);
+ if(url.includes('generativelanguage')){
+   excerptConfig=JSON.parse(opt.body).generationConfig;
+   return j(candidate(excerptPatch));
+ }
+ throw Error('Unexpected URL');
+});
+const excerptStream=await(await excerptApi.handler.fetch(req({...body,studioExcerpts:true}))).text();
+assert(excerptConfig.responseJsonSchema.properties.operations.items.properties.type.enum.includes('replace'));
+const excerptResult=JSON.parse(eventsOf(excerptStream).filter(e=>e.type==='chunk').map(e=>e.text).join(''));
+assert.deepEqual(excerptResult.operations,[excerptOp]);
+console.log('Excerpt schema and streamed replacement PASS');

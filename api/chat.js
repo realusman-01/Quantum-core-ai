@@ -501,6 +501,12 @@ const STUDIO_RESPONSE_SCHEMA = {
 };
 // Ask has a separate response contract: summary is the actual answer,
  // not an implementation receipt. Keep the server-side no-write check too.
+const excerptSchema = structuredClone(STUDIO_RESPONSE_SCHEMA);
+const excerptFields = excerptSchema.properties.operations.items.properties;
+excerptFields.type.enum.push('replace');
+excerptFields.find={type:'string',description:'For replace only: unique exact source text from a single supplied excerpt.'};
+excerptFields.content.description='Complete file for write, replacement text only for replace, omit for delete.';
+
 const STUDIO_ANSWER_SCHEMA = {
   ...STUDIO_RESPONSE_SCHEMA,
   properties:{
@@ -803,15 +809,19 @@ function studioPayload(data) {
     if (typeof path !== 'string' || !path || path.length > 180 || /[\x00-\x1f\\%:]/.test(path) || path.startsWith('/') || path.split('/').some(x => !x || x === '.' || x === '..' || ['__proto__','constructor','prototype'].includes(x))) throw new StudioFailure('path_invalid');
     if (paths.has(path)) throw new StudioFailure('path_duplicate');
     paths.add(path);
-    if (op.type !== 'write' && op.type !== 'delete') throw new StudioFailure('operation_invalid');
-    if (op.type === 'write') {
+    if (op.type !== 'write' && op.type !== 'delete' && op.type !== 'replace') throw new StudioFailure('operation_invalid');
+    if (op.type === 'replace') {
+      if(typeof op.find!=='string'||!op.find.trim()||op.find.length>7000)throw new StudioFailure('content_invalid');
+      size+=op.find.length;
+    }
+    if (op.type === 'write'||op.type === 'replace') {
       if (typeof op.content !== 'string') throw new StudioFailure('content_invalid');
       if (op.content.length > 1000000) throw new StudioFailure('patch_limit');
       size += op.content.length;
     }
     if (size > 10000000) throw new StudioFailure('patch_limit');
   }
-  return JSON.stringify({ summary: parsed.summary, operations: parsed.operations.map(op => op.type === 'write' ? {type:op.type,path:op.path,content:op.content} : {type:op.type,path:op.path}) });
+  return JSON.stringify({ summary: parsed.summary, operations: parsed.operations.map(op => op.type === 'replace' ? {type:op.type,path:op.path,find:op.find,content:op.content} : op.type === 'write' ? {type:op.type,path:op.path,content:op.content} : {type:op.type,path:op.path}) });
 }
 
 // Parse proposed writes as text only. No code execution, module loading, or
@@ -1755,7 +1765,7 @@ export default {
   const requestedTemperature = Number(suppliedGenerationConfig.temperature);
   const requestedTokens = Number(suppliedGenerationConfig.maxOutputTokens);
   const generationConfig = isStudioAgentRequest
-    ? {temperature:0.15, maxOutputTokens:studioReadOnly?4096:24576, responseMimeType:'application/json', responseJsonSchema:studioReadOnly?STUDIO_ANSWER_SCHEMA:STUDIO_RESPONSE_SCHEMA, candidateCount:1}
+    ? {temperature:0.15, maxOutputTokens:studioReadOnly?4096:24576, responseMimeType:'application/json', responseJsonSchema:studioReadOnly?STUDIO_ANSWER_SCHEMA:body.studioExcerpts===true?excerptSchema:STUDIO_RESPONSE_SCHEMA, candidateCount:1}
     : {temperature:Number.isFinite(requestedTemperature)?Math.max(0,Math.min(2,requestedTemperature)):0.7,maxOutputTokens:Math.min(24576,Math.max(Number.isFinite(requestedTokens)?Math.floor(requestedTokens):0,12288))};
   const encoder = new TextEncoder();
 
@@ -2043,6 +2053,7 @@ export default {
                 studioStatus('answer_ready','Read-only answer ready','No file operations were proposed.');
                 return JSON.stringify({summary:answer.summary,operations:[]});
               }
+              if(body.studioExcerpts!==true&&JSON.parse(result).operations.some(op=>op.type==='replace'))throw new StudioFailure('operation_invalid');
               studioStatus('proposal_received','Structured proposal received',JSON.parse(result).operations.length+' proposed file operation(s). Checking supported syntax.');
               studioStatus('syntax_check','Checking JavaScript and JSON syntax','Static parsing only; framework builds and runtime behavior have not been tested.');
               let verification = verifyStudioSyntax(result);
@@ -2068,7 +2079,7 @@ export default {
                   const repairedOps = JSON.parse(result).operations;
                   if (repairedOps.length !== priorOps.size || repairedOps.some(op => {
                     const previous=priorOps.get(op.path);
-                    return !previous || previous.type!==op.type || (!invalidPaths.has(op.path) && previous.content!==op.content);
+                    return !previous || previous.type!==op.type || (!invalidPaths.has(op.path) && (previous.content!==op.content||previous.find!==op.find));
                   })) throw new StudioFailure('repair_changed_operations');
                   verification = verifyStudioSyntax(result);
                   if (verification.diagnostics.length) throw new StudioFailure('repair_syntax_invalid');

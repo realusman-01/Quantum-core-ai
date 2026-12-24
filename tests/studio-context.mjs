@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const html=read('studio.html');
+const {buildContext,stageOperations}=Function('own',html.slice(html.indexOf('function safeProjectPath'),html.indexOf('async function readAgentStream'))+';return {buildContext,stageOperations}')(Object.hasOwn);
+for(const [path,name] of [['studio.html','stageOperations'],['api/chat.js','studioPayload'],['index.html','html']]){
+  const c=buildContext({[path]:read(path)},path,'Update '+name+' in '+path,[]);
+  assert(c.partial.has(path)&&c.text.length<=80000);
+  if(name!=='html')assert(c.partial.get(path).some(w=>w.content.includes('function '+name+'(')));
+}
+const target='function paintBanner(){return "old"}';
+const source='// repeated\n'.repeat(7500)+target+'\n// marker\n'+'// repeated\n'.repeat(3500)+'// uniqueHidden\n'+'// repeated\n'.repeat(4000);
+const files={'index.html':'x'.repeat(65000),'app.js':source,'.env':'PRIVATE_TOKEN'};
+const c=buildContext(files,'app.js','Update paintBanner',[]);
+assert(!c.text.includes('PRIVATE_TOKEN'));
+assert(c.partial.get('app.js').some(w=>w.content.includes(target))&&!c.text.includes('uniqueHidden'));
+const replace={type:'replace',path:'app.js',find:target,content:'function paintBanner(){return "$&"}'};
+const stage=(...operations)=>stageOperations({operations},files,c.sent,c.partial);
+assert.equal(stage(replace).next['app.js'],source.replace(target,()=>replace.content));
+for(const op of [{type:'delete'},{type:'write'},{find:'repeated'},{find:'uniqueHidden'},{find:'absent'},{content:'function {'},{path:'.env'}]){
+  assert.throws(()=>stage({type:'write',path:'added.txt',content:'new'},{...replace,...op}));
+  assert.equal(files['app.js'],source);
+  assert(!Object.hasOwn(files,'added.txt'));
+}
+assert.throws(()=>stage(replace,replace));
+const dep=buildContext({'src/app.js':'import "./styles.css"','large.txt':'z'.repeat(79000),'src/styles.css':'body{}'},'src/app.js','Change color',[]);
+assert.equal(JSON.parse(dep.text).files[1].path,'src/styles.css');
+const small=buildContext({'index.html':'x'.repeat(50000),'app.js':'a'.repeat(35000)},'app.js','Update current file',[]);
+assert.equal(JSON.parse(small.text).files[0].content.length,35000);
+console.log('Context selection, exact replacements and rollback PASS');
