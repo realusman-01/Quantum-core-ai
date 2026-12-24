@@ -48,7 +48,18 @@ function applyProfessionalPreferences(){
 }
 function openProfessionalSettings(){if($("professionalSettingsDialog").open)return;$("professionalFontSize").value=String(editorPreferences.fontSize);$("professionalWrap").checked=editorPreferences.wrap;$("professionalSettingsDialog").showModal();}
 $("professionalSettingsOpen").onclick=openProfessionalSettings;
-$("professionalSettingsForm").onsubmit=event=>{event.preventDefault();const fontSize=Number($("professionalFontSize").value);if(!Number.isInteger(fontSize)||fontSize<11||fontSize>20)return;editorPreferences={fontSize,wrap:$("professionalWrap").checked};try{localStorage.setItem(EDITOR_PREF_KEY,JSON.stringify(editorPreferences));}catch{toast("Preferences apply for this session only.");}applyProfessionalPreferences();$("professionalSettingsDialog").close();toast("Editor preferences applied");};
+$("professionalSettingsForm").onsubmit=event=>{
+ event.preventDefault();
+ const fontSize=Number($("professionalFontSize").value);
+ if(!Number.isInteger(fontSize)||fontSize<11||fontSize>20)return;
+ editorPreferences={fontSize,wrap:$("professionalWrap").checked};
+ let message="Editor preferences applied";
+ try{localStorage.setItem(EDITOR_PREF_KEY,JSON.stringify(editorPreferences));}
+ catch{message="Preferences apply for this session only.";}
+ applyProfessionalPreferences();
+ $("professionalSettingsDialog").close();
+ toast(message);
+};
 $("professionalSettingsClose").onclick=()=>$("professionalSettingsDialog").close();
 const professionalTemplates=[
  {id:"landing",name:"Landing page",detail:"Responsive product website with navigation and call to action",files:{"index.html":`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Studio Launch</title><link rel="stylesheet" href="style.css"></head><body><nav><strong>Launch.</strong><a href="#features">Features</a></nav><main><section class="hero"><p>MAKE SOMETHING REMARKABLE</p><h1>Build a better first impression.</h1><p>Start with a responsive page and make it yours.</p><a class="button" href="#features">Explore features</a></section><section id="features"><article><h2>Fast</h2><p>Lightweight by design.</p></article><article><h2>Flexible</h2><p>Edit every component.</p></article><article><h2>Responsive</h2><p>Designed for every screen.</p></article></section></main></body></html>`,"style.css":`*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,sans-serif;background:#0b1020;color:#e8edff}nav{display:flex;justify-content:space-between;padding:20px max(24px,7vw);border-bottom:1px solid #29334c}a{color:#c4b5fd}main{max-width:1100px;margin:auto;padding:32px}.hero{padding:8vh 0}.hero h1{font-size:clamp(2.4rem,7vw,4.8rem);line-height:1.05;max-width:15ch}.button{display:inline-block;background:#a78bfa;color:#141128;border-radius:12px;padding:12px 18px;font-weight:700;text-decoration:none}#features{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px}article{padding:24px;background:#182239;border-radius:14px}html{scroll-behavior:smooth}`}},
@@ -65,8 +76,22 @@ function createFromTemplate(template){
 }
 function openProfessionalTemplates(){if(!project||activeJob||githubBusy||storageConflict||$("templatesDialog").open)return;const list=$("templateList");list.replaceChildren();for(const t of professionalTemplates){const b=document.createElement("button"),title=document.createElement("strong"),description=document.createElement("small");b.type="button";b.className="btn template-card";title.textContent=t.name;description.textContent=t.detail;b.append(title,description);b.onclick=()=>createFromTemplate(t);list.append(b);}$("templatesDialog").showModal();}
 $("templatesOpen").onclick=openProfessionalTemplates;$("templatesClose").onclick=()=>$("templatesDialog").close();
+let manualSaveSequence=0;
+async function saveProfessionalWorkspace(){
+ const target=project;
+ const request=++manualSaveSequence;
+ if(!save())return;
+ try{
+  await flushWorkspace();
+  if(request===manualSaveSequence&&project===target&&!timer&&!writing&&
+     (!file||editorGet()===target.files[file]))toast("Workspace saved locally");
+ }catch{
+  if(request===manualSaveSequence&&project===target)
+   toast("Save failed. Download a recovery backup before reloading.");
+ }
+}
 const professionalCommands=[
- ["Save project locally","Ctrl / Cmd + S",()=>{if(save())toast("Workspace saved locally");}],
+ ["Save project locally","Ctrl / Cmd + S",saveProfessionalWorkspace],
  ["Find a file","Ctrl / Cmd + P",()=>{activateSection("files");$("fileFilter").focus();}],
  ["Browse local project gallery","",openProfessionalGallery],
  ["Recent workspace notifications","",openProfessionalNotices],
@@ -92,7 +117,7 @@ function highlightProfessionalCommand(){const rows=[...$("paletteResults").query
 function executeProfessionalCommand(index){const command=paletteRows[index];if(!command||activeJob||githubBusy||storageConflict)return;$("paletteDialog").close();command[2]();}
 function openProfessionalPalette(){if(!project||!booted||activeJob||githubBusy||storageConflict||document.querySelector("dialog[open]"))return;$("paletteQuery").value="";$("paletteDialog").showModal();renderProfessionalPalette();$("paletteQuery").focus();}
 $("commandPaletteOpen").onclick=openProfessionalPalette;$("paletteClose").onclick=()=>$("paletteDialog").close();$("paletteQuery").oninput=renderProfessionalPalette;$("paletteQuery").onkeydown=e=>{if(e.isComposing)return;if(["ArrowDown","ArrowUp"].includes(e.key)){e.preventDefault();if(paletteRows.length)paletteIndex=(paletteIndex+(e.key==="ArrowDown"?1:-1)+paletteRows.length)%paletteRows.length;highlightProfessionalCommand();}else if(e.key==="Enter"){e.preventDefault();executeProfessionalCommand(paletteIndex);}};
-document.addEventListener("keydown",e=>{if(!booted||!project||e.isComposing||!(e.ctrlKey||e.metaKey)||e.altKey||document.querySelector("dialog[open]")||previewFullscreenActive)return;const key=e.key.toLowerCase();if(key==="p"&&e.shiftKey){e.preventDefault();e.stopPropagation();openProfessionalPalette();}else if(key==="s"&&!e.shiftKey){e.preventDefault();e.stopPropagation();if(save())toast("Workspace saved locally");}},true);
+document.addEventListener("keydown",e=>{if(!booted||!project||e.isComposing||!(e.ctrlKey||e.metaKey)||e.altKey||document.querySelector("dialog[open]")||previewFullscreenActive)return;const key=e.key.toLowerCase();if(key==="p"&&e.shiftKey){e.preventDefault();e.stopPropagation();openProfessionalPalette();}else if(key==="s"&&!e.shiftKey){e.preventDefault();e.stopPropagation();void saveProfessionalWorkspace();}},true);
 // Compact activity notifications and a local project gallery. Project cards are
 // metadata-only, never execute user code or load a screenshot from a project.
 const professionalNoticeLog=new Map();
