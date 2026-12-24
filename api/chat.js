@@ -2091,9 +2091,10 @@ export default {
               }
               // Report only what was actually checked, never claim a build/run.
               const patch = JSON.parse(result);
-              const note = verification.checked
-                ? 'Static syntax checked: '+verification.checked+' JavaScript/JSON file(s).'
-                : 'No JavaScript/JSON writes to syntax-check.';
+              const note = (verification.checked
+                ? 'Static syntax checked: '+verification.checked+' complete JavaScript/JSON file(s) on the server.'
+                : 'No complete JavaScript/JSON writes to syntax-check on the server.') +
+                (patch.operations.some(op=>op.type==='replace')?' Excerpt replacements are reconstructed and checked locally before applying.':'');
               patch.summary = patch.summary.slice(0,11500) + '\n\n' + (repairAttempted ? 'Repaired syntax errors. ' : '') + note + ' HTML, TypeScript, JSX, imports, runtime behavior and framework builds are not verified by this check.';
               studioStatus('patch_ready','Proposal ready for workspace checks',note+' Files have not been changed yet.');
               return JSON.stringify(patch);

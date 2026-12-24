@@ -1,3 +1,5 @@
+import * as acorn from 'acorn';
+globalThis.acorn=acorn;
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
@@ -28,3 +30,18 @@ assert.equal(JSON.parse(dep.text).files[1].path,'src/styles.css');
 const small=buildContext({'index.html':'x'.repeat(50000),'app.js':'a'.repeat(35000)},'app.js','Update current file',[]);
 assert.equal(JSON.parse(small.text).files[0].content.length,35000);
 console.log('Context selection, exact replacements and rollback PASS');
+
+// A targeted replacement must validate the reconstructed complete module rather
+// than trusting the provider's fragment or just the classic-script heuristic.
+for(const path of ['app.mjs','app.js']){
+ const find='export function paintBanner(){return "red"}';
+ const moduleSource='// filler\n'.repeat(10000)+find;
+ const files={[path]:moduleSource,'note.txt':'Original'};
+ const ctx=buildContext(files,path,'Update paintBanner in '+path,[]);
+ const apply=content=>stageOperations({operations:[{type:'replace',path,find,content},{type:'write',path:'note.txt',content:'Updated'}]},files,ctx.sent,ctx.partial);
+ assert.throws(()=>apply('export function paintBanner(){return ('),/Invalid generated code/);
+ assert.equal(files[path],moduleSource);assert.equal(files['note.txt'],'Original');
+ assert.equal(apply('export function paintBanner(){return "blue"}').next[path],moduleSource.replace(find,'export function paintBanner(){return "blue"}'));
+ delete globalThis.acorn;assert.throws(()=>apply('export function paintBanner(){return "blue"}'),/syntax checker could not load/);globalThis.acorn=acorn;
+}
+console.log('Excerpt module validation and missing-parser fail-closed PASS');
