@@ -922,6 +922,30 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 @media(max-height:520px){#call-header{padding-block:8px}#call-center{gap:6px;justify-content:flex-start;padding-block:9px}#call-avatar{width:68px;height:68px}#call-waveform{height:18px}.call-subtitle{display:none}#call-controls{padding-top:9px;padding-bottom:calc(9px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){#call-avatar.speaking,#call-waveform.active span,#call-status-dot{animation:none!important}}
 
+/* In-app settings selectors (no native OS pickers). Keep menus in drawer flow so
+   the last option remains reachable on short screens and with the keyboard open. */
+#settings .custom-dropdown-btn{min-height:44px;height:auto;padding:10px 14px;gap:12px;line-height:1.4}
+#settings .custom-dropdown-btn span{min-width:0;overflow-wrap:anywhere}
+#settings .custom-dropdown-btn i{flex:none;display:grid;place-items:center;width:16px;height:16px;transition:transform .15s ease}
+#settings .custom-dropdown-btn i::before{content:""!important;display:block;width:8px;height:8px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:rotate(45deg) translate(-1px,-1px)}
+#settings .custom-dropdown-btn[aria-expanded="true"] i{transform:rotate(180deg)}
+#settings .custom-dropdown-menu{position:static;margin-top:6px;max-height:min(280px,55vh);max-height:min(280px,55dvh);overscroll-behavior:contain;box-shadow:none!important}
+#settings .custom-dropdown-menu.show{animation:none}
+#settings .custom-dropdown-item{position:relative;width:100%;min-height:44px;display:flex;align-items:center;padding:10px 34px 10px 12px;border:0;background:transparent;text-align:left;white-space:normal;font-family:inherit;line-height:1.35;transform:none;overflow-wrap:anywhere}
+#settings .custom-dropdown-item[aria-pressed="true"]{background:var(--hover)!important;color:var(--text)!important;font-weight:750}
+#settings .custom-dropdown-item[aria-pressed="true"]::after{content:"✓";position:absolute;right:12px;color:var(--primary);font-weight:800;font-size:15px}
+html[data-theme="dark"] #settings .custom-dropdown-item[aria-pressed="true"]{background:#343040!important;color:#f4eeff!important}
+html[data-theme="dark"] #settings .custom-dropdown-item[aria-pressed="true"]::after{color:#c5b5ff}
+html[data-theme="light"] #settings .custom-dropdown-item[aria-pressed="true"]{background:#f1effb!important;color:#403986!important}
+#settings .custom-dropdown-btn:focus-visible,#settings .custom-dropdown-item:focus-visible,#settings .color:focus-visible,#settings .switch input:focus-visible+.slider{outline:2px solid var(--primary);outline-offset:2px}
+#settings .segment button,#settings .reply-style-btn{min-height:44px}
+#settings .color{width:44px;height:44px;display:grid;place-items:center;flex:none;color:white}
+#settings .color[aria-pressed="true"]{border-color:var(--text)}
+#settings .color[aria-pressed="true"]::after{content:"✓";font-size:18px;text-shadow:0 1px 3px #000;font-weight:800}
+#settings .switch{min-width:48px;min-height:44px;display:flex;align-items:center}
+#settings .switch input{display:block;position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;z-index:1;cursor:pointer}
+#settings .switch .slider{inset:9px 0}
+@media(prefers-reduced-motion:reduce){#settings .custom-dropdown-btn i{transition:none}}
 /* Keep controls comfortably tappable on phones in landscape as well. */
 @media(max-width:900px) and (hover:none) and (pointer:coarse){
  #action-btn{min-width:44px;min-height:44px}
@@ -999,31 +1023,41 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 </div>
 </div>
 <div class="settings-section-title">Language</div>
-<div class="setting-group"><label class="setting-label" data-i18n="language">App Language</label>
+<div class="setting-group"><label class="setting-label" id="ui-lang-heading" data-i18n="language">App Language</label>
 <div class="custom-dropdown" id="ui-lang-dropdown">
-<button type="button" class="custom-dropdown-btn" onclick="toggleUiLangDropdown(event)"><span id="ui-lang-label">English</span><i class="fa-solid fa-chevron-down"></i></button>
-<div class="custom-dropdown-menu" id="ui-lang-menu"></div>
+<button type="button" class="custom-dropdown-btn" aria-labelledby="ui-lang-heading ui-lang-label" onclick="toggleUiLangDropdown(event)"><span id="ui-lang-label">English</span><i class="fa-solid fa-chevron-down"></i></button>
+<div class="custom-dropdown-menu" id="ui-lang-menu" role="group" aria-labelledby="ui-lang-heading"></div>
 </div>
 </div>
-<div class="setting-group"><label class="setting-label" data-i18n="ai_lang">AI Response Language</label>
+<div class="setting-group"><label class="setting-label" id="ai-lang-heading" data-i18n="ai_lang">AI Response Language</label>
 <div class="custom-dropdown" id="ai-lang-dropdown">
-<button type="button" class="custom-dropdown-btn" onclick="toggleAiLangDropdown(event)"><span id="ai-lang-label">Auto (Same as User)</span><i class="fa-solid fa-chevron-down"></i></button>
-<div class="custom-dropdown-menu" id="ai-lang-menu"></div>
+<button type="button" class="custom-dropdown-btn" aria-labelledby="ai-lang-heading ai-lang-label" onclick="toggleAiLangDropdown(event)"><span id="ai-lang-label">Auto (Same as User)</span><i class="fa-solid fa-chevron-down"></i></button>
+<div class="custom-dropdown-menu" id="ai-lang-menu" role="group" aria-labelledby="ai-lang-heading"></div>
 </div>
 </div>
-<div class="setting-group"><label class="setting-label" data-i18n="accent">Accent Color</label><div class="color-row"><div class="color" style="background:#2563eb" onclick="setAccent('#2563eb')"></div><div class="color" style="background:#10b981" onclick="setAccent('#10b981')"></div><div class="color" style="background:#8b5cf6" onclick="setAccent('#8b5cf6')"></div><div class="color" style="background:#f59e0b" onclick="setAccent('#f59e0b')"></div><div class="color" style="background:#ec4899" onclick="setAccent('#ec4899')"></div><div class="color" style="background:#06b6d4" onclick="setAccent('#06b6d4')"></div></div></div>
+<div class="setting-group"><label class="setting-label" data-i18n="accent">Accent Color</label><div class="color-row"><button type="button" class="color" style="background:#2563eb" data-accent="#2563eb" aria-label="Blue accent" aria-pressed="false" onclick="setAccent('#2563eb')"></button><button type="button" class="color" style="background:#10b981" data-accent="#10b981" aria-label="Green accent" aria-pressed="false" onclick="setAccent('#10b981')"></button><button type="button" class="color" style="background:#8b5cf6" data-accent="#8b5cf6" aria-label="Purple accent" aria-pressed="false" onclick="setAccent('#8b5cf6')"></button><button type="button" class="color" style="background:#f59e0b" data-accent="#f59e0b" aria-label="Amber accent" aria-pressed="false" onclick="setAccent('#f59e0b')"></button><button type="button" class="color" style="background:#ec4899" data-accent="#ec4899" aria-label="Pink accent" aria-pressed="false" onclick="setAccent('#ec4899')"></button><button type="button" class="color" style="background:#06b6d4" data-accent="#06b6d4" aria-label="Cyan accent" aria-pressed="false" onclick="setAccent('#06b6d4')"></button></div></div>
 <div class="settings-section-title">Personalization</div>
 <div class="setting-group"><label class="setting-label" data-i18n="personas">Custom AI Personas</label><div class="persona-grid" id="persona-grid"></div><button class="export-btn" style="margin-top:8px;" onclick="openPersonaModal()"><i class="fa-solid fa-plus"></i> <span data-i18n="new_persona">New Persona</span></button></div>
-<div class="setting-group"><label class="setting-label" data-i18n="prompt_lib">Prompt Library</label>
+<div class="setting-group"><label class="setting-label" id="prompt-heading" data-i18n="prompt_lib">Prompt Library</label>
 <div class="custom-dropdown" id="prompt-dropdown">
-<button type="button" class="custom-dropdown-btn" onclick="togglePromptDropdown(event)"><span id="prompt-dropdown-label" data-i18n="select_prompt">Select a prompt</span><i class="fa-solid fa-chevron-down"></i></button>
-<div class="custom-dropdown-menu" id="prompt-dropdown-menu"></div>
+<button type="button" class="custom-dropdown-btn" aria-labelledby="prompt-heading prompt-dropdown-label" onclick="togglePromptDropdown(event)"><span id="prompt-dropdown-label" data-i18n="select_prompt">Select a prompt</span><i class="fa-solid fa-chevron-down"></i></button>
+<div class="custom-dropdown-menu" id="prompt-dropdown-menu" role="group" aria-labelledby="prompt-heading"></div>
 </div>
 <textarea id="custom-prompt" class="prompt-area" placeholder="Write your own system prompt..." aria-label="Custom system prompt"></textarea>
 <button class="save-prompt" onclick="saveCustomPrompt()"><i class="fa-solid fa-check"></i> <span data-i18n="save_prompt">Save Prompt</span></button>
 </div>
 <div class="settings-section-title">Voice & Accessibility</div>
-<div class="setting-group"><label class="setting-label" data-i18n="voice">Voice & Engine</label><div class="segment" style="margin-bottom:8px;"><button id="voice-male" class="active" onclick="setVoiceGender('male')" data-i18n="male">Male</button><button id="voice-female" onclick="setVoiceGender('female')" data-i18n="female">Female</button></div><label class="setting-label" for="tts-language-select" style="margin:10px 0 6px;">Speech language</label><select id="tts-language-select" onchange="setTtsLanguage(this.value)" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;"><option value="auto">Auto detect</option><option value="ur">Urdu</option><option value="en">English</option><option value="hi">Hindi</option><option value="ar">Arabic</option><option value="ja">Japanese</option></select><div style="font-size:11px;color:var(--muted);margin-top:7px;"><label for="tts-engine-select" class="setting-label" style="display:block;margin:10px 0 6px;">Speech engine</label><select id="tts-engine-select" onchange="setTtsEngine(this.value)" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;"><option value="device">Device voice (default)</option><option value="cloud">Cloud voice (if available)</option></select><div style="margin-top:7px;">Cloud voice sends spoken text to the speech service. If unavailable, your device voice is used. Auto detection is approximate; choose a language for a specific pronunciation request.</div></div></div>
+<div class="setting-group"><label class="setting-label" data-i18n="voice">Voice & Engine</label><div class="segment" style="margin-bottom:8px;"><button id="voice-male" class="active" onclick="setVoiceGender('male')" data-i18n="male">Male</button><button id="voice-female" onclick="setVoiceGender('female')" data-i18n="female">Female</button></div>
+<label class="setting-label" id="tts-language-heading" style="margin:10px 0 6px;">Speech language</label>
+<div class="custom-dropdown" id="tts-language-dropdown"><button type="button" class="custom-dropdown-btn" id="tts-language-select" aria-labelledby="tts-language-heading tts-language-label" onclick="toggleSettingsDropdown(event,'tts-language-menu')"><span id="tts-language-label">Auto detect</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button><div class="custom-dropdown-menu" id="tts-language-menu" role="group" aria-labelledby="tts-language-heading">
+<button type="button" class="custom-dropdown-item" data-setting-value="auto" onclick="chooseSpeechSetting(this,'language')">Auto detect</button><button type="button" class="custom-dropdown-item" data-setting-value="ur" onclick="chooseSpeechSetting(this,'language')">Urdu</button><button type="button" class="custom-dropdown-item" data-setting-value="en" onclick="chooseSpeechSetting(this,'language')">English</button><button type="button" class="custom-dropdown-item" data-setting-value="hi" onclick="chooseSpeechSetting(this,'language')">Hindi</button><button type="button" class="custom-dropdown-item" data-setting-value="ar" onclick="chooseSpeechSetting(this,'language')">Arabic</button><button type="button" class="custom-dropdown-item" data-setting-value="ja" onclick="chooseSpeechSetting(this,'language')">Japanese</button>
+</div></div>
+<label class="setting-label" id="tts-engine-heading" style="margin:10px 0 6px;">Speech engine</label>
+<div class="custom-dropdown" id="tts-engine-dropdown"><button type="button" class="custom-dropdown-btn" id="tts-engine-select" aria-labelledby="tts-engine-heading tts-engine-label" onclick="toggleSettingsDropdown(event,'tts-engine-menu')"><span id="tts-engine-label">Device voice (default)</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button><div class="custom-dropdown-menu" id="tts-engine-menu" role="group" aria-labelledby="tts-engine-heading">
+<button type="button" class="custom-dropdown-item" data-setting-value="device" onclick="chooseSpeechSetting(this,'engine')">Device voice (default)</button><button type="button" class="custom-dropdown-item" data-setting-value="cloud" onclick="chooseSpeechSetting(this,'engine')">Cloud voice (if available)</button>
+</div></div>
+<div style="font-size:11px;color:var(--muted);margin-top:7px;line-height:1.5;">Cloud voice sends spoken text to the speech service. If unavailable, your device voice is used. Auto detection is approximate; choose a language for a specific pronunciation request.</div>
+</div>
 <div class="settings-section-title">Data & Privacy</div>
 <div class="setting-group"><label class="setting-label">PDF file retention</label><div style="font-size:11px;color:var(--muted);line-height:1.5;">New PDF uploads stay private. Access expires after 7 days; the original file is removed on the next daily cleanup. This does not delete your conversation or analysis already saved in chat. Earlier uploads are not changed by this policy.</div></div>
 <div class="setting-group"><label class="setting-label">Video attachments</label><div style="font-size:11px;color:var(--muted);line-height:1.5;">Videos are sent privately for AI analysis, up to 12 MB. The temporary server copy is removed after analysis or expires automatically. The original video is not included in chat backups. Reattach it to analyze again.</div></div>
@@ -1484,24 +1518,77 @@ function applyLanguage(lang){
 }
 
 function activateWithKeyboard(e){if(e.target===this&&(e.key==="Enter"||e.key===" ")){e.preventDefault();this.click();}}
+function updateSettingsSelection(menuId,value){
+  const menu=document.getElementById(menuId);if(!menu)return;
+  menu.querySelectorAll(".custom-dropdown-item").forEach(item=>item.setAttribute("aria-pressed",String(item.dataset.settingValue===value)));
+}
+function closeSettingsDropdown(menu,restoreFocus=false){
+  if(!menu)return;
+  menu.classList.remove("show");
+  const trigger=menu.previousElementSibling;
+  trigger?.setAttribute("aria-expanded","false");
+  if(restoreFocus)trigger?.focus({preventScroll:true});
+}
+function closeAllSettingsDropdowns(except){
+  document.querySelectorAll("#settings .custom-dropdown-menu.show").forEach(menu=>{if(menu!==except)closeSettingsDropdown(menu);});
+}
+function toggleSettingsDropdown(event,menuId){
+  event.stopPropagation();
+  const menu=document.getElementById(menuId);if(!menu)return;
+  if(menu.classList.contains("show")){closeSettingsDropdown(menu,true);return;}
+  closeAllSettingsDropdowns(menu);
+  menu.classList.add("show");menu.previousElementSibling?.setAttribute("aria-expanded","true");
+  // Keep the disclosure and selected option in view without opening an OS picker.
+  const selected=menu.querySelector('[aria-pressed="true"]')||menu.querySelector(".custom-dropdown-item");
+  if(event.detail===0&&selected)selected.focus({preventScroll:true});
+  if(selected)selected.scrollIntoView({block:"nearest",inline:"nearest"});
+}
+function settingsDropdownKeyboard(event){
+  const dropdown=event.target.closest("#settings .custom-dropdown");if(!dropdown)return;
+  const menu=dropdown.querySelector(".custom-dropdown-menu"),trigger=dropdown.querySelector(".custom-dropdown-btn");
+  const items=Array.from(menu.querySelectorAll(".custom-dropdown-item"));
+  if(!items.length)return;
+  if(event.target===trigger&&["ArrowDown","ArrowUp"].includes(event.key)){
+    event.preventDefault();if(!menu.classList.contains("show"))toggleSettingsDropdown(event,menu.id);
+    const item=menu.querySelector('[aria-pressed="true"]')||(event.key==="ArrowUp"?items.at(-1):items[0]);item.focus();return;
+  }
+  if(!menu.classList.contains("show")||!items.includes(event.target))return;
+  const i=items.indexOf(event.target);
+  const next={ArrowDown:Math.min(items.length-1,i+1),ArrowUp:Math.max(0,i-1),Home:0,End:items.length-1}[event.key];
+  if(next!==undefined){event.preventDefault();items[next].focus();}
+}
+function updateSpeechSelectors(){
+  [["language",ttsLanguageMode],["engine",ttsEngine]].forEach(([kind,value])=>{
+    const menuId="tts-"+kind+"-menu",menu=document.getElementById(menuId);
+    updateSettingsSelection(menuId,value);
+    const option=menu?.querySelector('[aria-pressed="true"]');
+    if(option)document.getElementById("tts-"+kind+"-label").textContent=option.textContent;
+  });
+}
+function chooseSpeechSetting(option,kind){
+  if(kind==="language")setTtsLanguage(option.dataset.settingValue);
+  else setTtsEngine(option.dataset.settingValue);
+  closeSettingsDropdown(option.parentElement,true);
+}
 function buildUiLangMenu(){
   const menu = document.getElementById("ui-lang-menu");
   if(!menu) return;
   menu.innerHTML = "";
   UI_LANGUAGES.forEach(function(l){
-    const item = document.createElement("div");
-    item.className = "custom-dropdown-item";item.tabIndex=0;item.setAttribute("role","button");item.onkeydown=activateWithKeyboard;
-    item.innerHTML = l.flag + " " + escapeHTML(l.name);
+    const item = document.createElement("button");
+    item.type="button";item.className="custom-dropdown-item";item.dataset.settingValue=l.code;
+    item.textContent = l.flag + " " + l.name;
     item.onclick = function(){ selectUiLanguage(l.code, l.flag + " " + l.name); };
     menu.appendChild(item);
   });
+  updateSettingsSelection("ui-lang-menu",currentLang);
 }
-function toggleUiLangDropdown(event){ event.stopPropagation(); document.getElementById("ui-lang-menu").classList.toggle("show"); }
+function toggleUiLangDropdown(event){toggleSettingsDropdown(event,"ui-lang-menu");}
 function selectUiLanguage(code, label){
   applyLanguage(code);
   document.getElementById("ui-lang-label").innerText = label;
-  document.getElementById("ui-lang-menu").classList.remove("show");
-  document.querySelector("[onclick='toggleUiLangDropdown(event)']")?.focus({preventScroll:true});
+  updateSettingsSelection("ui-lang-menu",code);
+  closeSettingsDropdown(document.getElementById("ui-lang-menu"),true);
   showToast("Language changed");
 }
 function buildAiLangMenu(){
@@ -1509,20 +1596,21 @@ function buildAiLangMenu(){
   if(!menu) return;
   menu.innerHTML = "";
   AI_LANGUAGES.forEach(function(l){
-    const item = document.createElement("div");
-    item.className = "custom-dropdown-item";item.tabIndex=0;item.setAttribute("role","button");item.onkeydown=activateWithKeyboard;
-    item.innerHTML = l.flag + " " + escapeHTML(l.name);
+    const item = document.createElement("button");
+    item.type="button";item.className="custom-dropdown-item";item.dataset.settingValue=l.code;
+    item.textContent = l.flag + " " + l.name;
     item.onclick = function(){ selectAiLanguage(l.code, l.flag + " " + l.name); };
     menu.appendChild(item);
   });
+  updateSettingsSelection("ai-lang-menu",aiResponseLanguage);
 }
-function toggleAiLangDropdown(event){ event.stopPropagation(); document.getElementById("ai-lang-menu").classList.toggle("show"); }
+function toggleAiLangDropdown(event){toggleSettingsDropdown(event,"ai-lang-menu");}
 function selectAiLanguage(code, label){
   aiResponseLanguage = code;
   safeSet("qc_ai_lang", code);
   document.getElementById("ai-lang-label").innerText = label;
-  document.getElementById("ai-lang-menu").classList.remove("show");
-  document.querySelector("[onclick='toggleAiLangDropdown(event)']")?.focus({preventScroll:true});
+  updateSettingsSelection("ai-lang-menu",code);
+  closeSettingsDropdown(document.getElementById("ai-lang-menu"),true);
   showToast("AI will respond in: " + label);
 }
 
@@ -1574,6 +1662,7 @@ function loadSettings(){
   applyTheme(currentTheme,false);
   const accent=safeGet("qc_accent","#2563eb");
   document.documentElement.style.setProperty("--primary",accent);
+  updateAccentSelection(accent);
   customSystemPrompt=safeGet("qc_system_prompt","");
   document.getElementById("custom-prompt").value=customSystemPrompt;
   const auto=safeGet("qc_auto_scroll","true");
@@ -1582,11 +1671,8 @@ function loadSettings(){
   voiceGender=safeGet("qc_voice_gender","male");
   ttsLanguageMode=safeGet("qc_tts_language","auto");
   if(!["auto","ur","en","hi","ar","ja"].includes(ttsLanguageMode))ttsLanguageMode="auto";
-  const ttsLanguageSelect=document.getElementById("tts-language-select");
-  if(ttsLanguageSelect)ttsLanguageSelect.value=ttsLanguageMode;
   ttsEngine=safeGet("qc_tts_engine","device")==="cloud"?"cloud":"device";
-  const ttsEngineSelect=document.getElementById("tts-engine-select");
-  if(ttsEngineSelect)ttsEngineSelect.value=ttsEngine;
+  updateSpeechSelectors();
   document.getElementById("voice-male").classList.toggle("active",voiceGender==="male");
   document.getElementById("voice-female").classList.toggle("active",voiceGender==="female");
   aiTemperature=parseFloat(safeGet("qc_temperature","0.7"));
@@ -1617,13 +1703,15 @@ function buildPromptLibrary(){
     catEl.innerText=cat;
     container.appendChild(catEl);
     PROMPT_LIBRARY.filter(function(p){return p.category===cat;}).forEach(function(item){
-      const div=document.createElement("div");
-      div.className="custom-dropdown-item";div.tabIndex=0;div.setAttribute("role","button");div.onkeydown=activateWithKeyboard;
-      div.innerText=item.name;
+      const div=document.createElement("button");
+      div.type="button";div.className="custom-dropdown-item";div.dataset.settingValue=item.name;
+      div.textContent=item.name;
+      div.setAttribute("aria-pressed",String(item.prompt===customSystemPrompt));
       div.onclick=function(){selectPromptTemplate(item.prompt,item.name);};
       container.appendChild(div);
     });
   });
+  updatePromptSelection();
 }
 
 function updateMathLevel(val){mathSkillLevel=parseInt(val);document.getElementById("math-level-val").innerText=mathSkillLevel;safeSet("qc_math_level",val);}
@@ -1658,24 +1746,35 @@ function applyTheme(theme,save){
 }
 function setTheme(theme){applyTheme(theme,true);showToast("Theme: "+theme);}
 function setupSystemThemeWatcher(){window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",function(){if(currentTheme==="auto")applyTheme("auto",false);});}
-function setAccent(color){document.documentElement.style.setProperty("--primary",color);safeSet("qc_accent",color);showToast("Accent updated");}
-function saveCustomPrompt(){customSystemPrompt=document.getElementById("custom-prompt").value.trim();safeSet("qc_system_prompt",customSystemPrompt);showToast(customSystemPrompt?"Prompt saved":"Cleared");}
-function togglePromptDropdown(event){event.stopPropagation();document.getElementById("prompt-dropdown-menu").classList.toggle("show");}
-function selectPromptTemplate(value,label){document.getElementById("prompt-dropdown-label").innerText=label;document.getElementById("prompt-dropdown-menu").classList.remove("show");document.querySelector("[onclick='togglePromptDropdown(event)']")?.focus({preventScroll:true});if(!value)return;document.getElementById("custom-prompt").value=value;saveCustomPrompt();}
+function updateAccentSelection(color){document.querySelectorAll("#settings [data-accent]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.accent===color)));}
+function setAccent(color){document.documentElement.style.setProperty("--primary",color);safeSet("qc_accent",color);updateAccentSelection(color);showToast("Accent updated");}
+function saveCustomPrompt(){customSystemPrompt=document.getElementById("custom-prompt").value.trim();safeSet("qc_system_prompt",customSystemPrompt);updatePromptSelection();showToast(customSystemPrompt?"Prompt saved":"Cleared");}
+function updatePromptSelection(){
+  const template=PROMPT_LIBRARY.find(p=>p.prompt===customSystemPrompt);
+  const label=document.getElementById("prompt-dropdown-label");
+  label.textContent=template?template.name:customSystemPrompt?"Custom prompt":((TRANSLATIONS[currentLang]||TRANSLATIONS.en).select_prompt||TRANSLATIONS.en.select_prompt);
+  // The translated placeholder must not overwrite an already selected template.
+  if(template||customSystemPrompt)label.removeAttribute("data-i18n");else label.setAttribute("data-i18n","select_prompt");
+  updateSettingsSelection("prompt-dropdown-menu",template?.name||"");
+}
+function togglePromptDropdown(event){toggleSettingsDropdown(event,"prompt-dropdown-menu");}
+function selectPromptTemplate(value,label){document.getElementById("prompt-dropdown-label").innerText=label;updateSettingsSelection("prompt-dropdown-menu",label);closeSettingsDropdown(document.getElementById("prompt-dropdown-menu"),true);if(!value)return;document.getElementById("custom-prompt").value=value;saveCustomPrompt();}
 
 document.addEventListener("DOMContentLoaded",function(){initSpeechFloat();},{once:true});
 document.addEventListener("click",function(e){
-  const dd=document.getElementById("prompt-dropdown");
-  if(dd&&!dd.contains(e.target)){const menu=document.getElementById("prompt-dropdown-menu");if(menu)menu.classList.remove("show");}
-  const ld=document.getElementById("ai-lang-dropdown");
-  if(ld&&!ld.contains(e.target)){const menu=document.getElementById("ai-lang-menu");if(menu)menu.classList.remove("show");}
-  const ul=document.getElementById("ui-lang-dropdown");
-  if(ul&&!ul.contains(e.target)){const menu=document.getElementById("ui-lang-menu");if(menu)menu.classList.remove("show");}
+  document.querySelectorAll("#settings .custom-dropdown-menu.show").forEach(menu=>{
+    if(!menu.parentElement.contains(e.target))closeSettingsDropdown(menu);
+  });
+});
+document.addEventListener("keydown",settingsDropdownKeyboard);
+document.addEventListener("focusout",function(e){
+  const dropdown=e.target.closest("#settings .custom-dropdown");
+  if(dropdown&&e.relatedTarget&&!dropdown.contains(e.relatedTarget))closeSettingsDropdown(dropdown.querySelector(".custom-dropdown-menu"));
 });
 
 function setVoiceGender(g){voiceGender=g;safeSet("qc_voice_gender",g);document.getElementById("voice-male").classList.toggle("active",g==="male");document.getElementById("voice-female").classList.toggle("active",g==="female");showToast(g==="male"?"Male voice":"Female voice");stopAllSpeech();}
-function setTtsEngine(engine){ttsEngine=engine==="cloud"?"cloud":"device";safeSet("qc_tts_engine",ttsEngine);stopAllSpeech();showToast(ttsEngine==="cloud"?"Cloud voice selected; falls back to device if unavailable":"Device voice selected");}
-function setTtsLanguage(lang){const allowed=["auto","ur","en","hi","ar","ja"];ttsLanguageMode=allowed.includes(lang)?lang:"auto";safeSet("qc_tts_language",ttsLanguageMode);stopAllSpeech();showToast("Speech language: "+({auto:"Auto detect",ur:"Urdu",en:"English",hi:"Hindi",ar:"Arabic",ja:"Japanese"}[ttsLanguageMode]));}
+function setTtsEngine(engine){ttsEngine=engine==="cloud"?"cloud":"device";safeSet("qc_tts_engine",ttsEngine);updateSpeechSelectors();stopAllSpeech();showToast(ttsEngine==="cloud"?"Cloud voice selected; falls back to device if unavailable":"Device voice selected");}
+function setTtsLanguage(lang){const allowed=["auto","ur","en","hi","ar","ja"];ttsLanguageMode=allowed.includes(lang)?lang:"auto";safeSet("qc_tts_language",ttsLanguageMode);updateSpeechSelectors();stopAllSpeech();showToast("Speech language: "+({auto:"Auto detect",ur:"Urdu",en:"English",hi:"Hindi",ar:"Arabic",ja:"Japanese"}[ttsLanguageMode]));}
 function setAutoScroll(v){autoScrollEnabled=v;safeSet("qc_auto_scroll",String(v));if(v)scrollToBottom(false);}
 const SPEECH_LOCALES={ur:"ur-PK",en:"en-US",hi:"hi-IN",ar:"ar-SA",ja:"ja-JP",zh:"zh-CN",ko:"ko-KR"};
 const SPEECH_LANGUAGE_NAMES={ur:"Urdu",en:"English",hi:"Hindi",ar:"Arabic",ja:"Japanese",zh:"Chinese",ko:"Korean"};
@@ -4019,8 +4118,8 @@ chatBox.addEventListener("scroll",function(){const distance=chatBox.scrollHeight
 
 /* ============ DRAWERS ============ */
 function toggleSidebar(){document.getElementById("settings").classList.remove("open");const o=document.getElementById("sidebar").classList.toggle("open");document.getElementById("overlay").classList.toggle("active",o);}
-function toggleSettings(){document.getElementById("sidebar").classList.remove("open");const o=document.getElementById("settings").classList.toggle("open");document.getElementById("overlay").classList.toggle("active",o);}
-function closeDrawers(){document.getElementById("sidebar").classList.remove("open");document.getElementById("settings").classList.remove("open");document.getElementById("overlay").classList.remove("active");}
+function toggleSettings(){document.getElementById("sidebar").classList.remove("open");const o=document.getElementById("settings").classList.toggle("open");if(!o)closeAllSettingsDropdowns();document.getElementById("overlay").classList.toggle("active",o);}
+function closeDrawers(){closeAllSettingsDropdowns();document.getElementById("sidebar").classList.remove("open");document.getElementById("settings").classList.remove("open");document.getElementById("overlay").classList.remove("active");}
 
 function updateStats(){
   let mc=0,cc=0;
@@ -4201,6 +4300,7 @@ function initAccessibleOverlays(){
     const next=configs.filter(visible).sort((a,b)=>(parseInt(getComputedStyle(a.el).zIndex)||0)-(parseInt(getComputedStyle(b.el).zIndex)||0)).at(-1)||null;
     const previous=top;
     if(next!==previous&&next&&!next.opener)next.opener=document.activeElement;
+    if(previous?.el.id==="settings"&&next!==previous)closeAllSettingsDropdowns();
     top=next;
     roots.forEach(el=>{
       const config=configs.find(c=>c.el===el);
@@ -4244,7 +4344,7 @@ function initAccessibleOverlays(){
   document.addEventListener("keydown",e=>{
     if(e.key==="Escape"){
       const dropdown=top?.el.querySelector(".custom-dropdown-menu.show");
-      if(dropdown){e.preventDefault();e.stopPropagation();dropdown.classList.remove("show");dropdown.previousElementSibling?.focus();return;}
+      if(dropdown){e.preventDefault();e.stopPropagation();closeSettingsDropdown(dropdown,true);return;}
       const openMenu=document.querySelector(".chat-menu.show");
       if(openMenu&&top?.el.id==="sidebar"){
         e.preventDefault();e.stopPropagation();
