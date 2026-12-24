@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
  try{
  for(const [width,height] of [[320,650],[1280,800]]){
   const page=await browser.newPage({viewport:{width,height},isMobile:width<900,hasTouch:width<900});
-  page.setDefaultTimeout(10000);const requests=[];
+  page.setDefaultTimeout(10000);const requests=[];let releaseDelay=null;
   const files={'index.js':'console.log(42)','main.py':'print(input())','lib/helper.js':'export const a=1;','.env':'PRIVATE_TEST','note.txt':'rl_'+'x'.repeat(44)};
   await page.addInitScript(files=>{
    if(top!==window)return;
@@ -17,7 +17,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    if(u.pathname==='/studio.html'||u.pathname.startsWith('/vendor/'))return r.fulfill({path:path.join(__dirname,'..',u.pathname)});
    if(u.pathname!=='/api/chat')return r.abort();
    const payload=r.request().postDataJSON();requests.push(payload);
-   const delayed=payload.stdin==='delay';if(delayed)await new Promise(res=>setTimeout(res,500));
+   const delayed=payload.stdin==='delay';if(delayed)await new Promise(res=>{releaseDelay=res;});
    return r.fulfill({contentType:'application/json',body:JSON.stringify({state:'exited',exitCode:0,stdout:payload.runtime==='node'?'42':'Hello',stderr:'',cleanupConfirmed:true})}).catch(()=>{});
   });
   await page.goto('https://qa.invalid/studio.html');
@@ -37,9 +37,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   assert.deepEqual(requests[1].files.map(f=>f.path),['main.py']);
   await page.locator('#terminalCommand').fill('node index.js; bad');assert(await page.locator('#terminalRun').isDisabled());
   await page.locator('#terminalCommand').fill('python main.py');await page.locator('#terminalInput').fill('delay');await page.locator('#terminalRun').click();
-  await page.waitForFunction(()=>document.querySelector('#terminalStop').disabled===false);
-  await page.locator('#terminalStop').click();assert.match(await page.locator('#terminalResult').textContent(),/Stop requested/);
-  await page.waitForTimeout(650);assert.match(await page.locator('#terminalResult').textContent(),/Stop requested/);
+  for(let n=0;n<60&&!releaseDelay;n++)await new Promise(r=>setTimeout(r,50));assert(releaseDelay);
+  await page.locator('#terminalStop').click();releaseDelay();assert.match(await page.locator('#terminalResult').textContent(),/Stop requested/);
+  await page.waitForTimeout(150);assert.match(await page.locator('#terminalResult').textContent(),/Stop requested/);
   assert.equal(await page.evaluate(()=>localStorage.getItem('qc_studio_projects_v1')),before);
   await page.keyboard.press('Escape');await page.locator('#projectSelect').selectOption('two');
   await page.locator('#terminalOpen').click();assert.equal(await page.locator('#terminalCommand').inputValue(),'python other.py');
