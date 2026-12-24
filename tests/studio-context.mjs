@@ -69,3 +69,18 @@ console.log('Omitted caller deletion, literal dynamic import, CommonJS require a
 const aliasGraph={'src/app.js':'import App from "@/missing"; import clsx from "clsx";'};
 assert.deepEqual(studioLinkWarnings({},aliasGraph,[{path:'src/app.js',type:'create'}],new Set()),['src/app.js → src/missing']);
 console.log('Framework alias reference warning PASS');
+
+// Count full payload serializations instead of imposing a machine-specific time limit.
+{
+ let payloads=0;
+ const measured=Function('own','JSON',html.slice(html.indexOf('function sensitivePath'),html.indexOf('function resolveExcerpt'))+';return buildContext')(Object.hasOwn,{
+  parse:JSON.parse,stringify(value){if(value?.manifest&&value?.files)payloads++;return JSON.stringify(value)}
+ });
+ const many=Object.fromEntries(Array.from({length:300},(_,i)=>['src/file'+i+'.js','const demo="'+i+'";\n'.repeat(70)]));
+ const result=measured(many,'src/file75.js','Update demo',[]);
+ assert(result.text.length<=80000&&result.sent.size>100);
+ assert.equal(JSON.parse(result.text).manifest.length,300);
+ assert(payloads<=2);
+ for(const item of JSON.parse(result.text).files)assert.equal(item.content,many[item.path]);
+ console.log('300-file context budget and serialization count PASS');
+}

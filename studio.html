@@ -362,9 +362,24 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 #versionPanel .btn{margin:3px 2px;min-height:42px;display:inline-flex;align-items:center}
 #versionList details{border-top:1px solid #45455a;padding:12px 0;font-size:13px}
 #versionList summary{cursor:pointer;line-height:1.6}
+#side{overflow-y:auto;overscroll-behavior:contain}
+#side .tree{min-height:54px;scrollbar-gutter:stable}
+#side .side-foot,#side .project-name{flex-shrink:0}
+.filter-bar{display:flex;align-items:center;flex:none;gap:5px;border:1px solid #45455b;background:#10121e;margin:5px 10px 7px;padding:0 10px;border-radius:10px}
+.filter-bar:focus-within{border-color:#b299ff;box-shadow:0 0 0 2px #a78bfa28}
+#fileFilter{font:inherit;font-size:13px;min-width:0;flex:1;background:transparent;color:#faf9ff;border:0;outline:none;height:38px}
+#fileFilter::placeholder{color:#a6abc4}
+#fileCount{font:12px monospace;color:#c4b5fd;white-space:nowrap}
+#noFiles{padding:8px 14px;color:#bfc4df;font-size:13px}
+#tree .file[hidden]{display:none}
+#tree .file.active{box-shadow:inset 3px 0 #b59aff}
+#tree .file:focus-visible,.btn:focus-visible,.mobile-tabs button:focus-visible{outline:2px solid #c4b5fd;outline-offset:-3px}
+@media(max-width:900px){#fileFilter{font-size:16px;height:44px}}
+@media(max-height:620px){#side .tree{min-height:120px}#side .side-foot{padding:7px}#side .project-name{padding-block:5px}}
+@media(prefers-reduced-motion:reduce){.app *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style></head><body><div class="app" inert>
 <header class="top"><div class="brand"><span class="mark"><i class="fa-solid fa-code"></i></span><span class="brand-copy"><span class="brand-title">QUANTUM STUDIO</span><small>BUILD · CODE · CREATE</small></span></div><label class="project-switcher" for="projectSelect"><span class="project-label">PROJECT</span><span class="project-control"><select id="projectSelect" class="project-select" aria-label="Switch project"></select></span></label><div class="actions"><button class="btn" id="back" aria-label="Back to Quantum Core AI" title="Back to Quantum Core AI">← <span class="hide-mobile">Quantum Core</span></button><button class="btn" id="import" aria-label="Import project" title="Import project"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3h6l3 3v15H9v-5M18 3v4h3M3 12h11m-4-4 4 4-4 4"/></svg><span class="hide-mobile"> Import</span></button><button class="btn" id="undoChanges" aria-label="Undo agent changes" title="Undo agent changes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10h10a7 7 0 1 1 0 14" transform="translate(0 -3)"/><path d="m3 7 5-5M3 7l5 5"/></svg><span class="hide-mobile"> Undo</span></button><button class="btn" id="export" aria-label="Export project" title="Export project"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v4M12 3v4h3M6 3v18h9v-4m-4-4h11m-4-4 4 4-4 4"/></svg><span class="hide-mobile"> Export</span></button><button class="btn primary" id="newProject" aria-label="Create project" title="Create project">+ <span class="hide-mobile">New project</span></button></div></header>
-<main class="main"><aside class="side" id="side"><div class="head">PROJECT EXPLORER <span><button class="btn" id="newFile" aria-label="Create file">+ File</button> <button class="btn mobile-only" id="closeFiles" aria-label="Close files">×</button></span></div><div class="project-name" id="projectName">My Project</div><div id="githubBadge" class="github-project-badge" hidden></div><div class="tree" id="tree"></div><div class="side-foot"><button class="btn github-entry" id="githubOpen" aria-label="GitHub repository"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub</button><button class="btn" id="versionsOpen">History &amp; deploy</button><button class="btn" id="rename" title="Rename project">Rename project</button><button class="btn" id="renameFile">Rename file</button><button class="btn" id="deleteFile">Delete file</button><button class="btn" id="delete">Delete project</button></div></aside>
+<main class="main"><aside class="side" id="side"><div class="head">PROJECT EXPLORER <span><button class="btn" id="newFile" aria-label="Create file">+ File</button> <button class="btn mobile-only" id="closeFiles" aria-label="Close files">×</button></span></div><div class="project-name" id="projectName">My Project</div><div id="githubBadge" class="github-project-badge" hidden></div><div class="filter-bar"><input id="fileFilter" type="search" placeholder="Find a file…" aria-label="Filter files by path" aria-controls="tree" aria-keyshortcuts="Control+p Meta+p" title="Find file (Ctrl or Cmd + P)" autocomplete="off" spellcheck="false"><span id="fileCount" aria-live="polite"></span></div><div id="noFiles" hidden>No matching files. Clear the filter to see all files.</div><div class="tree" id="tree"></div><div class="side-foot"><button class="btn github-entry" id="githubOpen" aria-label="GitHub repository"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub</button><button class="btn" id="versionsOpen">History &amp; deploy</button><button class="btn" id="rename" title="Rename project">Rename project</button><button class="btn" id="renameFile">Rename file</button><button class="btn" id="deleteFile">Delete file</button><button class="btn" id="delete">Delete project</button></div></aside>
 <section class="center"><div class="mobile-tabs"><button class="active" data-tab="files">Files</button><button data-tab="code">Code</button><button data-tab="preview">Preview</button><button data-tab="ai">AI</button></div><div class="toolbar"><div class="tabs" id="activeFile">index.html</div><button class="btn" id="codeTab">Code</button><button class="btn" id="previewTab">Preview</button><button class="btn" id="consoleToggle">Console</button><button class="btn primary" id="run">▶ Run</button></div><div class="work"><div class="editor" id="editor"><div id="monacoEditor" style="width:100%;height:100%"></div><textarea id="code" aria-label="Source code editor" spellcheck="false" style="display:none"></textarea></div><div class="preview" id="preview"><iframe id="frame" title="Project preview" sandbox="allow-scripts allow-forms"></iframe></div><div class="console" id="console"><div class="console-log" id="consoleLog">Quantum Studio Project Console\nType help to see available project commands. This is a restricted project console, not a system shell.</div><div class="console-entry"><span>qc $</span><input id="consoleInput" aria-label="Project console command" autocomplete="off" spellcheck="false" placeholder="help, ls, cat index.html, preview, status, clear"></div></div></div></section>
 <aside class="right" id="right"><div class="head">✦ AI DEVELOPER <span><button class="btn" id="memoryAI" title="Review recent local builds">Memory</button> <button class="btn" id="clearAI">Clear</button> <button class="btn mobile-only" id="closeAI" aria-label="Close AI">×</button></span></div><div class="agent-mode-switch" role="group" aria-label="Agent mode"><button type="button" id="modeBuild" aria-pressed="true"><i class="fa-solid fa-code" aria-hidden="true"></i> Build</button><button type="button" id="modeAsk" aria-pressed="false"><i class="fa-regular fa-comment" aria-hidden="true"></i> Ask</button><button type="button" id="modeResearch" aria-pressed="false"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Research</button></div><div class="intro"><div class="agent-connected"><span class="live-dot"></span> <span id="modeConnection">PROJECT CONNECTED</span></div><strong id="modeTitle">Autonomous Coding Agent</strong><p id="modeDescription">Tell the agent what to build, fix or improve. It scans your project and applies file changes automatically.</p><div class="agent-capabilities" id="buildCapabilities"><span><i class="fa-solid fa-folder-tree"></i> Multi-file</span><span><i class="fa-solid fa-wand-magic-sparkles"></i> Auto-implement</span><span><i class="fa-solid fa-clock-rotate-left"></i> Undo</span></div></div><div class="log" id="log"><div class="bubble">Welcome to Quantum Studio. Select a file and tell me what you want to build.</div></div><div class="agent"><div id="studioImageControls"><input id="studioImageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" id="studioImagePick" title="Visual reference only. PNG, JPEG or WebP up to 2.5 MB. Image sent for AI analysis when you submit." aria-label="Attach an image reference"><i class="fa-solid fa-image" aria-hidden="true"></i> Image reference</button><div id="studioImageChip" hidden><img id="studioImagePreview" alt="Attached visual reference thumbnail"><div><span id="studioImageName"></span>Sent when submitted · not a project file</div><button type="button" id="studioImageRemove" aria-label="Remove image reference">×</button></div></div><textarea id="prompt" aria-label="Coding agent request" placeholder="Ask Quantum AI to build or debug something..."></textarea><div class="agent-foot"><span id="modePrivacy"><i class="fa-solid fa-shield-halved"></i> Changes are reversible</span><button class="btn primary" id="ask"><i class="fa-solid fa-wand-magic-sparkles"></i> Implement</button></div></div></aside></main>
 <footer class="bottom"><span id="save">● Saved locally</span><span id="lang">HTML · UTF-8</span></footer></div><input type="file" id="fileImport" accept=".zip,.json,.qstudio.json,application/zip" hidden><div id="toast" role="status" aria-live="polite"></div>
@@ -626,7 +641,56 @@ function save(){
 function schedule(){ $("save").textContent="Saving…";clearTimeout(timer);timer=setTimeout(save,350)}
 function languageId(f){let e=(String(f||"").split(".").pop()||"").toLowerCase();return ({html:"html",htm:"html",css:"css",js:"javascript",mjs:"javascript",ts:"typescript",tsx:"typescript",jsx:"javascript",json:"json",py:"python",md:"markdown",xml:"xml",yaml:"yaml",yml:"yaml",sql:"sql",sh:"shell"})[e]||"plaintext"}
 function lang(f){let e=(f.split(".").pop()||"").toLowerCase();return ({html:"HTML",htm:"HTML",css:"CSS",js:"JavaScript",ts:"TypeScript",py:"Python",json:"JSON",md:"Markdown"})[e]||"Plain text"}
-function render(){ $("projectName").textContent=project.name;renderGitHubBadge();const picker=$("projectSelect");if(picker){picker.innerHTML="";projects.forEach(p=>{const option=document.createElement("option");option.value=p.id;option.textContent=p.name;picker.append(option)});picker.value=project.id;}$("tree").innerHTML="";Object.keys(project.files).sort().forEach(f=>{let b=document.createElement("button");b.className="file"+(f===file?" active":"");let i=document.createElement("i");i.className="fa-regular fa-file-code";let t=document.createElement("span");t.textContent=f;b.append(i,t);b.onclick=()=>{if(save())openFile(f)};$("tree").append(b)});$("activeFile").textContent=file||"No file";$("lang").textContent=(file?lang(file):"No file")+" · UTF-8"}
+let treeProject=null,treeFiles=null,selectedPath=null;
+const fileRows=new Map();
+function filterFiles(){
+  const words=$("fileFilter").value.trim().toLowerCase().split(/\s+/);
+  let count=0;
+  for(const [path,row] of fileRows){
+    const visible=words.every(word=>row.search.includes(word));
+    row.button.hidden=!visible;
+    if(visible)count++;
+  }
+  $("fileCount").textContent=count===fileRows.size?String(count):count+" / "+fileRows.size;
+  $("noFiles").hidden=count!==0;
+}
+function renderExplorer(){
+  const tree=$("tree");
+  if(treeProject!==project||treeFiles!==project.files){
+    if(treeProject!==project)$("fileFilter").value="";
+    treeProject=project;treeFiles=project.files;
+    fileRows.clear();selectedPath=null;
+    const fragment=document.createDocumentFragment();
+    for(const path of Object.keys(project.files).sort()){
+      const button=document.createElement("button"),icon=document.createElement("i"),name=document.createElement("span");
+      button.className="file";button.title=path;
+      icon.className="fa-regular fa-file-code";icon.setAttribute("aria-hidden","true");
+      name.textContent=path;button.append(icon,name);
+      button.onclick=()=>{if(save())openFile(path)};
+      fileRows.set(path,{button,search:path.toLowerCase()});fragment.append(button);
+    }
+    tree.replaceChildren(fragment);tree.scrollTop=0;filterFiles();
+  }
+  if(selectedPath!==file){
+    const previous=fileRows.get(selectedPath)?.button,current=fileRows.get(file)?.button;
+    previous?.classList.remove("active");previous?.removeAttribute("aria-current");
+    current?.classList.add("active");current?.setAttribute("aria-current","true");selectedPath=file;
+    if(current?.hidden){$("fileFilter").value="";filterFiles();}
+  }
+}
+$("fileFilter").oninput=filterFiles;
+$("fileFilter").onkeydown=e=>{
+  if(e.isComposing)return;
+  const first=$("tree").querySelector(".file:not([hidden])");
+  if(e.key==="Enter"){e.preventDefault();first?.click();}
+  if(e.key==="ArrowDown"){e.preventDefault();first?.focus();}
+  if(e.key==="Escape"){e.preventDefault();e.currentTarget.value="";filterFiles();}
+};
+document.addEventListener("keydown",e=>{
+  if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||e.key.toLowerCase()!=="p"||!booted||storageConflict||document.querySelector("dialog[open]"))return;
+  e.preventDefault();activateSection("files");$("fileFilter").focus();$("fileFilter").select();
+});
+function render(){ $("projectName").textContent=project.name;renderGitHubBadge();const picker=$("projectSelect");if(picker){picker.innerHTML="";projects.forEach(p=>{const option=document.createElement("option");option.value=p.id;option.textContent=p.name;picker.append(option)});picker.value=project.id;}renderExplorer();$("activeFile").textContent=file||"No file";$("lang").textContent=(file?lang(file):"No file")+" · UTF-8"}
 function openFile(f){file=f;editorSet(project.files[f]||"");if(monacoEditor)window.monaco.editor.setModelLanguage(monacoEditor.getModel(),languageId(f));render();activateSection("code")}
 function showCode(){$("editor").style.display="block";$("preview").style.display="none"}
 function showPreview(){$("editor").style.display="none";$("preview").style.display="block"}
@@ -940,7 +1004,20 @@ window.addEventListener("message",e=>{
   if(e.data.type==="error")toast("Preview error: "+(e.data.message||"Check project console"));
 })
 
-function consoleWrite(t){const el=$("consoleLog");el.textContent+="\n"+String(t);el.scrollTop=el.scrollHeight}
+let consoleFrame=0;
+function consoleWrite(t){
+  const el=$("consoleLog");
+  el.append(document.createTextNode("\n"+String(t)));
+  // Retain the whole latest command (including long cat/ls output).
+  let chars=0,count=0;
+  for(let node=el.lastChild;node;node=node.previousSibling){
+    chars+=node.length;
+    if(count&&(chars>1000000||count>=250))break;
+    count++;
+  }
+  while(el.childNodes.length>count)el.firstChild.remove();
+  if(!consoleFrame)consoleFrame=requestAnimationFrame(()=>{consoleFrame=0;el.scrollTop=el.scrollHeight});
+}
 function consoleCommand(raw){const cmd=String(raw||"").trim();if(!cmd)return;consoleWrite("qc $ "+cmd);const parts=cmd.split(/\s+/),op=parts[0].toLowerCase(),arg=parts.slice(1).join(" ");if(op==="help")consoleWrite("Commands: help, ls, cat <file>, status, preview, clear");else if(op==="ls")consoleWrite(Object.keys(project.files).join("\n")||"(no files)");else if(op==="cat"){if(!arg)consoleWrite("Usage: cat <filename>");else if(Object.prototype.hasOwnProperty.call(project.files,arg))consoleWrite(project.files[arg]);else consoleWrite("File not found: "+arg)}else if(op==="status")consoleWrite("Project: "+project.name+"\nFiles: "+Object.keys(project.files).length+"\nCurrent file: "+(file||"none")+"\nStorage: browser-local");else if(op==="preview")run();else if(op==="clear")$("consoleLog").textContent="Quantum Studio Project Console";else consoleWrite("Unknown command. Type help.")}
 function bubble(role,text){let d=document.createElement("div");d.className="bubble "+role;d.textContent=text;$("log").append(d);$("log").scrollTop=$("log").scrollHeight;return d}
 function extract(text){const fence=String.fromCharCode(96).repeat(3);const first=String(text).indexOf(fence);if(first<0)return null;const lineEnd=String(text).indexOf("\n",first+3);if(lineEnd<0)return null;const end=String(text).indexOf(fence,lineEnd+1);return end<0?null:String(text).slice(lineEnd+1,end)}
@@ -1058,13 +1135,20 @@ function buildContext(files,current,task,prior){
   while(recent.length&&JSON.stringify(recent).length>5000)recent.shift();
   const body=()=>JSON.stringify({manifest,files:included,previousConversation:JSON.stringify(recent),currentFile:current,userTask:task});
   const limit=80000;
-  if(body().length>limit)throw Error('Project manifest too large. Shorten the task or reduce file names.');
+  // Track JSON length incrementally, including commas and the manifest flag.
+  let used=body().length;
+  function include(row,item,length){
+    used+=length+(included.length?1:0)+4-JSON.stringify(row.omitted).length;
+    included.push(item);row.omitted=null;sent.add(row.path);
+  }
+  if(used>limit)throw Error('Project manifest too large. Shorten the task or reduce file names.');
   for(const row of rows){
-    const path=row.path,content=files[path],remaining=limit-body().length;
+    const path=row.path,content=files[path],remaining=limit-used;
     if(remaining<60)break;
     const full={path,content};
-    if(content.length<=remaining&&JSON.stringify(full).length+1<=remaining){
-      included.push(full);row.omitted=null;sent.add(path);continue;
+    const length=content.length<=remaining?JSON.stringify(full).length:Infinity;
+    if(length+1<=remaining){
+      include(row,full,length);continue;
     }
     if(remaining<1200||content.length<1200)continue;
     const item={path,partial:true,excerpts:[]};
@@ -1073,7 +1157,7 @@ function buildContext(files,current,task,prior){
       if(JSON.stringify(item).length+1>remaining)item.excerpts.pop();
     }
     if(item.excerpts.length){
-      included.push(item);row.omitted=null;partial.set(path,item.excerpts);sent.add(path);
+      include(row,item,JSON.stringify(item).length);partial.set(path,item.excerpts);
     }
   }
   return {text:body(),sent,manifest,partial};
