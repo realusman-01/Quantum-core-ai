@@ -93,3 +93,24 @@ assert.equal((await reportFor('moved')).current,false);
 assert.equal((await reportFor('denied')).unavailable,true);
 await assert.rejects(reportFor('ok','another-owner'),e=>e.status===403);
 console.log('Deployment status, current revision, access checks PASS');
+
+const {repositoryOverview}=await import('../lib/github-studio.js');
+const workSnapshot={...snap,branch:'qc-studio/'+'1'.repeat(32),baseBranch:'main'};workSnapshot.signature=signSnapshot(workSnapshot,owner);
+let overviewCalls=[];
+const overviewFor=(mode,who=owner,snapshot=workSnapshot,token=authToken)=>repositoryOverview({snapshot,owner:who,token,fetchImpl:async(url,opt)=>{
+ overviewCalls.push(url);assert.equal(opt.method||'GET','GET');
+ const u=new URL(url),p=decodeURIComponent(u.pathname);
+ assert.equal(u.hostname,'api.github.com');
+ if(p==='/repos/example/demo')return j({full_name:'example/demo',default_branch:'main',private:mode==='private'});
+ if(p.includes('/git/ref/heads/'))return mode==='deleted'?j({},404):j({ref:'refs/heads/'+snapshot.branch,object:{type:'commit',sha:mode==='moved'?sha('8'):snapshot.head}});
+ if(p.includes('/commits/'))return j({sha:mode==='moved'?sha('8'):snapshot.head,commit:{tree:{sha:snapshot.tree}}});
+ if(p.endsWith('/branches')){assert.equal(u.searchParams.get('per_page'),'20');return j([{name:'main',commit:{sha:head},protected:true},{name:'../bad',commit:{sha:head}},{name:'feature/a',commit:{sha:head}}]);}
+ if(p.endsWith('/commits')){assert.equal(u.searchParams.get('sha'),snapshot.head);return j([{sha:head,commit:{message:'first line\nsecret extra',committer:{date:'2026-12-24T00:00:00Z'}},html_url:'https://evil.invalid'}]);}
+ if(p.endsWith('/pulls')){assert.equal(u.searchParams.get('head'),'example:'+snapshot.branch);assert.equal(u.searchParams.get('base'),'main');return mode==='denied'?j({},403):j([{number:5,title:'Review',state:'open',head:{ref:snapshot.branch,repo:{full_name:repo}},base:{ref:'main',repo:{full_name:repo}},html_url:'https://evil.invalid'},{number:6,title:'Wrong repo',state:'open',head:{ref:snapshot.branch,repo:{full_name:'other/repo'}},base:{ref:'main',repo:{full_name:repo}}}]);}
+ throw Error('Unexpected overview URL');
+}});
+const overview=await overviewFor('ok');assert(overview.current);assert.equal(overview.remoteHead,workSnapshot.head);assert.deepEqual(overview.branches.map(x=>x.name),['main','feature/a']);assert.deepEqual(overview.commits,[{sha:head,message:'first line',date:'2026-12-24T00:00:00Z'}]);assert.deepEqual(overview.pullRequests,[{number:5,title:'Review',state:'open'}]);assert(!JSON.stringify(overview).includes('evil.invalid'));
+assert.equal((await overviewFor('moved')).current,false);assert.equal((await overviewFor('deleted')).remoteHead,null);assert.deepEqual((await overviewFor('denied')).unavailable,['pullRequests']);
+const noCalls=overviewCalls.length;await assert.rejects(overviewFor('ok','wrong-owner'),/Reconnect/);await assert.rejects(overviewFor('ok',owner,{...workSnapshot,branch:'other'}),/Reconnect/);assert.equal(overviewCalls.length,noCalls);
+await assert.rejects(overviewFor('private',owner,workSnapshot,null),/Connect GitHub/);
+console.log('Repository overview PASS: linked revision only, GET only, branch validation, exact PR identity, partial permissions, moved/deleted branch, owner and tamper rejection.');

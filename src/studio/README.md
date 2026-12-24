@@ -107,3 +107,19 @@ copied into the canvas. Complex styles may restrict edits to text.
 Nested markup, framework components and generated content are outside this
 editor. Each apply creates a local history checkpoint and supports Undo.
 GitHub sync and cloud upload remain separate user actions.
+
+## Repository & Deployment overview
+
+A linked project can refresh a read-only overview in the GitHub dialog:
+remote branch drift, up to 20 branch names, 10 commits anchored to the
+signed linked revision, and 5 matching pull requests. Branch selection
+prepares a separate local import; no import or remote write happens until
+the user takes the existing explicit action. Missing permissions or API
+limits are shown as unavailable rather than fabricated results.
+
+New repository creation, branch administration, pull request review and
+merge, CI logs, deployment administration, production rollback and domains
+remain explicit GitHub/Vercel dashboard actions. The existing deployment
+check reports the exact linked commit's available GitHub deployment status;
+the Studio does not request Vercel credentials, new GitHub scopes, paid
+capacity, or silently write to production.

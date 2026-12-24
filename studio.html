@@ -443,6 +443,12 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 #visualPanel pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101420;padding:8px;max-height:120px;overflow:auto}
 #visualPath{overflow-wrap:anywhere}
 @media(max-width:650px){#visualPanel{grid-template-columns:minmax(0,1fr)}#visualCanvas{max-height:25vh}#visualPanel .btn{min-height:44px}}
+
+#githubOverview,#githubOverviewResults,.github-overview-list{display:grid;gap:9px;min-width:0}
+#githubOverview{border-top:1px solid #394760;margin-top:14px;padding-top:12px}
+#githubOverviewResults .btn,#githubOverview .btn{display:flex;align-items:center;justify-content:center;text-align:center;overflow-wrap:anywhere}
+.github-overview-list{max-height:220px;overflow:auto;align-content:start}
+.github-overview-list .btn{justify-content:flex-start!important;text-align:left!important;font-size:12px}
 </style></head><body><div class="app" inert>
 <header class="top"><div class="brand"><span class="mark"><i class="fa-solid fa-code"></i></span><span class="brand-copy"><span class="brand-title">QUANTUM STUDIO</span><small>BUILD · CODE · CREATE</small></span></div><label class="project-switcher" for="projectSelect"><span class="project-label">PROJECT</span><span class="project-control"><select id="projectSelect" class="project-select" aria-label="Switch project"></select></span></label><div class="actions"><button class="btn" id="back" aria-label="Back to Quantum Core AI" title="Back to Quantum Core AI">← <span class="hide-mobile">Quantum Core</span></button><button class="btn" id="import" aria-label="Import project" title="Import project"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3h6l3 3v15H9v-5M18 3v4h3M3 12h11m-4-4 4 4-4 4"/></svg><span class="hide-mobile"> Import</span></button><button class="btn" id="undoChanges" aria-label="Undo agent changes" title="Undo agent changes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10h10a7 7 0 1 1 0 14" transform="translate(0 -3)"/><path d="m3 7 5-5M3 7l5 5"/></svg><span class="hide-mobile"> Undo</span></button><button class="btn" id="export" aria-label="Export project" title="Export project"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v4M12 3v4h3M6 3v18h9v-4m-4-4h11m-4-4 4 4-4 4"/></svg><span class="hide-mobile"> Export</span></button><button class="btn primary" id="newProject" aria-label="Create project" title="Create project">+ <span class="hide-mobile">New project</span></button></div></header>
 <main class="main"><aside class="side" id="side"><div class="head">PROJECT EXPLORER <span><button class="btn" id="newFile" aria-label="Create file">+ File</button> <button class="btn mobile-only" id="closeFiles" aria-label="Close files">×</button></span></div><div class="project-name" id="projectName">My Project</div><div id="githubBadge" class="github-project-badge" hidden></div><div class="filter-bar"><input id="fileFilter" type="search" placeholder="Find a file…" aria-label="Filter files by path" aria-controls="tree" aria-keyshortcuts="Control+p Meta+p" title="Find file (Ctrl or Cmd + P)" autocomplete="off" spellcheck="false"><span id="fileCount" aria-live="polite"></span></div><div id="noFiles" hidden>No matching files. Clear the filter to see all files.</div><div class="tree" id="tree"></div><div class="side-foot"><button class="btn github-entry" id="githubOpen" aria-label="GitHub repository"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub</button><button class="btn" id="versionsOpen">History &amp; deploy</button><button class="btn" id="cloudOpen">Cloud backup</button><button class="btn" id="syntaxOpen">Check code</button><button class="btn" id="visualOpen">Visual Builder</button><button class="btn" id="terminalOpen">Terminal</button><button class="btn" id="rename" title="Rename project">Rename project</button><button class="btn" id="renameFile">Rename file</button><button class="btn" id="deleteFile">Delete file</button><button class="btn" id="delete">Delete project</button></div></aside>
@@ -525,13 +531,13 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 <div class="github-notice" id="githubStatus" role="status" aria-live="polite">Checking connection…</div>
 <div class="github-buttons"><button class="btn" id="githubConnect" hidden>Connect GitHub</button><a href="#" id="githubInstall" class="btn" target="_blank" rel="noopener noreferrer" hidden>Select repository access</a><button class="btn" id="githubList" hidden>Refresh repositories</button><button class="btn" id="githubDisconnect" hidden>Disconnect GitHub</button></div>
 <label id="githubRepoListLabel" hidden>Connected repositories<select id="githubRepoList"><option value="">Select a repository</option></select></label>
-<h3 class="github-account-heading">Repository import</h3>
+<h3 class="github-account-heading">Repository import</h3><a class="btn" href="https://github.com/new" target="_blank" rel="noopener noreferrer">Create repository on GitHub ↗</a>
 <p>Choose a connected repository above, or paste a public repository URL below.</p>
 <label>Repository URL or owner/repository<input id="githubRepo" placeholder="https://github.com/owner/repository" maxlength="180" spellcheck="false"></label>
 <label>Branch (optional)<input id="githubBranch" placeholder="Default branch" maxlength="120" spellcheck="false"></label>
 <button class="btn primary" id="githubImport">Import repository</button>
 <p>Limits: 300 editable files, 10 MB text project, 2.7 MB compressed transfer and 10 imports/day. Protected, binary and oversized files are not edited or deleted on GitHub.</p>
-<div id="githubLinked" hidden><div class="github-notice" id="githubLinkedInfo"></div><label class="github-auto-label"><input type="checkbox" id="githubAuto"> Automatically commit validated agent changes to a dedicated work branch. Local changes remain saved even if GitHub fails.</label><div class="github-buttons"><button class="btn" id="githubReview">Review local changes</button><button class="btn primary" id="githubCommit" hidden>Commit reviewed changes</button><button class="btn" id="githubResume" hidden>Resume pending sync</button></div><div class="github-review" id="githubReviewList"></div><a id="githubCompare" hidden target="_blank" rel="noopener noreferrer">View GitHub diff</a></div>
+<div id="githubLinked" hidden><div class="github-notice" id="githubLinkedInfo"></div><label class="github-auto-label"><input type="checkbox" id="githubAuto"> Automatically commit validated agent changes to a dedicated work branch. Local changes remain saved even if GitHub fails.</label><div class="github-buttons"><button class="btn" id="githubReview">Review local changes</button><button class="btn primary" id="githubCommit" hidden>Commit reviewed changes</button><button class="btn" id="githubResume" hidden>Resume pending sync</button></div><div class="github-review" id="githubReviewList"></div><a id="githubCompare" hidden target="_blank" rel="noopener noreferrer">View GitHub diff</a><section id="githubOverview"><h3>Repository &amp; Deployment</h3><p>Read-only overview. Review remote changes on GitHub before opening or merging a pull request. Deployment, rollback and domains are managed in Vercel.</p><div class="github-buttons"><button class="btn" id="githubOverviewRefresh">Refresh overview</button><button class="btn" id="githubOverviewDeploy">History &amp; deployment</button></div><div id="githubOverviewStatus" class="github-notice" role="status" aria-live="polite"></div><div id="githubOverviewResults" hidden><div id="githubOverviewLinks" class="github-buttons"></div><label>Branches (up to 20)<select id="githubOverviewBranches"><option value="">Choose a branch</option></select></label><button class="btn" id="githubOverviewImport" disabled>Prepare separate branch import</button><h3>Recent commits at linked revision (up to 10)</h3><div id="githubOverviewCommits" class="github-overview-list"></div><h3>Matching pull requests (up to 5)</h3><div id="githubOverviewPulls" class="github-overview-list"></div><a class="btn" href="https://vercel.com/dashboard" target="_blank" rel="noopener noreferrer">Open Vercel dashboard ↗</a></div></section></div>
 </div></dialog>
 <script>
 (function(){
@@ -2271,7 +2277,7 @@ async function githubRequest(body,signal){
   const data=await res.json().catch(()=>({}));if(!res.ok)throw Error(data.error||"GitHub request failed ("+res.status+"). Local projects are preserved.");return data;
 }
 function gitNotice(t){$("githubStatus").textContent=t;}
-function setGithubBusy(b){githubBusy=b;for(const id of ["githubImport","githubConnect","githubDisconnect","githubList","githubRepoList","githubReview","githubCommit","githubResume","githubAuto"])$(id).disabled=b;}
+function setGithubBusy(b){githubBusy=b;if(b)resetGithubOverview();$("githubOverviewRefresh").disabled=b||!!githubOverviewJob;for(const id of ["githubImport","githubConnect","githubDisconnect","githubList","githubRepoList","githubReview","githubCommit","githubResume","githubAuto"])$(id).disabled=b;}
 function persistGitMeta(target,next){
   if(!projects.includes(target))throw Error("Project was removed. No local files were overwritten.");
   const prior=target.github;
@@ -2280,7 +2286,7 @@ function persistGitMeta(target,next){
   if(project===target)renderGitHubBadge();
 }
 function renderGithubLinked(){
-  const g=project?.github;$("githubLinked").hidden=!localGitSnapshot(g);
+  const g=project?.github;ensureGithubOverview();$("githubLinked").hidden=!localGitSnapshot(g);
   $("githubReviewList").replaceChildren();$("githubCommit").hidden=true;githubReviewData=null;
   if(!localGitSnapshot(g))return;
   const s=g.snapshot;$("githubLinkedInfo").textContent=s.repo+"\nBranch: "+s.branch+"\nLast confirmed commit: "+s.head.slice(0,10)+"\n"+g.omitted+" unsupported or protected remote entries not imported. "+(s.writable?"Writes use a dedicated work branch.":"Public read-only import; reconnect and reimport with permission to commit.");
@@ -2444,7 +2450,7 @@ async function commitGitHub(target,changes,message){
 }
 $("githubOpen").onclick=openGithubDialog;$("githubClose").onclick=()=>{if(!githubBusy)$("githubDialog").close();};
 $("githubDialog").addEventListener("cancel",e=>{if(githubBusy)e.preventDefault();});
-$("githubDialog").addEventListener("close",()=>{++githubStatusVersion;++githubListVersion;githubStatusData=null;});
+$("githubDialog").addEventListener("close",()=>{++githubStatusVersion;++githubListVersion;githubStatusData=null;resetGithubOverview();});
 $("githubImport").onclick=importGithubProject;
 $("githubConnect").onclick=async()=>{if(activeJob||githubBusy)return;try{if(!save())return;await flushWorkspace();const d=await githubRequest({action:"authorize"});const u=new URL(d.authorizeUrl);if(u.origin!=="https://github.com"||u.pathname!=="/login/oauth/authorize")throw Error("Invalid GitHub authorization destination.");location.href=u.href;}catch(e){gitNotice(e.message);}};
 $("githubDisconnect").onclick=async()=>{
@@ -2461,6 +2467,94 @@ $("githubReview").onclick=reviewGitChanges;
 $("githubCommit").onclick=async()=>{const r=githubReviewData;if(!r||r.origin!==project)return gitNotice("Review local changes first.");save();if(!sameFiles(project.files,r.before))return gitNotice("Files changed since review. Review again.");try{await commitGitHub(project,r.changes,"Quantum Studio reviewed update");}catch{}};
 $("githubResume").onclick=async()=>{if(!project.github?.pending)return;try{await commitGitHub(project,null,"");}catch{}};
 
+// @studio-source githubpro
+// Read-only GitHub management. All repo creation, branch mutation, PR merging,
+// deployment, rollback and domain changes remain explicit on provider sites.
+let githubOverviewJob=null,githubOverviewKey="";
+const overviewSHA=s=>typeof s==="string"&&/^[a-f0-9]{40}$/.test(s);
+const overviewBranch=s=>typeof s==="string"&&s.length<=120&&/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(s)&&!s.includes("..")&&!s.includes("//")&&!s.endsWith("/")&&!s.endsWith(".")&&!s.split("/").some(p=>p.startsWith(".")||p.endsWith(".lock"));
+const overviewRepo=s=>typeof s==="string"&&/^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9_.-]{1,100}$/.test(s)&&![".",".."].includes(s.split("/")[1]);
+function resetGithubOverview(){
+  githubOverviewJob?.controller.abort();githubOverviewJob=null;githubOverviewKey="";
+  $("githubOverviewResults").hidden=true;
+  $("githubOverviewStatus").textContent="Refresh to see the recorded remote revision, branches, commits and pull requests. No files are changed.";
+  $("githubOverviewBranches").replaceChildren(new Option("Choose a branch",""));
+  $("githubOverviewImport").disabled=true;
+  for(const id of ["githubOverviewLinks","githubOverviewCommits","githubOverviewPulls"])$(id).replaceChildren();
+  $("githubOverviewRefresh").disabled=githubBusy;
+}
+function ensureGithubOverview(){
+  const s=localGitSnapshot(project?.github);
+  const key=s?project.id+"|"+s.signature:"";
+  if(githubOverviewKey!==key){resetGithubOverview();githubOverviewKey=key;}
+}
+function overviewLink(container,label,url){
+  const safe=gitSafeLink(url);
+  if(!safe)return;
+  const a=document.createElement("a");a.href=safe;a.target="_blank";a.rel="noopener noreferrer";a.textContent=label;a.className="btn";$(container).append(a);
+}
+function overviewMessage(container,message){
+  const p=document.createElement("p");p.textContent=message;$(container).append(p);
+}
+$("githubOverviewRefresh").onclick=async()=>{
+  if(githubBusy||activeJob||githubOverviewJob)return;
+  const target=project,s=localGitSnapshot(target.github);
+  if(!s||!overviewRepo(s.repo)||!overviewBranch(s.branch)||!overviewBranch(s.baseBranch))return;
+  resetGithubOverview();githubOverviewKey=target.id+"|"+s.signature;
+  const job={controller:new AbortController()};githubOverviewJob=job;
+  const current=()=>githubOverviewJob===job&&project===target&&target.github?.snapshot===s&&$("githubDialog").open;
+  $("githubOverviewRefresh").disabled=true;
+  $("githubOverviewStatus").textContent="Fetching GitHub repository details…";
+  try{
+    const report=await githubRequest({action:"overview",snapshot:s},job.controller.signal);
+    if(!current())return;
+    if(report.repo!==s.repo||report.branch!==s.branch||report.baseBranch!==s.baseBranch||report.linkedHead!==s.head||
+       !(report.remoteHead===null||overviewSHA(report.remoteHead))||!Array.isArray(report.branches)||!Array.isArray(report.commits)||!Array.isArray(report.pullRequests)||!Array.isArray(report.unavailable))
+      throw Error("GitHub returned an invalid repository report.");
+    const root="https://github.com/"+s.repo;
+    $("githubOverviewStatus").textContent=report.current===true&&report.remoteHead===s.head
+      ?"Remote branch matches your recorded GitHub revision "+s.head.slice(0,10)+". Unsynced local edits are separate."
+      :report.remoteHead?"Remote branch moved to "+report.remoteHead.slice(0,10)+". Import it as a separate project and review conflicts. Your local files remain intact."
+      :"The linked branch is unavailable. Review branches on GitHub or import the base branch. Your local files remain intact.";
+    overviewLink("githubOverviewLinks","Open repository",root);
+    overviewLink("githubOverviewLinks","Manage branches",root+"/branches");
+    overviewLink("githubOverviewLinks","CI / Actions",root+"/actions");
+    overviewLink("githubOverviewLinks","GitHub deployments",root+"/deployments");
+    if(s.branch!==s.baseBranch&&report.remoteHead){
+      overviewLink("githubOverviewLinks","Review remote PR / compare",root+"/compare/"+encodeURIComponent(s.baseBranch)+"..."+encodeURIComponent(s.branch)+"?expand=1");
+    }
+    const branchPicker=$("githubOverviewBranches"),names=new Set();
+    for(const row of report.branches.slice(0,20)){
+      if(!overviewBranch(row?.name)||!overviewSHA(row?.head)||names.has(row.name))continue;
+      names.add(row.name);branchPicker.add(new Option(row.name+(row.protected===true?" (protected)":"")+" · "+row.head.slice(0,7),row.name));
+    }
+    if(!names.has(s.baseBranch))branchPicker.add(new Option(s.baseBranch+" (linked base)",s.baseBranch));
+    for(const row of report.commits.slice(0,10)){
+      if(!overviewSHA(row?.sha))continue;
+      overviewLink("githubOverviewCommits",row.sha.slice(0,8)+" · "+String(row.message||"Commit").slice(0,180),root+"/commit/"+row.sha);
+    }
+    if(!$("githubOverviewCommits").children.length)overviewMessage("githubOverviewCommits",report.unavailable.includes("commits")?"History unavailable. Check repository permissions or rate limits.":"No commits returned for the recorded revision.");
+    for(const row of report.pullRequests.slice(0,5)){
+      if(!Number.isSafeInteger(row?.number)||row.number<=0)continue;
+      const state=["open","draft","closed","merged"].includes(row.state)?row.state:"unknown";
+      overviewLink("githubOverviewPulls","#"+row.number+" · "+state+" · "+String(row.title||"Pull request").slice(0,180),root+"/pull/"+row.number);
+    }
+    if(!$("githubOverviewPulls").children.length)overviewMessage("githubOverviewPulls",s.branch===s.baseBranch?"Commit reviewed changes to a work branch first.":report.unavailable.includes("pullRequests")?"Pull request list unavailable with current permissions. Open GitHub to review.":"No matching pull requests returned.");
+    if(report.unavailable.includes("branches"))overviewMessage("githubOverviewLinks","Branch list unavailable; open GitHub to review.");
+    $("githubOverviewResults").hidden=false;
+  }catch(error){if(current())$("githubOverviewStatus").textContent=error.message||"Repository overview unavailable. Local files are preserved.";}
+  finally{if(githubOverviewJob===job){githubOverviewJob=null;$("githubOverviewRefresh").disabled=githubBusy;}}
+};
+$("githubOverviewBranches").onchange=()=>{$("githubOverviewImport").disabled=!overviewBranch($("githubOverviewBranches").value);};
+$("githubOverviewImport").onclick=()=>{
+  const s=localGitSnapshot(project.github),branch=$("githubOverviewBranches").value;
+  if(githubBusy||!s||!overviewRepo(s.repo)||!overviewBranch(branch))return;
+  $("githubRepo").value=s.repo;$("githubBranch").value=branch;
+  gitNotice("Branch selected. Press Import repository to create a separate local project. Existing files remain untouched.");
+  $("githubImport").scrollIntoView({block:"nearest"});$("githubImport").focus({preventScroll:true});
+};
+$("githubOverviewDeploy").onclick=()=>{if(!githubBusy){$("githubDialog").close();$("versionsOpen").click();}};
+// @studio-end githubpro
 function initMonaco(){const loader=document.createElement("script");loader.src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js";loader.onload=()=>{try{window.require.config({paths:{vs:"https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs"}});window.require(["vs/editor/editor.main"],()=>{try{monacoEditor=window.monaco.editor.create($("monacoEditor"),{value:editorGet(),language:languageId(file),ariaLabel:"Source code editor",theme:"vs-dark",automaticLayout:true,fontSize:13,lineNumbersMinChars:4,glyphMargin:false,lineDecorationsWidth:12,minimap:{enabled:false},wordWrap:"on",scrollBeyondLastLine:false,renderLineHighlight:"line",padding:{top:14,bottom:14},fontFamily:"Consolas, 'Courier New', monospace"});monacoEditor.onDidChangeModelContent(()=>{$("code").value=monacoEditor.getValue();schedule()});$("monacoEditor").style.display="block";$("code").style.display="none"}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block";toast("Editor fallback enabled: "+e.message)}},()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco unavailable. Basic editor enabled.")})}catch(e){$("monacoEditor").style.display="none";$("code").style.display="block"}};loader.onerror=()=>{$("monacoEditor").style.display="none";$("code").style.display="block";toast("Monaco could not load. Basic editor enabled.")};document.head.appendChild(loader)}
 // @studio-source cloud
 // Manual per-project cloud snapshots. Local storage is always authoritative.

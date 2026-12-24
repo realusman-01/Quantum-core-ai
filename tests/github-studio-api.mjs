@@ -31,3 +31,7 @@ const sessionPair=sessionCookie.split(';')[0];r=await handler.fetch(req({action:
 userId='other-quantum-user';r=await handler.fetch(req({action:'status'},{cookie:sessionPair}));data=await r.json();assert.equal(data.connected,false);
 r=await handler.fetch(req({action:'commit'},{cookie:sessionPair}));assert.equal(r.status,401);
 console.log('GitHub API PASS: sign-in, origin gate, config unavailable, PKCE/state, encrypted HttpOnly cookie, cross-account session isolation, no tokens to browser JS.');
+r=await handler.fetch(req({action:'overview',snapshot:{}},{auth:false}));assert.equal(r.status,401);
+const countBeforeOverview=calls.filter(x=>x.url.includes('api.github.com')).length;
+r=await handler.fetch(req({action:'overview',snapshot:{}},{cookie:sessionPair}));assert.equal(r.status,403);assert.equal(calls.filter(x=>x.url.includes('api.github.com')).length,countBeforeOverview);
+console.log('Repository overview endpoint refuses anonymous and forged snapshot with no GitHub request.');
