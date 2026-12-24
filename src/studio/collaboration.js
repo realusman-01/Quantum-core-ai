@@ -61,10 +61,10 @@ function collabRender(s){
  $("collabRefresh").disabled=!!s.busy||!!s.invalid;
  $("collabCopyId").disabled=!ready;
  $("collabClose").disabled=!!s.busy&&!s.invalid;
- $("collabPrepare").disabled=!ready||!!link&&(link.account!==s.account||!remote||!["owner","editor"].includes(remote.role)||remote.revision!==link.revision)||!!s.target?.collaboration&&!link;
- $("collabPublish").disabled=!ready||!s.prepared||!s.prepared.id||!!link&&(link.account!==s.account||!remote||!["owner","editor"].includes(remote.role)||remote.revision!==link.revision);
+ $("collabPrepare").disabled=!ready||!!s.target.teamCollaboration||!!link&&(link.account!==s.account||!remote||!["owner","editor"].includes(remote.role)||remote.revision!==link.revision)||!!s.target?.collaboration&&!link;
+ $("collabPublish").disabled=!ready||!!s.target.teamCollaboration||!s.prepared||!s.prepared.id||!!link&&(link.account!==s.account||!remote||!["owner","editor"].includes(remote.role)||remote.revision!==link.revision);
  $("collabPublish").textContent=link?"Publish reviewed revision":"Create private shared project";
- $("collabLocalState").textContent=!s.account?"Local files remain yours; sign in to share selected files.":s.target?.collaboration&&!link?"This local sharing reference is invalid. Keep this project local.":!link?"This local project is not linked to a shared revision.":link.account!==s.account?"Linked to another account. Local content remains accessible only in this browser profile; shared updates require that account.":!remote?"Shared access is unavailable. Local files were kept.":remote.revision!==link.revision?"A newer shared revision exists. Open the latest as a separate copy and merge your local draft manually.":remote.role==="viewer"?"Viewer access: you can open a local copy but cannot publish changes to this shared project.":"Linked to the latest shared revision. Shared changes publish only after review.";
+ $("collabLocalState").textContent=s.target.teamCollaboration?"This is a team-linked local copy. Use Team workspaces to publish changes.":!s.account?"Local files remain yours; sign in to share selected files.":s.target?.collaboration&&!link?"This local sharing reference is invalid. Keep this project local.":!link?"This local project is not linked to a shared revision.":link.account!==s.account?"Linked to another account. Local content remains accessible only in this browser profile; shared updates require that account.":!remote?"Shared access is unavailable. Local files were kept.":remote.revision!==link.revision?"A newer shared revision exists. Open the latest as a separate copy and merge your local draft manually.":remote.role==="viewer"?"Viewer access: you can open a local copy but cannot publish changes to this shared project.":"Linked to the latest shared revision. Shared changes publish only after review.";
  const list=$("collabList");list.replaceChildren();
  if(!s.account||s.invalid)list.textContent="Sign in to view invitations and shared projects.";
  else if(!s.listReady)list.textContent="Shared list unavailable. Refresh to continue.";
@@ -152,6 +152,7 @@ async function collabAction(fn,{poll=false}={}){
  }finally{if(collabSession===s){s.busy=false;collabRender(s);}}
 }
 async function collabPrepare(s){
+ if(s.target.teamCollaboration)throw Error("Use Team workspaces to publish a team-linked copy.");
  if(!s.account||!s.listReady)throw Error("Refresh the shared project list first.");
  const link=collabLink(s.target),remote=link&&s.rows.find(r=>r.id===link.id&&r.state==="active");
  if(s.target.collaboration&&!link||link&&(link.account!==s.account||!remote||remote.revision!==link.revision||!["owner","editor"].includes(remote.role)))throw Error("This local revision cannot be published. Refresh and open the latest editable copy.");
@@ -167,6 +168,7 @@ async function collabPrepare(s){
  $("collabReview").hidden=false;collabStatus("Review these exact files and inspect contents before publishing.");
 }
 async function collabPublish(s){
+ if(s.target.teamCollaboration)throw Error("Use Team workspaces to publish a team-linked copy.");
  const preview=s.prepared,link=collabLink(s.target);
  if(!preview||!s.account||!s.listReady)throw Error("Review the files before publishing.");
  const remote=link&&s.rows.find(row=>row.id===link.id&&row.state==="active");

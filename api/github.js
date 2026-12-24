@@ -5,6 +5,7 @@ import {studioVercelConfig,currentVercelSession,startStudioVercel,completeStudio
 import {isStudioIntegrationProvider,studioIntegrationCallback,studioIntegrationAction} from '../lib/studio-integrations.js';
 import {supabaseWriteCallback,supabaseWriteAction} from '../lib/studio-supabase-write.js';
 import {studioCollaborationAction} from '../lib/studio-collaboration.js';
+import {studioTeamworkAction} from '../lib/studio-teamwork.js';
 export const config={runtime:'nodejs',maxDuration:120};
 const BASE='https://quantum-core-ai.vercel.app',CALLBACK=BASE+'/api/github';
 const OAUTH='__Host-qc_git_oauth',SESSION='__Host-qc_git_session';
@@ -46,11 +47,12 @@ export default {async fetch(req){
   const length=Number(req.headers.get('content-length')||0);if(length>3_000_000)return json({error:'GitHub operation exceeds the request limit.'},413);
   const raw=await req.text();if(raw.length>3_000_000)return json({error:'GitHub operation exceeds the request limit.'},413);
   let body;try{body=JSON.parse(raw);}catch{return json({error:'Invalid request.'},400);}
-  const action=body?.action,writePilot=typeof action==='string'&&action.startsWith('supabase_write_'),collaboration=typeof action==='string'&&action.startsWith('collab_');
+  const action=body?.action,writePilot=typeof action==='string'&&action.startsWith('supabase_write_'),collaboration=typeof action==='string'&&action.startsWith('collab_'),teamwork=typeof action==='string'&&(action.startsWith('team_')||action==='live_watch');
   if(writePilot&&raw.length>12000)return json({error:'Write pilot request exceeds safe limits.'},413);
-  const identity=await endpointIdentity(req,null,{guestAllowed:false,...((writePilot||collaboration)?{anonymousAllowed:false}:{})}),session=currentSession(req,identity.id);
+  const identity=await endpointIdentity(req,null,{guestAllowed:false,...((writePilot||collaboration||teamwork)?{anonymousAllowed:false}:{})}),session=currentSession(req,identity.id);
   if(writePilot)return await supabaseWriteAction(req,identity,body);
   if(collaboration)return await studioCollaborationAction(req,identity,body);
+  if(teamwork)return await studioTeamworkAction(req,identity,body);
   if(typeof action==='string'&&action.startsWith('integration_'))return await studioIntegrationAction(req,identity,body);
   if(action==='vercel_connection'||action==='vercel_authorize'||action==='vercel_disconnect'||action==='vercel_projects'||action==='vercel_deployments'||action==='vercel_logs'){
    const vs=currentVercelSession(cookies(req)[VERCEL_SESSION_COOKIE],identity.id);

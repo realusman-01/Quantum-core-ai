@@ -106,6 +106,8 @@ const professionalCommands=[
  ["Local version history","",()=>$("versionsOpen").click()],
  ["Cloud project backup","",()=>$("cloudOpen").click()],
  ["Collaboration and project sharing","",openCollaboration],
+ ["Team workspaces","",openTeamWorkspace],
+ ["Start or stop live revision updates","",startLiveCollaboration],
  ["Run a local syntax check","",()=>$("syntaxOpen").click()],
  ["Visual Builder","",()=>$("visualOpen").click()],
  ["Open isolated terminal","",()=>$("terminalOpen").click()],

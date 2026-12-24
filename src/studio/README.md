@@ -121,6 +121,43 @@ before any plan change and keep the provider's own hard free-usage cutoff.
 The local preview and syntax checker remain usable when remote quota is
 exhausted. No paid capacity is provisioned by the application.
 
+### Local backend endpoint test
+
+Choose **Terminal → Test backend endpoint (local HTTP)**. Review eligible
+files, select a Node.js or Python server entry, choose one GET or JSON POST
+request and its expected status, and press Run backend test. The server entry
+must use the provided temporary `PORT` environment value and bind locally (use
+`HOST`, 127.0.0.1, or a wildcard listener within the temporary VM). For example,
+a project using Node's built-in HTTP module can listen with
+`server.listen(Number(process.env.PORT), process.env.HOST)`; the Python
+standard-library `HTTPServer` can use `os.environ["HOST"]` and
+`int(os.environ["PORT"])`. Include any needed project source files; no package
+installation or external database/network requests are available.
+
+A trusted launcher runs inside the same fresh, deny-all, nonpersistent VM used
+for existing script runs. Before uploading files the runner checks the SDK
+current-session route metadata and rejects exposed routes, non-deny network
+policy, mounted drives or configured managed credentials. It binds no exposed ports, starts the chosen
+entry with an isolated environment, waits for TCP readiness on a randomly
+assigned loopback port and sends exactly one actual HTTP request to that
+port. No public URL, redirects, credentials, custom headers, shell commands,
+external network, or auto-retry. Results show observed HTTP status, explicit
+expected-status match, bounded response body as text, and bounded server
+logs. A startup timeout, incomplete/oversized response, malformed result,
+log overflow or interrupted run is not a passing test. The child process is
+stopped after the request and the VM is stopped in `finally`; hard expiry
+remains the fallback. The existing 3/user/day and 12/global/day quotas, 30
+files / 180 KB, 8-second execution, 16 KB output and 30-second VM lifetime apply
+to both modes. The probe allows a 200-character relative path, 4 KB JSON input,
+4 KB response and 2 KB each stdout/stderr preview, with short startup/request
+deadlines. Do not include private data or credentials even in synthetic inputs.
+
+This is a real, bounded temporary endpoint test, not a persistent full-stack
+host or a browser-to-server live preview. Running production frameworks that
+need npm dependencies, a hosted database, external APIs, long-lived servers,
+or public tunnels requires a separately designed and authorized environment.
+No such resources are provisioned here.
+
 ## Build self-checks
 
 Build checks staged JSX and TypeScript changes in the same bounded parser
@@ -300,3 +337,125 @@ Local tests: `node tests/studio-collaboration.mjs`,
 the standard `npm test` / browser regression suites. The SQL fixture can also
 run on a disposable PGlite PostgreSQL engine with synthetic `auth.users` and
 roles; that does not substitute for hosted Supabase production verification.
+
+## Opt-in staged startup debugging
+
+Build's **Debug startup** option is off by default and resets when a Build
+starts or the project changes. Enable it for a single local static HTML,
+classic JavaScript and CSS Build to check a proposed patch before any workspace
+file is saved. The candidate runs in a short-lived, opaque-origin browser
+iframe, with empty temporary preview storage, no storage persistence, strict
+resource CSP and no user interaction. Up to 40 eligible files / 600 KB are
+considered, up to 15 changed files are reviewable, and a loading preview gets a
+650 ms error-observation window (2.5-second deadline when the browser remains
+responsive). Code that appears to require network, navigation, dynamic
+evaluation, modules, sensitive sources, and unsupported active resources is
+declined rather than changed automatically. Framework/React, server, terminal,
+package installation, and interaction checks are not covered by this opt-in
+increment; existing normal previews still work.
+
+If startup fails with a bounded diagnostic and the failure can be assigned
+to exactly one already-proposed editable operation, Studio requests at most one
+runtime correction, within the existing three accepted Build-request limit.
+Only an allowlisted error kind, selected existing path, numeric preview
+coordinates and already-shared operation/context can be sent; page-generated
+messages, stack traces, URLs, console output, private or omitted files are not
+collected for AI. Diagnostic hints remain untrusted and cannot broaden the
+repair's path, operation kind, excerpt anchor, or protection checks. The
+corrected complete proposal must pass the existing workspace and syntax
+checks and a second disposable startup check. An unknown, cancelled,
+unvalidated, stale or still-failing attempt leaves workspace files unchanged.
+A passing proposal opens a local, per-file before/proposed review modal;
+applying requires explicit approval. Startup debugging never automatically
+syncs GitHub, even when the candidate passes. Normal auto-sync also pauses
+when no supported runtime preview is available, any changed file is outside
+the observed static preview, preview warnings occurred, or observed startup is
+unconfirmed/failed. A late observed error or preview replacement before the
+remote request also pauses sync.
+
+The iframe is not a complete arbitrary-code or navigation sandbox and cannot
+guarantee interrupting a synchronous browser hang. Startup observations do not
+prove the user's requested behavior, interaction safety, type correctness,
+backend behavior or full project test coverage; use the real Preview and
+appropriate project tests before publishing. Browser execution and actual
+file application remain separate. Synthetic browser tests cover repair,
+syntax+runtime budget, review cancellation, project switching and edits,
+unsupported/network/sensitive inputs, scope rejection, diagnostic redaction,
+cleanup, and remote sync pause: `tests/studio-runtime-debug-ui.cjs`.
+
+## Phase 17: Team workspaces and opt-in live revision status
+
+The **Team workspaces** panel creates private account-bound teams. Owners
+invite a specific verified account UUID as Viewer or Editor; the recipient
+must accept the invitation. Team membership provides access only to the
+shared projects the owner explicitly links to that workspace, including
+future projects explicitly linked there. Linking requires an existing,
+previously reviewed private share owned by that team owner. No new project
+files are uploaded by creating a team, inviting a member, or linking a share.
+The owner selects an exact current shared revision; linking fails if it changes before confirmation. A shared project may be linked to at most one team. Foreign owners and direct
+share editors cannot link another account's project to their team.
+
+Open any team revision as a separate local project. The role and revision
+are verified by the server on every file read or publish. A Viewer can open
+a local copy only; an Editor may explicitly prepare, review and publish its
+eligible files as the next shared revision. Direct and inherited team grants
+are independent and intentionally update the same underlying revision using
+compare-and-swap: a stale writer cannot overwrite a newer direct/team write.
+A team-linked local copy cannot accidentally create a new direct share through
+the Collaboration panel. No AI memory, pending prompts, credentials or
+local history is uploaded.
+
+Revoking a team member or unlinking a project stops future **inherited**
+team access immediately, including live status and publish. It does not
+remove independent direct project grants or erase local/downloaded copies.
+Owners may revoke all invitations and members and rename teams. To change a member’s role, revoke and re-invite with the intended role. There is
+intentionally no irreversible team-data deletion action.
+
+The **Live updates** control works during local editing of a linked direct
+or team copy. After explicit opt-in, it displays the latest revision and a
+count of authorized monitors active in the same direct/team context over the
+last 25 seconds. Every heartbeat checks the authenticated account, ban,
+membership, project link, and rate limit. Presence is transient metadata
+only: no account IDs, source files, keystrokes, cursor contents, prompts,
+or raw project data are returned to other members. The browser sends a
+small request every 10 seconds while visible (up to 30 checks / five
+minutes), with at most 100 live checks/hour per account. It stops on
+revocation, account/project switch, hidden-session expiry or failure.
+
+If a newer remote revision appears, the monitor shows **Review latest**.
+Opening the latest snapshot is a separate explicit action; never automatically
+replace a local draft or upload editor changes. This is near-live,
+revision-based collaboration with presence, **not** simultaneous character
+editing, cursor sharing, background file sync, or a CRDT merge engine.
+
+Limits are three owned teams, five linked shared projects per team, eight
+team members per workspace and twenty incoming memberships per account.
+Teams reuse existing private snapshots; they do not duplicate project file
+storage or create a paid service. Team read and mutation quotas are
+120/hour and 40/day respectively. The existing direct-share and live quotas
+remain separate.
+
+### Team activation
+
+Apply the original private sharing migration first and review the additive
+`supabase/migrations/20261224201618_studio_team_workspaces_live.sql` migration.
+It creates only private team membership/link/presence tables and
+service-role-only SECURITY INVOKER RPCs. RLS is enabled, anonymous/browser
+grants are revoked, and authenticated actor IDs are supplied only by the
+verified server endpoint. No realtime.public publication, public broadcast
+channel, external OAuth grant, new database project, or provider API key is
+needed. Missing schema fails closed; local editing remains available.
+
+Before production activation, apply both migrations in a disposable local
+Supabase database, run the synthetic transactional fixtures
+`supabase/tests/studio_collaboration.sql` and
+`supabase/tests/studio_team_workspaces_live.sql`, and inspect database advisors.
+Only after owner approval apply the additive team migration to the authorized
+existing app project, deploy the verified source, and perform real two-QA-
+account invite/publish/live/revoke testing. Local PostgreSQL/PGlite SQL and
+mocked browser/API tests do not prove the hosted database is configured.
+
+Run `node tests/studio-teamwork.mjs`,
+`STUDIO_CHROMIUM_PATH=... node tests/studio-teamwork-ui.cjs`, and the full
+backend/browser regression checks. No production migrations or external
+provider changes are required for offline testing.
