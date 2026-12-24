@@ -380,7 +380,7 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 <button type="button" class="btn" id="checkpoint">Save checkpoint</button>
 <button type="button" class="btn" id="deploymentCheck">Check deployment</button>
 <p id="versionStatus" role="status"></p><div id="versionLinks"></div>
-<h3>Local history</h3><p>Up to five versions per project, fewer for large projects. Checkpoint manual edits before replacing them. Clearing site data removes history.</p>
+<h3>Local history</h3><p>Up to five versions per project, fewer for large projects. Checkpoint manual edits before replacing them. Restore in place or create an independent local copy; neither deploys files. Clearing site data removes history.</p>
 <div id="versionList"></div></div></form></dialog>
 <dialog id="workspaceDialog" class="workspace-dialog" aria-labelledby="dialogTitle" aria-describedby="dialogDescription">
  <form id="workspaceDialogForm" novalidate>
@@ -1724,9 +1724,25 @@ function renderVersions(){
       undoStack.length=0;resetPreview();switchAgentState();file=Object.keys(project.files)[0];render();openFile(file);
       if(!save())throw Error("Restore could not be saved.");
       await flushWorkspace();
+      refreshPreview();
       return "Restored locally. Review the files before syncing.";
     });
-    row.append(summary,description,restore);list.append(row);
+    // A diverged or interrupted remote commit must not trap the user's
+    // saved local versions. A copy has files only, never sync credentials,
+    // pending receipts, auto-commit flags, memory, or historical metadata.
+    const copy=document.createElement("button");copy.type="button";copy.className="btn";copy.textContent="Restore as local copy";
+    copy.onclick=()=>versionAction(async()=>{
+      const source=project;
+      let suffix=" (Version copy)",n=2,copyName;
+      do{copyName=name(source.name.slice(0,60-suffix.length)+suffix);suffix=" (Version copy "+(n++)+")";}while(projects.some(p=>p.name.toLowerCase()===copyName.toLowerCase()));
+      const created={id:"p"+crypto.randomUUID(),name:copyName,files:{...item.files},updated:Date.now()};
+      const next=[...projects,created];
+      persistProjects(next);projects=next;
+      render();
+      await flushWorkspace();
+      return "Local copy saved: "+copyName+". Select it from the project menu. Original files and GitHub sync state are unchanged.";
+    });
+    row.append(summary,description,restore,copy);list.append(row);
   }
   if(!list.children.length)list.textContent="No versions yet.";
 }
@@ -1749,7 +1765,7 @@ $("versionsOpen").onclick=()=>{
   if(activeJob||githubBusy)return toast("Wait for the current operation to finish.");
   versionSession={target:project};$("versionName").textContent=project.name;
   $("versionList").replaceChildren();$("versionsDialog").showModal();
-  versionAction(()=>project.github?.pending?"Resolve the pending commit before restoring or deploying.":"");
+  versionAction(()=>project.github?.pending?"Resolve the pending commit before restoring in place or deploying. You can still restore a checkpoint as a separate local copy.":"");
 };
 $("versionsDialog").onclose=()=>{versionSession=null;$("versionPanel").inert=false;};
 $("checkpoint").onclick=()=>versionAction(async()=>{

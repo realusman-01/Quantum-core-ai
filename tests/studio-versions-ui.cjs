@@ -49,7 +49,66 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    assert.equal(rows[0].files['index.html'],expected);assert.equal(rows[1].files['index.html'],'Other');
    assert.equal(rows[0].github.snapshot.head,head);
   }
-  assert.equal(calls,2);console.log(width,'checkpoint, restore, recovery, deployment guard PASS');await p.close();
+  assert.equal(calls,2);
+  // A pending remote operation blocks in-place restoration, but must not
+  // make saved versions inaccessible for isolated local recovery.
+  await close();
+  await p.evaluate(k=>{const rows=JSON.parse(localStorage.getItem(k));rows[0].github.pending={operationId:'synthetic-pending-id'};rows[0].github.autoCommit=true;localStorage.setItem(k,JSON.stringify(rows));localStorage.setItem('qc_studio_active_v1','b')},key);
+  await p.reload();await p.waitForFunction(()=>!document.querySelector('.app').inert);
+  await p.locator('#projectSelect').selectOption('a');await open();
+  await p.locator('#versionList summary').first().click();
+  assert(await p.getByRole('button',{name:'Restore locally',exact:true}).first().isDisabled());
+  await p.getByRole('button',{name:'Restore as local copy',exact:true}).first().click();
+  await wait('Local copy saved');
+  const copied=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+  assert.equal(copied.length,3);
+  assert.equal(copied[0].files['index.html'],'Edited');
+  assert.equal(copied[0].github.pending.operationId,'synthetic-pending-id');
+  assert.equal(copied[2].files['index.html'],'');
+  assert.equal(copied[2].github,undefined);
+  assert.equal(copied[2].versions,undefined);
+  assert.equal(copied[2].buildMemory,undefined);
+  await close();
+  await p.locator('#projectSelect').selectOption(copied[2].id);
+  await p.reload();await p.waitForFunction(()=>!document.querySelector('.app').inert);
+  assert.equal(await p.locator('#projectSelect').inputValue(),copied[2].id);
+  assert.equal(await p.locator('#code').inputValue(),'');
+  assert.equal(calls,2);
+  console.log(width,'checkpoint, restore, recovery, deployment guard, pending commit independent copy PASS');
+  if(width===360){
+    const files={'index.html':'<h1>Version A</h1>'};
+    for(let i=0;i<7;i++)files[i+'.txt']=String(i).repeat(900000);
+    await p.locator('#fileImport').setInputFiles({name:'large.qstudio.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'quantum-studio-project',name:'Big history',files}))});
+    await p.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).studioStorage===2&&document.querySelector('#save').textContent.includes('Saved locally'),key);
+    await open();await p.locator('#checkpoint').click();await wait('Checkpoint saved');await close();
+    await p.locator('[data-tab=code]').click();await p.locator('#code').fill('<h1>Version B</h1>');
+    await p.waitForFunction(()=>document.querySelector('#save').textContent.includes('Saved locally'));
+    await p.reload();await open();
+    await p.locator('#versionList summary').first().click();
+    await p.getByRole('button',{name:'Restore as local copy',exact:true}).first().click();await wait('Local copy saved');
+    const readDisk=()=>p.evaluate(async k=>{
+      const ptr=JSON.parse(localStorage.getItem(k));
+      return new Promise((resolve,reject)=>{const req=indexedDB.open('qc-studio-local-v2',1);req.onsuccess=()=>{const db=req.result,tx=db.transaction('snapshots','readonly'),get=tx.objectStore('snapshots').get(ptr.key);get.onsuccess=()=>{const rows=JSON.parse(get.result);resolve(rows.map(x=>({id:x.id,name:x.name,html:x.files['index.html'],count:Object.keys(x.files).length,versions:x.versions?.length,github:!!x.github})));db.close()};get.onerror=()=>reject(get.error)};req.onerror=()=>reject(req.error)});
+    },key);
+    const large=await readDisk();
+    assert.equal(large.find(x=>x.name==='Big history').html,'<h1>Version B</h1>');
+    const oldCopy=large.find(x=>x.name==='Big history (Version copy)');
+    assert.equal(oldCopy.html,'<h1>Version A</h1>');assert.equal(oldCopy.count,8);assert.equal(oldCopy.github,false);
+    await close();await p.locator('#projectSelect').selectOption(oldCopy.id);await p.reload();
+    await p.waitForFunction(()=>!document.querySelector('.app').inert);
+    assert.equal(await p.locator('#code').inputValue(),'<h1>Version A</h1>');
+    console.log('6.3MB history copy and reload PASS');
+    await p.locator('#projectSelect').selectOption(large.find(x=>x.name==='Big history').id);
+    await open();await p.locator('#versionList summary').first().click();
+    const before=await p.evaluate(k=>localStorage.getItem(k),key);
+    await p.evaluate(()=>{IDBObjectStore.prototype.put=function(){throw Error('synthetic quota failure')}});
+    await p.getByRole('button',{name:'Restore as local copy',exact:true}).first().click();
+    await p.locator('#workspaceLockDialog').waitFor({state:'visible'});
+    assert.equal(await p.evaluate(k=>localStorage.getItem(k),key),before);
+    assert(!/Local copy saved/.test(await p.locator('#versionStatus').textContent()));
+    console.log('Failed copy preserves last durable workspace PASS');
+  }
+  await p.close();
  }
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
