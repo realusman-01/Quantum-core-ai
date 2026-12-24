@@ -1,0 +1,35 @@
+name: Studio regression
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: studio-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm run studio:check
+      - run: npm test
+      - run: npm install --no-save --ignore-scripts playwright@1.62.1 @sparticuz/chromium@158.0.1
+      - name: Browser regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          STUDIO_CHROMIUM_PATH=$(node --input-type=module -e "import c from '@sparticuz/chromium';console.log(await c.executablePath())")
+          export STUDIO_CHROMIUM_PATH
+          for test in tests/*.cjs; do
+            echo "Running $test"
+            timeout 180 node "$test"
+          done

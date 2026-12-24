@@ -83,8 +83,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
     await open();await p.locator('#checkpoint').click();await wait('Checkpoint saved');await close();
     await p.locator('[data-tab=code]').click();await p.locator('#code').fill('<h1>Version B</h1>');
     await p.waitForFunction(()=>document.querySelector('#save').textContent.includes('Saved locally'));
+    await open();await p.locator('#checkpoint').click();await wait('Checkpoint saved');await close();
     await p.reload();await open();
-    await p.locator('#versionList summary').first().click();
+    await p.locator('#versionList summary').nth(1).click();
     await p.getByRole('button',{name:'Restore as local copy',exact:true}).first().click();await wait('Local copy saved');
     const readDisk=()=>p.evaluate(async k=>{
       const ptr=JSON.parse(localStorage.getItem(k));

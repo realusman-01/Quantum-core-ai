@@ -514,6 +514,7 @@ const STUDIO_ANSWER_SCHEMA = {
     operations:{...STUDIO_RESPONSE_SCHEMA.properties.operations,description:'Always an empty array in read-only Ask mode.',maxItems:0}
   }
 };
+// @studio-source failures
 const STUDIO_FINISH_REASONS = new Set(['FINISH_REASON_UNSPECIFIED','STOP','MAX_TOKENS','SAFETY','RECITATION','LANGUAGE','OTHER','BLOCKLIST','PROHIBITED_CONTENT','SPII','MALFORMED_FUNCTION_CALL','IMAGE_SAFETY','IMAGE_PROHIBITED_CONTENT','IMAGE_OTHER','NO_IMAGE','IMAGE_RECITATION','UNEXPECTED_TOOL_CALL','TOO_MANY_TOOL_CALLS','MISSING_THOUGHT_SIGNATURE','MALFORMED_RESPONSE','ESCALATION','PUP_LIMITED_DISABLED','CONTINUATION']);
 const STUDIO_BLOCK_REASONS = new Set(['BLOCK_REASON_UNSPECIFIED','SAFETY','OTHER','BLOCKLIST','PROHIBITED_CONTENT','IMAGE_SAFETY']);
 const STUDIO_PROVIDER_REASONS=new Set(['local_pilot_quota','account_daily_limit','platform_rate_limit','upstream_provider_limit','no_eligible_data_policy','no_eligible_parameters','no_eligible_price','no_endpoint','provider_http_unknown','key_preflight_rejected']);
@@ -536,6 +537,8 @@ function studioDiagnostic(error) {
   if (!(error instanceof StudioFailure)) return {category:'unexpected'};
   return {category:error.category,...(error.status?{status:error.status}:{}),...(error.finishReason?{finishReason:error.finishReason}:{}),...(error.blockReason?{blockReason:error.blockReason}:{}),...(error.repairFailed?{repairFailed:true}:{}),...(error.reason?{reason:error.reason}:{}),...(error.retryAfterSeconds!=null?{retryAfterSeconds:error.retryAfterSeconds}:{}),...(error.resetAt?{resetAt:error.resetAt}:{})};
 }
+// @studio-end failures
+// @studio-source routing
 const INFERAFT_STUDIO_MODEL = 'deepseek-v4.1-flash';
 const INFERAFT_FREE_PILOT_END = Date.parse('2027-03-30T00:00:00Z');
 // Explicit, documented free coding models; never use the paid auto-router.
@@ -571,6 +574,8 @@ function studioRoutewayEligible(authUser) {
   // retention policies are not verified for public/customer project data.
   return Boolean(process.env.ROUTEWAY_API_KEY && studioPilotEligible(authUser));
 }
+// @studio-end routing
+// @studio-source routeway
 function studioRoutewayMessages(requestContents,instruction) {
   return [{role:'system',content:instruction+'\nReturn exactly one JSON object with summary and operations; each write must contain complete file content. No Markdown fences.'},
     ...requestContents.map(m=>({role:m.role==='model'?'assistant':'user',content:m.parts.map(p=>p.text||'').join('\n')}))];
@@ -612,6 +617,8 @@ async function callStudioRouteway(model,requestContents,instruction,maxTokens,si
   console.info('[Studio Agent] Routeway response validated',{model});
   return result;
 }
+// @studio-end routeway
+// @studio-source xkiro
 function studioXKiroEligible(authUser) {
   // Personal development only; xKiro forbids providing raw API access to third parties.
   // Its diagnostics may retain failed request content for up to 12 hours.
@@ -658,6 +665,8 @@ async function callStudioXKiro(model,requestContents,instruction,maxTokens,signa
   if(data?.usage?.cost!=null&&(!Number.isFinite(Number(data.usage.cost))||Number(data.usage.cost)!==0))throw new StudioFailure('provider_cost_mismatch');
   return studioInferaftPayload(data);
 }
+// @studio-end xkiro
+// @studio-source inferaft
 function studioInferaftPayload(data) {
   if (!data || typeof data !== 'object' || !Array.isArray(data.choices) || data.choices.length !== 1) throw new StudioFailure('provider_envelope');
   const choice=data.choices[0];
@@ -683,6 +692,8 @@ async function callStudioInferaft(requestContents, instruction, maxTokens, signa
 }
 // Read only the documented counter from the key metadata. Never log the
 // response, key label, balance, identity, token or any user context.
+// @studio-end inferaft
+// @studio-source openrouter
 async function studioOpenRouterAllowance() {
   const abort=new AbortController(), timer=setTimeout(()=>abort.abort(),5000);
   try{
@@ -784,6 +795,7 @@ async function callStudioOpenRouter(model, requestContents, instruction, maxToke
   console.info('[Studio Agent] OpenRouter response validated',{model,costConfirmedZero:data.usage?.cost!=null&&Number(data.usage.cost)===0});
   return result;
 }
+// @studio-end openrouter
 function studioPayload(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new StudioFailure('provider_envelope');
   const candidate = data?.candidates?.[0];

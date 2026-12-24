@@ -9,7 +9,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,160))});
   const files={
    'index.html':'<div id="root"></div><script type="module" src="/src/main.tsx"></script>',
-   'src/main.tsx':'import {createRoot} from "react-dom/client";import App from "@/App";import "./base.css";createRoot(document.getElementById("root")!).render(<App/>);',
+   'src/main.tsx':'import {createRoot} from "react-dom/client";import App from /* components */ "@/App";import "./base.css";createRoot(document.getElementById("root")!).render(<App/>);',
    'src/App.tsx':'import {useState} from "react"; import clsx from "clsx";import dayjs from "dayjs";import data from "../data.json";export default function App(){const [n,set]=useState<number>(data.n);return <button className={clsx("test")} onClick={()=>set(n+1)}>{dayjs("2025-01-02").format("YYYY")}:{n}</button>}',
    'data.json':'{"n":3}','src/base.css':'.test{color:rgb(20, 30, 40)}','.env':'NEVER_SHARE','unused.js':'NEVER_SHARE'
   };

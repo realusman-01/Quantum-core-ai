@@ -84,3 +84,21 @@ console.log('Framework alias reference warning PASS');
  for(const item of JSON.parse(result.text).files)assert.equal(item.content,many[item.path]);
  console.log('300-file context budget and serialization count PASS');
 }
+
+{
+ const pair={'a.js':'a'.repeat(78000),'b.js':'b'.repeat(90000)};
+ const c=buildContext(pair,'a.js','Update a.js and b.js',[]);
+ assert.deepEqual([...c.sent],Object.keys(pair));
+ assert.equal(c.partial.size,2);assert(c.text.length<=80000);
+ const refs=Function(read('src/studio/context.js')+';return moduleSpecifiers')();
+ assert.deepEqual([...refs('// import "./unused"\nimport Button from /* UI */ "./Button";require("./data")')],['./Button','./data']);
+ const {savedVersions,versionRows}=Function('own','sameFiles',read('src/studio/versions.js')+';return {savedVersions,versionRows}')(Object.hasOwn,(a,b)=>JSON.stringify(a)===JSON.stringify(b));
+ const legacy={label:'legacy',time:1,files:{removed:'old',same:'data'}};
+ const target={files:{added:'new',same:'data'},versions:[legacy]};
+ target.versions=savedVersions(target,'now');
+ assert.deepEqual(target.versions[1].delta,{removed:'old'});
+ assert.deepEqual(versionRows(JSON.parse(JSON.stringify(target)))[1],legacy);
+ for(let i=0;i<8;i++){target.files.added=String(i);target.versions=savedVersions(target,'v'+i)}
+ assert.deepEqual(versionRows(target).map(r=>r.files.added),['7','6','5','4','3']);
+ console.log('Balanced explicit context, tokenizer and backwards-compatible version deltas PASS');
+}
