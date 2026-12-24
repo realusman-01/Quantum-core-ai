@@ -76,3 +76,20 @@ reset();const collision={...deletedSnapshot,branch:work};collision.signature=sig
 await assert.rejects(commitRepository({snapshot:collision,changes,token:authToken,owner,operationId:op,fetchImpl}),/no longer exists/);assert.equal(remoteOps,0);
 const secret=sealSession({owner,token:'some-private-provider-token',exp:Date.now()+10000});assert(!secret.includes('some-private'));assert.equal(openSession(secret)?.owner,owner);assert.equal(openSession(secret.slice(0,-4)+'AAAA'),null);assert.equal(openSession(sealSession({owner,exp:Date.now()-1})),null);
 console.log('GitHub backend PASS: URL/path allowlist, public read-only/auth install, verified signed manifest, protected/invalid file rejection, work branch only, preserved omitted files, idempotent interrupted commit recovery, secure encrypted session.');
+
+const {deploymentReport}=await import('../lib/github-studio.js');
+const reportFor=async (mode,who=owner)=>deploymentReport({snapshot:snap,owner:who,token:authToken,fetchImpl:async(url,opt)=>{
+ assert.equal(opt.method||'GET','GET');
+ const revision=mode==='moved'?sha('8'):snap.head;
+ if(url.includes('/git/ref/'))return Response.json({ref:'refs/heads/main',object:{type:'commit',sha:revision}});
+ if(url.includes('/commits/'))return Response.json({sha:revision,commit:{tree:{sha:tree}}});
+ if(url.includes('/statuses?'))return Response.json([{state:'success',target_url:'https://example.invalid/private'}]);
+ if(url.includes('/deployments?'))return mode==='denied'?new Response('',{status:403}):Response.json([{id:1,sha:head,environment:'Preview'},{id:2,sha:sha('8')}]);
+ return Response.json({default_branch:'main',private:mode==='private'});
+}});
+assert.deepEqual(await reportFor('ok'),{head,current:true,publicDefault:true,deployments:[{environment:'Preview',state:'success'}]});
+assert.equal((await reportFor('private')).publicDefault,false);
+assert.equal((await reportFor('moved')).current,false);
+assert.equal((await reportFor('denied')).unavailable,true);
+await assert.rejects(reportFor('ok','another-owner'),e=>e.status===403);
+console.log('Deployment status, current revision, access checks PASS');

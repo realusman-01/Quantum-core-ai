@@ -356,9 +356,15 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
  #studioImageControls[hidden]+textarea{grid-column:1/-1}
  #studioImageChip{padding:2px}
 }
+#versionsDialog form{grid-template-columns:minmax(0,1fr)}
+#versionPanel,#versionName{overflow-wrap:anywhere}
+#versionPanel p{white-space:pre-line;margin:10px 0}
+#versionPanel .btn{margin:3px 2px;min-height:42px;display:inline-flex;align-items:center}
+#versionList details{border-top:1px solid #45455a;padding:12px 0;font-size:13px}
+#versionList summary{cursor:pointer;line-height:1.6}
 </style></head><body><div class="app" inert>
 <header class="top"><div class="brand"><span class="mark"><i class="fa-solid fa-code"></i></span><span class="brand-copy"><span class="brand-title">QUANTUM STUDIO</span><small>BUILD · CODE · CREATE</small></span></div><label class="project-switcher" for="projectSelect"><span class="project-label">PROJECT</span><span class="project-control"><select id="projectSelect" class="project-select" aria-label="Switch project"></select></span></label><div class="actions"><button class="btn" id="back" aria-label="Back to Quantum Core AI" title="Back to Quantum Core AI">← <span class="hide-mobile">Quantum Core</span></button><button class="btn" id="import" aria-label="Import project" title="Import project"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3h6l3 3v15H9v-5M18 3v4h3M3 12h11m-4-4 4 4-4 4"/></svg><span class="hide-mobile"> Import</span></button><button class="btn" id="undoChanges" aria-label="Undo agent changes" title="Undo agent changes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10h10a7 7 0 1 1 0 14" transform="translate(0 -3)"/><path d="m3 7 5-5M3 7l5 5"/></svg><span class="hide-mobile"> Undo</span></button><button class="btn" id="export" aria-label="Export project" title="Export project"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v4M12 3v4h3M6 3v18h9v-4m-4-4h11m-4-4 4 4-4 4"/></svg><span class="hide-mobile"> Export</span></button><button class="btn primary" id="newProject" aria-label="Create project" title="Create project">+ <span class="hide-mobile">New project</span></button></div></header>
-<main class="main"><aside class="side" id="side"><div class="head">PROJECT EXPLORER <span><button class="btn" id="newFile" aria-label="Create file">+ File</button> <button class="btn mobile-only" id="closeFiles" aria-label="Close files">×</button></span></div><div class="project-name" id="projectName">My Project</div><div id="githubBadge" class="github-project-badge" hidden></div><div class="tree" id="tree"></div><div class="side-foot"><button class="btn github-entry" id="githubOpen" aria-label="GitHub repository"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub</button><button class="btn" id="rename" title="Rename project">Rename project</button><button class="btn" id="renameFile">Rename file</button><button class="btn" id="deleteFile">Delete file</button><button class="btn" id="delete">Delete project</button></div></aside>
+<main class="main"><aside class="side" id="side"><div class="head">PROJECT EXPLORER <span><button class="btn" id="newFile" aria-label="Create file">+ File</button> <button class="btn mobile-only" id="closeFiles" aria-label="Close files">×</button></span></div><div class="project-name" id="projectName">My Project</div><div id="githubBadge" class="github-project-badge" hidden></div><div class="tree" id="tree"></div><div class="side-foot"><button class="btn github-entry" id="githubOpen" aria-label="GitHub repository"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub</button><button class="btn" id="versionsOpen">History &amp; deploy</button><button class="btn" id="rename" title="Rename project">Rename project</button><button class="btn" id="renameFile">Rename file</button><button class="btn" id="deleteFile">Delete file</button><button class="btn" id="delete">Delete project</button></div></aside>
 <section class="center"><div class="mobile-tabs"><button class="active" data-tab="files">Files</button><button data-tab="code">Code</button><button data-tab="preview">Preview</button><button data-tab="ai">AI</button></div><div class="toolbar"><div class="tabs" id="activeFile">index.html</div><button class="btn" id="codeTab">Code</button><button class="btn" id="previewTab">Preview</button><button class="btn" id="consoleToggle">Console</button><button class="btn primary" id="run">▶ Run</button></div><div class="work"><div class="editor" id="editor"><div id="monacoEditor" style="width:100%;height:100%"></div><textarea id="code" aria-label="Source code editor" spellcheck="false" style="display:none"></textarea></div><div class="preview" id="preview"><iframe id="frame" title="Project preview" sandbox="allow-scripts allow-forms"></iframe></div><div class="console" id="console"><div class="console-log" id="consoleLog">Quantum Studio Project Console\nType help to see available project commands. This is a restricted project console, not a system shell.</div><div class="console-entry"><span>qc $</span><input id="consoleInput" aria-label="Project console command" autocomplete="off" spellcheck="false" placeholder="help, ls, cat index.html, preview, status, clear"></div></div></div></section>
 <aside class="right" id="right"><div class="head">✦ AI DEVELOPER <span><button class="btn" id="memoryAI" title="Review recent local builds">Memory</button> <button class="btn" id="clearAI">Clear</button> <button class="btn mobile-only" id="closeAI" aria-label="Close AI">×</button></span></div><div class="agent-mode-switch" role="group" aria-label="Agent mode"><button type="button" id="modeBuild" aria-pressed="true"><i class="fa-solid fa-code" aria-hidden="true"></i> Build</button><button type="button" id="modeAsk" aria-pressed="false"><i class="fa-regular fa-comment" aria-hidden="true"></i> Ask</button><button type="button" id="modeResearch" aria-pressed="false"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Research</button></div><div class="intro"><div class="agent-connected"><span class="live-dot"></span> <span id="modeConnection">PROJECT CONNECTED</span></div><strong id="modeTitle">Autonomous Coding Agent</strong><p id="modeDescription">Tell the agent what to build, fix or improve. It scans your project and applies file changes automatically.</p><div class="agent-capabilities" id="buildCapabilities"><span><i class="fa-solid fa-folder-tree"></i> Multi-file</span><span><i class="fa-solid fa-wand-magic-sparkles"></i> Auto-implement</span><span><i class="fa-solid fa-clock-rotate-left"></i> Undo</span></div></div><div class="log" id="log"><div class="bubble">Welcome to Quantum Studio. Select a file and tell me what you want to build.</div></div><div class="agent"><div id="studioImageControls"><input id="studioImageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" id="studioImagePick" title="Visual reference only. PNG, JPEG or WebP up to 2.5 MB. Image sent for AI analysis when you submit." aria-label="Attach an image reference"><i class="fa-solid fa-image" aria-hidden="true"></i> Image reference</button><div id="studioImageChip" hidden><img id="studioImagePreview" alt="Attached visual reference thumbnail"><div><span id="studioImageName"></span>Sent when submitted · not a project file</div><button type="button" id="studioImageRemove" aria-label="Remove image reference">×</button></div></div><textarea id="prompt" aria-label="Coding agent request" placeholder="Ask Quantum AI to build or debug something..."></textarea><div class="agent-foot"><span id="modePrivacy"><i class="fa-solid fa-shield-halved"></i> Changes are reversible</span><button class="btn primary" id="ask"><i class="fa-solid fa-wand-magic-sparkles"></i> Implement</button></div></div></aside></main>
 <footer class="bottom"><span id="save">● Saved locally</span><span id="lang">HTML · UTF-8</span></footer></div><input type="file" id="fileImport" accept=".zip,.json,.qstudio.json,application/zip" hidden><div id="toast" role="status" aria-live="polite"></div>
@@ -367,6 +373,15 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
   <button type="button" class="btn" id="workspaceRecovery">Download current project backup</button>
   <button type="button" class="btn primary" id="workspaceReload">Reload latest saved workspace</button></div>
 </dialog>
+<dialog id="versionsDialog" class="workspace-dialog" aria-labelledby="versionName">
+<form method="dialog"><button class="btn" style="justify-self:end">Close</button>
+<h2 id="versionName"></h2>
+<div id="versionPanel">
+<button type="button" class="btn" id="checkpoint">Save checkpoint</button>
+<button type="button" class="btn" id="deploymentCheck">Check deployment</button>
+<p id="versionStatus" role="status"></p><div id="versionLinks"></div>
+<h3>Local history</h3><p>Up to five versions per project, fewer for large projects. Checkpoint manual edits before replacing them. Clearing site data removes history.</p>
+<div id="versionList"></div></div></form></dialog>
 <dialog id="workspaceDialog" class="workspace-dialog" aria-labelledby="dialogTitle" aria-describedby="dialogDescription">
  <form id="workspaceDialogForm" novalidate>
   <h2 id="dialogTitle"></h2><p id="dialogDescription"></p>
@@ -566,7 +581,24 @@ $("studioImageRemove").onclick=()=>clearStudioImage();
 $("studioImageFile").onchange=e=>attachStudioImage(e.target.files[0]);
 
 
-function commitFiles(next,clearBuild=false,memory=undefined){const now=Date.now();persistProjects(projects.map(p=>p===project?{...p,files:next,updated:now,...(memory?{buildMemory:memory}:{}),...(clearBuild?{pendingBuild:null}:{})}:p));project.files=next;project.updated=now;if(clearBuild)project.pendingBuild=null;if(memory){project.buildMemory=memory;history.splice(0,history.length,...memory);}}
+function savedVersions(target,label){
+  const files={...target.files},prior=target.versions||[];
+  const row={label,files,time:Date.now()};
+  const rows=[row,...prior.filter(v=>!sameFiles(files,v.files))];
+  let size=0;
+  return rows.slice(0,5).filter((v,i)=>{
+    size+=Object.values(v.files).reduce((sum,text)=>sum+text.length,0);
+    return !i||size<=12000000;
+  });
+}
+function commitFiles(next,clearBuild=false,memory=undefined,label=clearBuild?"Before Build":"Before file change"){
+  const update={files:next,updated:Date.now(),versions:savedVersions(project,label)};
+  if(memory)update.buildMemory=memory;
+  if(clearBuild)update.pendingBuild=null;
+  persistProjects(projects.map(p=>p===project?{...p,...update}:p));
+  Object.assign(project,update);
+  if(memory)history.splice(0,history.length,...memory);
+}
 function rememberBuild(target,pending){persistProjects(projects.map(p=>p===target?{...p,pendingBuild:pending}:p));target.pendingBuild=pending;}
 
 const starter={"index.html":"<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>My Website</title>\n<style>body{font-family:system-ui;padding:40px;background:#f5f3ff;color:#211b35}h1{color:#6d45bd}</style>\n</head>\n<body>\n<h1>Hello, Quantum Studio!</h1>\n<p>Edit this page and press Run.</p>\n<button onclick=\"document.querySelector('p').textContent='It works!'\">Test button</button>\n</body>\n</html>","style.css":"body { font-family: system-ui; }\n","script.js":"console.log('Hello from Quantum Studio');\n"};
@@ -1675,6 +1707,79 @@ async function ask(){
 }
 
 
+let versionSession=null;
+function renderVersions(){
+  const list=$("versionList");list.replaceChildren();
+  for(const item of project.versions||[]){
+    const row=document.createElement("details"),summary=document.createElement("summary");
+    const paths=[...new Set([...Object.keys(item.files),...Object.keys(project.files)])].filter(p=>item.files[p]!==project.files[p]);
+    summary.textContent=item.label+" · "+new Date(item.time).toLocaleString()+" · "+paths.length+" differences";
+    const description=document.createElement("p");
+    description.textContent=paths.map(p=>(!own(item.files,p)?"Remove ":!own(project.files,p)?"Recover ":"Replace ")+p).join("\n")||"Matches current files";
+    const restore=document.createElement("button");restore.type="button";restore.className="btn";restore.textContent="Restore locally";
+    restore.disabled=!paths.length||!!project.github?.pending;
+    restore.onclick=()=>versionAction(async()=>{
+      if(!confirm("Restore these files? The current files will be checkpointed. Build memory and pending drafts will be cleared. GitHub stays unchanged."))return;
+      commitFiles({...item.files},true,[],"Before restore");
+      undoStack.length=0;resetPreview();switchAgentState();file=Object.keys(project.files)[0];render();openFile(file);
+      if(!save())throw Error("Restore could not be saved.");
+      await flushWorkspace();
+      return "Restored locally. Review the files before syncing.";
+    });
+    row.append(summary,description,restore);list.append(row);
+  }
+  if(!list.children.length)list.textContent="No versions yet.";
+}
+async function versionAction(action){
+  const session=versionSession;
+  if(!session||session.busy||project!==session.target||activeJob||githubBusy)return;
+  const current=()=>versionSession===session&&project===session.target;
+  session.busy=true;$("versionPanel").inert=true;$("versionLinks").replaceChildren();
+  $("versionStatus").textContent="Checking workspace…";
+  try{
+    if(!save())throw Error("Save your workspace first.");
+    await flushWorkspace();
+    if(!current())return;
+    const result=await action(current);
+    if(current()){$("versionStatus").textContent=result||"";renderVersions();}
+  }catch(e){if(current())$("versionStatus").textContent=e.message;}
+  finally{session.busy=false;if(current())$("versionPanel").inert=false;}
+}
+$("versionsOpen").onclick=()=>{
+  if(activeJob||githubBusy)return toast("Wait for the current operation to finish.");
+  versionSession={target:project};$("versionName").textContent=project.name;
+  $("versionList").replaceChildren();$("versionsDialog").showModal();
+  versionAction(()=>project.github?.pending?"Resolve the pending commit before restoring or deploying.":"");
+};
+$("versionsDialog").onclose=()=>{versionSession=null;$("versionPanel").inert=false;};
+$("checkpoint").onclick=()=>versionAction(async()=>{
+  const versions=savedVersions(project,"Manual checkpoint");
+  persistProjects(projects.map(p=>p===project?{...p,versions}:p));project.versions=versions;
+  await flushWorkspace();return "Checkpoint saved on this device.";
+});
+$("deploymentCheck").onclick=()=>versionAction(async current=>{
+  const g=project.github,s=localGitSnapshot(g);
+  if(!s)return "Import a GitHub repository using GitHub in Files first.";
+  if(g.pending)return "Resolve the pending GitHub commit first.";
+  if((await gitChanges(project.files,s)).length)return "Local files differ from GitHub. Review and commit them first.";
+  if(!current())return;
+  const report=await githubRequest({action:"deployments",snapshot:s});
+  if(!current())return;
+  if(!report.current||report.head!==s.head)return "Branch changed on GitHub. Import its latest revision before deploying.";
+  function link(label,url){
+    const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=label;a.className="btn";$("versionLinks").append(a);
+  }
+  const repo="https://github.com/"+s.repo;
+  link("View commit",repo+"/commit/"+s.head);
+  const compare=gitSafeLink(g.compareUrl);if(compare)link("Review branch",compare);
+  if(report.publicDefault)link("Deploy copy on Vercel ↗","https://vercel.com/new/clone?repository-url="+encodeURIComponent(repo));
+  else link("Open Vercel import ↗","https://vercel.com/new");
+  return [s.repo+" · "+s.branch+" · "+s.head.slice(0,10),
+    ...report.deployments.map(d=>d.environment+" · "+d.state),
+    report.unavailable?"Deployment status unavailable. Check GitHub permissions.":report.deployments.length?"":"No GitHub deployment recorded for this commit.",
+    report.publicDefault?"Vercel will clone the public repository. Check the default branch before confirming.":"Select the repository on Vercel. Review and merge work branches before deploying production.",
+    "Only remote files are deployed. Review the full repository, environment settings and build commands first."].filter(Boolean).join("\n");
+});
 let githubBusy=false,githubStatusData=null,githubReviewData=null,githubStatusVersion=0,githubListVersion=0;
 const GIT_IMPORT_DRAFT="qc_github_import_draft_v1";
 function gitSafeLink(value){try{const u=new URL(value);return u.origin==="https://github.com"&&!u.username&&!u.password?u.href:"";}catch{return "";}}

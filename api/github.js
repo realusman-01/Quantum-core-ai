@@ -1,6 +1,6 @@
 import {randomBytes,createHash,timingSafeEqual} from 'node:crypto';
 import {endpointIdentity,consumeRateLimit,safeError} from '../lib/endpoint-security.js';
-import {githubConfig,sealSession,openSession,githubUser,githubRepos,importRepository,commitRepository,GitHubStudioError,LIMITS} from '../lib/github-studio.js';
+import {githubConfig,sealSession,openSession,githubUser,githubRepos,importRepository,commitRepository,deploymentReport,GitHubStudioError,LIMITS} from '../lib/github-studio.js';
 export const config={runtime:'nodejs',maxDuration:120};
 const BASE='https://quantum-core-ai.vercel.app',CALLBACK=BASE+'/api/github';
 const OAUTH='__Host-qc_git_oauth',SESSION='__Host-qc_git_session';
@@ -51,6 +51,11 @@ export default {async fetch(req){
     await consumeRateLimit(req,identity,'github_import',LIMITS.importsPerDay);
     if(!session)await consumeRateLimit(req,{kind:'user',id:'qc-public-github-global'},'github_public_hour',10,{windowMs:3600000});
     return json(await importRepository({repo:body.repo,branch:body.branch,token:session?.token,owner:identity.id}));
+  }
+  if(action==="deployments"){
+    await consumeRateLimit(req,identity,"github_list",60);
+    if(!session)await consumeRateLimit(req,{kind:"user",id:"qc-public-github-global"},"github_public_hour",10,{windowMs:3600000});
+    return json(await deploymentReport({snapshot:body.snapshot,token:session?.token,owner:identity.id}));
   }
   if(action==='commit'){
     if(!session)return json({error:'Connect GitHub before committing. Your local files are saved.'},401);
