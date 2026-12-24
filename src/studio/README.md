@@ -61,3 +61,23 @@ bytes total and a five-second timeout. The browser manages worker memory.
 Stop, dialog close, project switch and page exit release the worker and
 object URL. When updating the vendored parser, verify its SHA-256 digest
 and update the pinned value in diagnostics.js before syncing Studio.
+
+## Isolated terminal (bounded free pilot)
+
+The Terminal button runs a selected JS or Python entry file in a fresh Vercel
+Sandbox microVM, using the pinned universal image verified with Node 24 and
+Python 3.14. Commands are restricted to `node file.js` or `python file.py`,
+with optional standard input and explicitly reviewed eligible local text files.
+Files and outputs are not synced back. It is not a persistent interactive shell,
+package installer or backend deployment tool. The VM has no exposed ports,
+network egress, project credentials, attached drives or persistent disk.
+The server verifies a non-anonymous signed-in user and consumes existing
+durable quota slots before provisioning. Limits are 3 requests per user and
+12 shared per UTC day, 30 files / 180 KB, 4 KB stdin, 8 seconds execution,
+16 KB combined output and a hard 30-second VM expiry. Stop requests abort
+the response and attempt remote cleanup; hard expiry is the fallback.
+Sandbox creation is disabled unless the deployment has
+`STUDIO_TERMINAL_ENABLED=1`. Enable only on the verified Hobby team, disable
+before any plan change and keep the provider's own hard free-usage cutoff.
+The local preview and syntax checker remain usable when remote quota is
+exhausted. No paid capacity is provisioned by the application.

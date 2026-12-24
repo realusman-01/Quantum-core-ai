@@ -7,6 +7,7 @@ import { get, del } from '@vercel/blob';
 import { createHash } from 'node:crypto';
 import { parse as parseJavaScript } from 'acorn';
 import { verifyPdfReference, consumeRateLimit, safeError, validGuestId } from '../lib/endpoint-security.js';
+import { handleStudioRun } from '../lib/studio-runner.js';
 import { findYouTubeVideos, analyzeYouTubeVideo, YouTubeVideoError } from '../lib/youtube-video.js';
 import { verifyVideoAttachment, readBoundedVideo, analyzeVideoFile, VideoAttachmentError } from '../lib/video-attachment.js';
 import '../vendor/studio-intent.js';
@@ -1498,6 +1499,8 @@ export default {
   let body;
   try { body = await req.json(); }
   catch { return json({ error: 'Invalid request body' }, 400); }
+
+  if(body?.studioTerminal===true)return handleStudioRun(req,body);
 
   const contents = Array.isArray(body?.contents) ? body.contents : [];
   const bearer = (req.headers.get('authorization') || '').match(/^Bearer\s+(.+)$/i);

@@ -409,9 +409,16 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 #cloudDialog [hidden]{display:none!important}
 #cloudDialog .cloud-actions{display:flex;flex-wrap:wrap;gap:8px}
 #cloudDialog .cloud-actions .btn{flex:1 1 130px}
+#terminalDialog{width:min(560px,calc(100vw - 24px))}
+#terminalDialog form{grid-template-columns:minmax(0,1fr)}
+#terminalDialog #terminalIncludeLabel{display:flex;align-items:center;gap:8px}
+#terminalDialog #terminalInclude{width:20px;min-height:20px;flex:none;accent-color:#a78bfa}
+#terminalDialog textarea{width:100%;resize:vertical;min-height:55px;background:#0c111c;color:#eef0f8;border:1px solid #57617c;border-radius:10px;padding:9px;font:14px/1.5 monospace}
+#terminalDialog pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:28vh;overflow:auto;background:#0b111b;border:1px solid #414961;color:#e4e8f8;border-radius:9px;padding:9px;font:12px/1.5 monospace;margin:0}
+#terminalDialog .btn{min-height:44px}
 </style></head><body><div class="app" inert>
 <header class="top"><div class="brand"><span class="mark"><i class="fa-solid fa-code"></i></span><span class="brand-copy"><span class="brand-title">QUANTUM STUDIO</span><small>BUILD · CODE · CREATE</small></span></div><label class="project-switcher" for="projectSelect"><span class="project-label">PROJECT</span><span class="project-control"><select id="projectSelect" class="project-select" aria-label="Switch project"></select></span></label><div class="actions"><button class="btn" id="back" aria-label="Back to Quantum Core AI" title="Back to Quantum Core AI">← <span class="hide-mobile">Quantum Core</span></button><button class="btn" id="import" aria-label="Import project" title="Import project"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3h6l3 3v15H9v-5M18 3v4h3M3 12h11m-4-4 4 4-4 4"/></svg><span class="hide-mobile"> Import</span></button><button class="btn" id="undoChanges" aria-label="Undo agent changes" title="Undo agent changes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10h10a7 7 0 1 1 0 14" transform="translate(0 -3)"/><path d="m3 7 5-5M3 7l5 5"/></svg><span class="hide-mobile"> Undo</span></button><button class="btn" id="export" aria-label="Export project" title="Export project"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v4M12 3v4h3M6 3v18h9v-4m-4-4h11m-4-4 4 4-4 4"/></svg><span class="hide-mobile"> Export</span></button><button class="btn primary" id="newProject" aria-label="Create project" title="Create project">+ <span class="hide-mobile">New project</span></button></div></header>
-<main class="main"><aside class="side" id="side"><div class="head">PROJECT EXPLORER <span><button class="btn" id="newFile" aria-label="Create file">+ File</button> <button class="btn mobile-only" id="closeFiles" aria-label="Close files">×</button></span></div><div class="project-name" id="projectName">My Project</div><div id="githubBadge" class="github-project-badge" hidden></div><div class="filter-bar"><input id="fileFilter" type="search" placeholder="Find a file…" aria-label="Filter files by path" aria-controls="tree" aria-keyshortcuts="Control+p Meta+p" title="Find file (Ctrl or Cmd + P)" autocomplete="off" spellcheck="false"><span id="fileCount" aria-live="polite"></span></div><div id="noFiles" hidden>No matching files. Clear the filter to see all files.</div><div class="tree" id="tree"></div><div class="side-foot"><button class="btn github-entry" id="githubOpen" aria-label="GitHub repository"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub</button><button class="btn" id="versionsOpen">History &amp; deploy</button><button class="btn" id="cloudOpen">Cloud backup</button><button class="btn" id="syntaxOpen">Check code</button><button class="btn" id="rename" title="Rename project">Rename project</button><button class="btn" id="renameFile">Rename file</button><button class="btn" id="deleteFile">Delete file</button><button class="btn" id="delete">Delete project</button></div></aside>
+<main class="main"><aside class="side" id="side"><div class="head">PROJECT EXPLORER <span><button class="btn" id="newFile" aria-label="Create file">+ File</button> <button class="btn mobile-only" id="closeFiles" aria-label="Close files">×</button></span></div><div class="project-name" id="projectName">My Project</div><div id="githubBadge" class="github-project-badge" hidden></div><div class="filter-bar"><input id="fileFilter" type="search" placeholder="Find a file…" aria-label="Filter files by path" aria-controls="tree" aria-keyshortcuts="Control+p Meta+p" title="Find file (Ctrl or Cmd + P)" autocomplete="off" spellcheck="false"><span id="fileCount" aria-live="polite"></span></div><div id="noFiles" hidden>No matching files. Clear the filter to see all files.</div><div class="tree" id="tree"></div><div class="side-foot"><button class="btn github-entry" id="githubOpen" aria-label="GitHub repository"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub</button><button class="btn" id="versionsOpen">History &amp; deploy</button><button class="btn" id="cloudOpen">Cloud backup</button><button class="btn" id="syntaxOpen">Check code</button><button class="btn" id="terminalOpen">Terminal</button><button class="btn" id="rename" title="Rename project">Rename project</button><button class="btn" id="renameFile">Rename file</button><button class="btn" id="deleteFile">Delete file</button><button class="btn" id="delete">Delete project</button></div></aside>
 <section class="center"><div class="mobile-tabs"><button class="active" data-tab="files">Files</button><button data-tab="code">Code</button><button data-tab="preview">Preview</button><button data-tab="ai">AI</button></div><div class="toolbar"><div class="tabs" id="activeFile">index.html</div><button class="btn" id="codeTab">Code</button><button class="btn" id="previewTab">Preview</button><button class="btn" id="consoleToggle">Console</button><button class="btn primary" id="run">▶ Run</button></div><div class="work"><div class="editor" id="editor"><div id="monacoEditor" style="width:100%;height:100%"></div><textarea id="code" aria-label="Source code editor" spellcheck="false" style="display:none"></textarea></div><div class="preview" id="preview"><iframe id="frame" title="Project preview" sandbox="allow-scripts allow-forms"></iframe></div><div class="console" id="console"><div class="console-log" id="consoleLog">Quantum Studio Project Console\nType help to see available project commands. This is a restricted project console, not a system shell.</div><div class="console-entry"><span>qc $</span><input id="consoleInput" aria-label="Project console command" autocomplete="off" spellcheck="false" placeholder="help, ls, cat index.html, preview, status, clear"></div></div></div></section>
 <aside class="right" id="right"><div class="head">✦ AI DEVELOPER <span><button class="btn" id="memoryAI" title="Review recent local builds">Memory</button> <button class="btn" id="clearAI">Clear</button> <button class="btn mobile-only" id="closeAI" aria-label="Close AI">×</button></span></div><div class="agent-mode-switch" role="group" aria-label="Agent mode"><button type="button" id="modeBuild" aria-pressed="true"><i class="fa-solid fa-code" aria-hidden="true"></i> Build</button><button type="button" id="modeAsk" aria-pressed="false"><i class="fa-regular fa-comment" aria-hidden="true"></i> Ask</button><button type="button" id="modeResearch" aria-pressed="false"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Research</button></div><label id="reviewChoice"><input type="checkbox" id="reviewBuild"> Review file list before applying changes</label><div class="intro"><div class="agent-connected"><span class="live-dot"></span> <span id="modeConnection">PROJECT CONNECTED</span></div><strong id="modeTitle">Autonomous Coding Agent</strong><p id="modeDescription">Tell the agent what to build, fix or improve. It scans your project and applies file changes automatically.</p><div class="agent-capabilities" id="buildCapabilities"><span><i class="fa-solid fa-folder-tree"></i> Multi-file</span><span><i class="fa-solid fa-wand-magic-sparkles"></i> Auto-implement</span><span><i class="fa-solid fa-clock-rotate-left"></i> Undo</span></div></div><div class="log" id="log"><div class="bubble">Welcome to Quantum Studio. Select a file and tell me what you want to build.</div></div><div class="agent"><div id="studioImageControls"><input id="studioImageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" id="studioImagePick" title="Visual reference only. PNG, JPEG or WebP up to 2.5 MB. Image sent for AI analysis when you submit." aria-label="Attach an image reference"><i class="fa-solid fa-image" aria-hidden="true"></i> Image reference</button><div id="studioImageChip" hidden><img id="studioImagePreview" alt="Attached visual reference thumbnail"><div><span id="studioImageName"></span>Sent when submitted · not a project file</div><button type="button" id="studioImageRemove" aria-label="Remove image reference">×</button></div></div><textarea id="prompt" aria-label="Coding agent request" placeholder="Ask Quantum AI to build or debug something..."></textarea><div class="agent-foot"><span id="modePrivacy"><i class="fa-solid fa-shield-halved"></i> Changes are reversible</span><button class="btn primary" id="ask"><i class="fa-solid fa-wand-magic-sparkles"></i> Implement</button></div></div></aside></main>
 <footer class="bottom"><span id="save">● Saved locally</span><span id="lang">HTML · UTF-8</span></footer></div><input type="file" id="fileImport" accept=".zip,.json,.qstudio.json,application/zip" hidden><div id="toast" role="status" aria-live="polite"></div>
@@ -444,6 +451,18 @@ body{background:radial-gradient(ellipse at 50% -20%,#30245c 0%,#0a0d15 55%);font
 <p>Up to 40 files, 200,000 characters per file, 600 KB total and 5 seconds.</p>
 <div class="dialog-actions"><button type="button" class="btn primary" id="syntaxRun">Run check</button><button type="button" class="btn" id="syntaxStop" disabled>Stop</button><button class="btn">Close</button></div>
 <p role="status" style="white-space:pre-wrap" id="syntaxResult"></p>
+</form></dialog>
+<dialog id="terminalDialog" class="workspace-dialog" aria-labelledby="terminalTitle">
+<form method="dialog">
+<h2 id="terminalTitle">Isolated terminal</h2>
+<p>Run real Node.js or Python in a short-lived private cloud environment. No network, npm install, interactive shell or server deployment. Selected text files and optional input are sent only when you press Run. Review them; automatic credential filters cannot find every secret. Files and output are not synced back to your project.</p>
+<p>Free pilot: 3 runs per signed-in account per day, 12 shared per day; 8-second execution and 16 KB output. A run can be interrupted when shared quota is exhausted.</p>
+<label>Command<input id="terminalCommand" type="text" placeholder="node index.js or python main.py" autocomplete="off" spellcheck="false"></label>
+<label id="terminalIncludeLabel"><input id="terminalInclude" type="checkbox" checked> Include eligible related project files</label>
+<label>Standard input (optional)<textarea id="terminalInput" rows="2" maxlength="4000" spellcheck="false"></textarea></label>
+<details open><summary>Files to send</summary><pre id="terminalReview"></pre></details>
+<div class="dialog-actions"><button type="button" class="btn primary" id="terminalRun">Run</button><button type="button" class="btn" id="terminalStop" disabled>Stop</button><button class="btn">Close</button></div>
+<pre role="status" aria-live="polite" id="terminalResult"></pre>
 </form></dialog>
 <dialog id="cloudDialog" class="workspace-dialog" aria-labelledby="cloudTitle">
 <div class="cloud-body">
@@ -585,7 +604,7 @@ function projectHistory(target){
 function nextMemory(task,summary){
   return [...history.slice(-4),{role:"user",parts:[{text:sanitizeBuildMemory(task)}]},{role:"model",parts:[{text:sanitizeBuildMemory(summary)}]}];
 }
-function switchAgentState(){stopSyntax();clearStudioImage();if(activeJob){activeJob.activity?.dispose();activeJob.controller.abort();activeJob=null;}const state=agentStates.get(project.id)||{history:projectHistory(project),undo:[]};agentStates.set(project.id,state);history=state.history;undoStack=state.undo; agentDrafts={build:project.pendingBuild?.task||"",ask:"",research:""};$("prompt").value=agentMode==="build"?agentDrafts.build:"";setAgentBusy(false);$("right").classList.remove("has-activity");$("log").textContent="";const welcome=bubble("ai",agentMode==="research"?"Research is read-only. Ask a public question.":agentMode==="ask"?"Ask is read-only. Ask about your project or a general topic.":project.pendingBuild?.task?(project.pendingBuild.requiresImage?"Previous image-dependent build draft restored. Reattach the visual reference before retrying.":"Previous incomplete build draft restored. Review and retry; existing files remain saved."):"Ready to work on "+project.name+".");welcome.dataset.welcome="true";}
+function switchAgentState(){stopTerminal();stopSyntax();clearStudioImage();if(activeJob){activeJob.activity?.dispose();activeJob.controller.abort();activeJob=null;}const state=agentStates.get(project.id)||{history:projectHistory(project),undo:[]};agentStates.set(project.id,state);history=state.history;undoStack=state.undo; agentDrafts={build:project.pendingBuild?.task||"",ask:"",research:""};$("prompt").value=agentMode==="build"?agentDrafts.build:"";setAgentBusy(false);$("right").classList.remove("has-activity");$("log").textContent="";const welcome=bubble("ai",agentMode==="research"?"Research is read-only. Ask a public question.":agentMode==="ask"?"Ask is read-only. Ask about your project or a general topic.":project.pendingBuild?.task?(project.pendingBuild.requiresImage?"Previous image-dependent build draft restored. Reattach the visual reference before retrying.":"Previous incomplete build draft restored. Review and retry; existing files remain saved."):"Ready to work on "+project.name+".");welcome.dataset.welcome="true";}
 function setAgentBusy(busy){$("ask").disabled=busy;$("modeBuild").disabled=busy;$("modeAsk").disabled=busy;$("modeResearch").disabled=busy;syncStudioImageControls();}
 function setAgentMode(mode){
   if(activeJob||mode===agentMode||!["build","ask","research"].includes(mode))return;
@@ -2653,6 +2672,96 @@ $("syntaxStop").onclick=stopSyntax;
 $("syntaxDialog").addEventListener("close",stopSyntax);
 window.addEventListener("pagehide",stopSyntax);
 // @studio-end diagnostics
+// @studio-source terminal
+// A bounded execution console, not a persistent shell. Project files stay local.
+const runPathPattern=/\.(?:js|mjs|cjs|py|json|txt|csv|md|html?|css|xml|ya?ml|toml)$/i;
+const runAllowedPath=path=>typeof path==="string"&&path.length<=180&&safeProjectPath(path)===path&&runPathPattern.test(path)&&path.split("/").length<=10&&path.split("/").every(seg=>/^[A-Za-z0-9_][A-Za-z0-9_. -]{0,79}$/.test(seg)&&seg.toLowerCase()!=="node_modules")&&!cloudSensitive(path)&&!cloudCredentialText(path);
+const runBytes=text=>new TextEncoder().encode(text).length;
+let terminalJob=null,terminalPrepared=null;
+function collectTerminal(){
+ const command=$("terminalCommand").value.trim(),match=command.match(/^(node|python3?|python)\s+(.+)$/);
+ if(!match)throw Error("Enter node file.js or python file.py. Shell commands and package installation are not supported.");
+ const runtime=match[1]==="node"?"node":"python",entry=match[2].trim(),stdin=$("terminalInput").value;
+ if(!runAllowedPath(entry)||!(runtime==="node"?/\.(?:js|mjs|cjs)$/i:/\.py$/i).test(entry)||!own(project.files,entry))throw Error("Choose an existing eligible entry file for this runtime.");
+ if(runBytes(stdin)>4000||cloudCredentialText(stdin))throw Error("Standard input is too large or may contain a credential.");
+ const files=[],excluded=[];let bytes=0;
+ for(const path of Object.keys(project.files)){
+   if(!$("terminalInclude").checked&&path!==entry)continue;
+   const content=path===file?editorGet():project.files[path];
+   if(!runAllowedPath(path)||typeof content!=="string"||cloudCredentialText(content)){excluded.push(path);continue}
+   if(runBytes(content)>80000||files.length>=30||(bytes+=runBytes(content))>180000)throw Error("Run input exceeds 30 files or 180 KB. Uncheck related files to run just the entry file, or use a smaller project.");
+   files.push({path,content});
+ }
+ if(!files.some(f=>f.path===entry))throw Error("Entry file could not be included. Protected files are not sent.");
+ return {request:{studioTerminal:true,runtime,entry,files,stdin},excluded,bytes};
+}
+function refreshTerminal(){
+ terminalPrepared=null;
+ $("terminalReview").textContent="";
+ $("terminalRun").disabled=!!terminalJob;
+ if(terminalJob)return;
+ try{
+   terminalPrepared=collectTerminal();
+   const {request,excluded,bytes}=terminalPrepared;
+   $("terminalReview").textContent="Will send "+request.files.length+" text file(s), "+Math.ceil(bytes/1000)+" KB:\n"+request.files.map(f=>f.path).join("\n")+(excluded.length?"\n\nExcluded: "+excluded.join(", "):"");
+ }catch(error){$("terminalReview").textContent=error.message;$("terminalRun").disabled=true}
+}
+function finishTerminal(job,message){
+ if(!job||terminalJob!==job)return;
+ terminalJob=null;
+ clearTimeout(job.timer);
+ job.controller.abort();
+ $("terminalResult").textContent=message;
+ $("terminalStop").disabled=true;
+ $("terminalCommand").disabled=$("terminalInput").disabled=$("terminalInclude").disabled=false;
+ refreshTerminal();
+}
+function stopTerminal(){
+ finishTerminal(terminalJob,"Stop requested. Late results are ignored. The remote environment has a hard 30-second expiry.");
+}
+async function executeTerminal(){
+ if(terminalJob||activeJob||githubBusy||cloudSession)return toast("Wait for the current operation to finish.");
+ let prepared;try{prepared=collectTerminal()}catch(e){refreshTerminal();return}
+ if(!terminalPrepared||JSON.stringify(prepared)!==JSON.stringify(terminalPrepared)){
+   refreshTerminal();$("terminalResult").textContent="Local files changed. Review the file list and run again.";return
+ }
+ const job={target:project,controller:new AbortController()};
+ terminalJob=job;
+ $("terminalRun").disabled=true;$("terminalStop").disabled=false;
+ $("terminalCommand").disabled=$("terminalInput").disabled=$("terminalInclude").disabled=true;
+ $("terminalResult").textContent="Starting a temporary isolated runtime…";
+ job.timer=setTimeout(()=>finishTerminal(job,"Request timed out. The isolated environment expires automatically."),40000);
+ try{
+   const client=window.quantumStudioSupabase;
+   if(!client?.auth?.getSession)throw Error("Sign in to Quantum Core to run code.");
+   const {data,error}=await client.auth.getSession(),token=data?.session?.access_token;
+   if(error||!token)throw Error("Sign in to Quantum Core to run code.");
+   if(terminalJob!==job||project!==job.target||!$("terminalDialog").open)return stopTerminal();
+   const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify(prepared.request),signal:job.controller.signal});
+   const result=await response.json();
+   if(terminalJob!==job||project!==job.target||!$("terminalDialog").open)return;
+   if(!response.ok)throw Error(typeof result.error==="string"?result.error:"Run failed.");
+   if(!["exited","timeout","stopped","output_limit","interrupted"].includes(result.state)||typeof result.stdout!=="string"||typeof result.stderr!=="string")throw Error("Run response could not be verified.");
+   const status=result.state==="exited"?"Exit code: "+(Number.isInteger(result.exitCode)?result.exitCode:"unavailable"):({timeout:"Time limit reached",stopped:"Stopped",output_limit:"Output limit reached",interrupted:"Execution interrupted"})[result.state];
+   finishTerminal(job,status+"\n"+(result.stdout||"")+(result.stderr?"\n[stderr]\n"+result.stderr:"")+"\n"+(result.cleanupConfirmed?"Temporary environment stopped.":"Temporary environment has a hard expiry.")+"\nLocal project files are unchanged.");
+ }catch(error){finishTerminal(job,error.message||"Run unavailable. Local files are unchanged.")}
+}
+$("terminalOpen").onclick=()=>{
+ if(activeJob||githubBusy||cloudSession||terminalJob)return toast("Wait for the current operation to finish.");
+ const candidate=([file,...Object.keys(project.files)]).find(path=>runAllowedPath(path)&&/\.(?:js|mjs|cjs|py)$/i.test(path));
+ $("terminalCommand").value=candidate?(/\.py$/i.test(candidate)?"python ":"node ")+candidate:"";
+ $("terminalInput").value="";$("terminalInclude").checked=true;
+ $("terminalResult").textContent="Ready. Review the files before starting.";
+ $("terminalDialog").showModal();refreshTerminal();
+};
+$("terminalCommand").oninput=refreshTerminal;
+$("terminalInput").oninput=refreshTerminal;
+$("terminalInclude").onchange=refreshTerminal;
+$("terminalRun").onclick=executeTerminal;
+$("terminalStop").onclick=stopTerminal;
+$("terminalDialog").addEventListener("close",()=>{stopTerminal();terminalPrepared=null;});
+window.addEventListener("pagehide",stopTerminal);
+// @studio-end terminal
 async function load(){
   diskHead=storageBaseline=localStorage.getItem(STORE);
   if(diskHead?.trimStart().startsWith("{")){
