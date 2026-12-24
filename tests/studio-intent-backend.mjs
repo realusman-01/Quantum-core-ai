@@ -10,6 +10,8 @@ for(const [q,want] of [
  ['Make it','clarify'],['Please do not edit the files; explain this code.','ask'],
 ])assert.equal(classify(q).kind,want,q);
 assert.equal(classify('What is 2+2?').includeCode,false);
+assert.equal(classify('What exact text and colors appear in this image?').includeCode,false);
+assert.equal(classify('What exact text appears in this code?').includeCode,true);
 assert.equal(classify('How do I add login?').includeCode,false);
 assert.equal(classify('ye code kaise kaam karta hai?').includeCode,true);
 const src=(await readFile(new URL('../api/chat.js',import.meta.url),'utf8')).replace(/^import[^\n]*\n/gm,'').replace(/export const config/,'const config').replace('export default {','const handler = {');

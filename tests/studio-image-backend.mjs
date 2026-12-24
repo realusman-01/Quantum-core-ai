@@ -47,4 +47,19 @@ const providers=calls.filter(c=>c.url.includes('generativelanguage'));
 assert.equal(providers.length,2);assert(providers.every(p=>JSON.stringify(p.body.contents)===JSON.stringify(body.contents)));
 assert(calls.every(c=>!/(inferaft|openrouter|xkiro|routeway|radox|conversation_events|memories)/i.test(c.url)));
 assert(!raw.includes(png));
+calls=[];const askTask='What exact text and colors appear in this image?';
+response=await api.handler.fetch(req({...body,studioReadOnly:true,studioTask:askTask,contents:[{role:'user',parts:[{text:'PRIVATE_SOURCE_MARKER'},image]}]},true));
+assert.equal(response.status,200);
+const askRaw=await response.text();
+const askProviders=calls.filter(c=>c.url.includes('generativelanguage'));
+assert.equal(askProviders.length,2);
+for(const {body:request} of askProviders){
+ assert.deepEqual(request.contents,[{role:'user',parts:[{text:askTask},image]}]);
+ assert.match(request.systemInstruction.parts[0].text,/transcribe the visible text/);
+ assert.match(request.generationConfig.responseJsonSchema.properties.summary.description,/complete helpful answer/);
+ assert.equal(request.generationConfig.responseJsonSchema.properties.operations.maxItems,0);
+}
+assert(!askRaw.includes('PRIVATE_SOURCE_MARKER'));
+assert.match(askRaw,/read-only request/);
+
 console.log('Studio image backend PASS: PNG validation, malformed/oversized/unsupported rejection, verified-pilot Gemini-only fallback, unchanged image contents, no chat write.');

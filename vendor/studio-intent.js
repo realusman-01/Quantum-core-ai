@@ -36,7 +36,7 @@
       if(/\b(?:it|that|this)\s*$/i.test(actionable))return {kind:"clarify",reply:"Please describe what you want to change in the project. No files were changed.",includeCode:false};
       return {kind:"ask",includeCode:false};
     }
-    if(/\?|؟/.test(raw)&&codeTopic)return {kind:"ask",includeCode:true};
+    if(/\?|؟/.test(raw)&&codeTopic)return {kind:"ask",includeCode:projectReference};
     if(/[\p{Script=Devanagari}\p{Script=Arabic}]/u.test(raw)&&/[?؟]/u.test(raw))return {kind:"ask",includeCode:projectReference};
     if(/^(?:is|are|do|does|can|could|would|will|should|did|has|have)\s+(?:i|you|we|it|this|there|the|a)\b/iu.test(q)&&/[?؟]/u.test(raw))return {kind:"ask",includeCode:projectReference};
     return {kind:"clarify",reply:"I couldn't understand a clear task. Please describe what you want to change, or use Ask for a question. No files were changed.",includeCode:false};
