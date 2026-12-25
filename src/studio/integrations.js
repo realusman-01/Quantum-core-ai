@@ -17,7 +17,12 @@ async function integrationRequest(body,signal){
  if(!auth||!owner)throw Error("Sign in with Google in Quantum Core AI to connect accounts.");
  if(integrationOwner&&integrationOwner!==owner){clearIntegrationAccountData();throw Error("Account changed. Open Integrations again.");}integrationOwner=owner;
  const response=await fetch("/api/github",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json",Authorization:"Bearer "+auth},body:JSON.stringify(body),signal});
- const data=await response.json().catch(()=>({}));if(body.action==="supabase_write_execute"&&response.status===502&&data?.status==="unconfirmed")return data;if(!response.ok){const e=Error(typeof data.error==="string"?data.error.slice(0,240):"Integration request failed. Try again.");e.status=response.status;throw e;}return data;
+ const data=await response.json().catch(()=>({}));
+ signal?.throwIfAborted();
+ const after=(await cloudAwait(window.quantumStudioSupabase.auth.getSession()))?.data?.session;
+ signal?.throwIfAborted();
+ if(!after?.access_token||after.user?.id!==owner||integrationOwner!==owner){clearIntegrationAccountData();throw Error("Account changed. Review the provider dashboard before retrying.");}
+ if(body.action==="supabase_write_execute"&&response.status===502&&data?.status==="unconfirmed")return data;if(!response.ok){const e=Error(typeof data.error==="string"?data.error.slice(0,240):"Integration request failed. Try again.");e.status=response.status;throw e;}return data;
 }
 function renderIntegrationCard(){
  const card=integrationCards.find(c=>c.id===integrationId),state=integrationStates.get(card.id)||{};$("sbWritePanel").hidden=card.id!=="supabase";
@@ -112,7 +117,14 @@ window.quantumStudioSupabase?.auth?.onAuthStateChange?.((event,session)=>{if(eve
 // structured form produces SQL only on the server, with a separate short grant.
 const sbWriteTypes=["text","integer","bigint","boolean","uuid","timestamptz","numeric","jsonb","date"];
 let writeJob=null,writeState=null,writePlan=null,writeExpiryTimer=null;
-function clearWritePlan(){clearTimeout(writeExpiryTimer);writeExpiryTimer=null;writePlan=null;$("sbWritePreview").hidden=true;$("sbWritePreview").textContent="";$("sbWriteConfirmPanel").hidden=true;$("sbWriteConfirmation").value="";$("sbWriteExecute").disabled=true;}
+let pendingReceipt=null,receiptExpiry;
+function offerReceiptCheck(plan){
+ clearTimeout(receiptExpiry);
+ pendingReceipt=plan&&plan.expiresAt>Date.now()?plan:null;
+ $("sbWriteVerify").hidden=!pendingReceipt;
+ if(pendingReceipt)receiptExpiry=setTimeout(()=>offerReceiptCheck(null),Math.max(0,plan.expiresAt-Date.now()));
+}
+function clearWritePlan(){offerReceiptCheck(null);clearTimeout(writeExpiryTimer);writeExpiryTimer=null;writePlan=null;$("sbWritePreview").hidden=true;$("sbWritePreview").textContent="";$("sbWriteConfirmPanel").hidden=true;$("sbWriteConfirmation").value="";$("sbWriteExecute").disabled=true;}
 function invalidateWriteForm(){clearWritePlan();$("sbWriteReceipt").hidden=true;$("sbWriteReceipt").textContent="";}
 function renderWriteState(){
  const ready=writeState?.configured===true,connected=writeState?.connected===true;
@@ -150,7 +162,7 @@ async function writeAction(fn,{executing=false}={}){
  const job={controller:new AbortController(),target:project,executing};writeJob=job;setWriteBusy(true,executing);
  const current=()=>writeJob===job&&project===job.target&&integrationId==="supabase"&&$("integrationDialog").open;
  try{await fn(job,current);}catch(error){if(current()){
-  if(executing){clearWritePlan();const prior=job.reviewed;if(prior){$("sbWritePreview").textContent=prior.sql;$("sbWritePreview").hidden=false;}$("sbWriteReceipt").hidden=false;const rejected=[400,401,403,409,429].includes(error.status);$("sbWriteReceipt").textContent=(rejected?"This submission was rejected before any new write. If an earlier request was attempted, verify it in the Supabase dashboard.":"Write request could not be confirmed. Do not retry blindly. Inspect the project in the Supabase dashboard before making a new review.")+(prior?"\nOperation: "+prior.operationId+"\nProject: "+prior.project.ref+"\nTable: "+prior.table:"");}
+  if(executing){clearWritePlan();const prior=job.reviewed;if(prior){$("sbWritePreview").textContent=prior.sql;$("sbWritePreview").hidden=false;}$("sbWriteReceipt").hidden=false;const rejected=[400,401,403,409,429].includes(error.status);if(!rejected)offerReceiptCheck(prior);$("sbWriteReceipt").textContent=(rejected?"This submission was rejected before any new write. If an earlier request was attempted, verify it in the Supabase dashboard.":"Write request could not be confirmed. Do not retry blindly. Inspect the project in the Supabase dashboard before making a new review.")+(prior?"\nOperation: "+prior.operationId+"\nProject: "+prior.project.ref+"\nTable: "+prior.table:"");}
   else $("sbWriteStatus").textContent=error.message||"Write pilot request could not be confirmed.";
   if(error.status===401){writeState=null;clearWritePlan();$("sbWriteConnect").hidden=true;$("sbWriteDisconnect").hidden=true;$("sbWriteReview").hidden=true;}
  }}finally{if(writeJob===job){writeJob=null;setWriteBusy(false);}}
@@ -176,16 +188,32 @@ $("sbWriteDraft").onclick=()=>writeAction(async(job,current)=>{
 $("sbWriteReview").onclick=()=>writeAction(async(job,current)=>{
  if(!writeState?.connected)return;invalidateWriteForm();const spec=writeSpec(),d=await integrationRequest({action:"supabase_write_review",spec},job.controller.signal);if(!current())return;
  if(typeof d.plan!=="string"||!d.plan||d.plan.length>3650||d.project?.ref!==writeState.project.ref||typeof d.project?.label!=="string"||d.table!=="public."+spec.table||typeof d.operationId!=="string"||! /^[a-f0-9]{32}$/.test(d.operationId)||!Number.isSafeInteger(d.expiresAt)||d.expiresAt<=Date.now()||d.expiresAt>Date.now()+181000||d.confirmation!=="CREATE "+spec.table||typeof d.sql!=="string"||!d.sql||d.sql.length>8000)throw Error("Invalid or expired reviewed plan.");
+ if(JSON.stringify(spec)!==JSON.stringify(writeSpec()))throw Error("Form changed during review. Review again.");
+ d.reviewedSpec=JSON.stringify(spec);
  writePlan=d;$("sbWritePreview").textContent=d.sql;$("sbWritePreview").hidden=false;$("sbWriteTarget").textContent="Target: "+d.project.label.slice(0,90)+" ("+d.project.ref+") · "+d.table+". Exact new-table operation above. Type "+d.confirmation+" to confirm. Plan expires in up to three minutes.";$("sbWriteConfirmPanel").hidden=false;$("sbWriteStatus").textContent="Target and unused table name checked. Nothing has been created. Review the complete SQL before confirming.";
  writeExpiryTimer=setTimeout(()=>{if(writePlan===d&&!writeJob?.executing){clearWritePlan();$("sbWriteStatus").textContent="Reviewed plan expired. Review again before creating a table.";}},Math.max(0,d.expiresAt-Date.now()));
 });
 $("sbWriteConfirmation").oninput=()=>{$("sbWriteExecute").disabled=!writePlan||Date.now()>=writePlan.expiresAt||$("sbWriteConfirmation").value!==writePlan.confirmation||!!writeJob;};
 $("sbWriteExecute").onclick=()=>writeAction(async(job,current)=>{
  const reviewed=writePlan,confirmation=$("sbWriteConfirmation").value;if(!reviewed||Date.now()>=reviewed.expiresAt||confirmation!==reviewed.confirmation)throw Error("Review and type the exact confirmation first.");
+ if(reviewed.reviewedSpec!==JSON.stringify(writeSpec())||reviewed.sql!==$("sbWritePreview").textContent||reviewed.project.ref!==writeState?.project?.ref){
+  invalidateWriteForm();$("sbWriteStatus").textContent="Review no longer matches the form. Review again.";return;
+ }
  job.reviewed=reviewed;clearWritePlan();$("sbWritePreview").textContent=reviewed.sql;$("sbWritePreview").hidden=false;$("sbWriteStatus").textContent="Submitting the confirmed one-time table creation. Keep this dialog open until the verification returns.";
  const d=await integrationRequest({action:"supabase_write_execute",plan:reviewed.plan,confirmation},job.controller.signal);if(!current())return;
+ displayWriteReceipt(reviewed,d);
+},{executing:true});
+$("sbWriteVerify").onclick=()=>writeAction(async(job,current)=>{
+ const prior=pendingReceipt;
+ if(!prior||prior.expiresAt<=Date.now()||prior.project.ref!==writeState?.project?.ref){offerReceiptCheck(null);throw Error("Review expired. Check your dashboard.");}
+ $("sbWriteStatus").textContent="Rechecking the exact table and permissions. No write will be sent.";
+ const d=await integrationRequest({action:"supabase_write_verify",plan:prior.plan},job.controller.signal);
+ if(current()&&pendingReceipt===prior)displayWriteReceipt(prior,d);
+});
+function displayWriteReceipt(reviewed,d){
  if(d.operationId!==reviewed.operationId||d.project!==reviewed.project.ref||d.table!==reviewed.table||!["verified","unconfirmed"].includes(d.status))throw Error("Write result could not be verified.");
  $("sbWriteReceipt").hidden=false;$("sbWriteReceipt").textContent=(d.status==="verified"?"Creation verified with RLS and no client grants. Studio inserted no rows.":"Creation could not be confirmed. Do not retry blindly. Check the Supabase dashboard.")+"\nOperation: "+d.operationId+"\nProject: "+d.project+"\nTable: "+d.table;
  $("sbWriteStatus").textContent=d.status==="verified"?"Confirmed result. Verify in your provider dashboard if needed.":"Unconfirmed result. No automatic retry was attempted.";
-},{executing:true});
+ offerReceiptCheck(d.status==="unconfirmed"?reviewed:null);
+}
 newWriteColumn(true);

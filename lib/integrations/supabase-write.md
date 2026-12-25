@@ -22,3 +22,14 @@ Register the exact server callback `https://quantum-core-ai.vercel.app/api/githu
 Synthetic backend and browser tests prove request restrictions, SQL generation, one-time claim, and confirmation logic; they do not establish a real write until independently verified against a disposable authorized project. Never enable the pilot against a production account solely because mock tests passed.
 
 Repeatable local checks: `node tests/studio-supabase-write.mjs` and `STUDIO_CHROMIUM_PATH=/path/to/chromium node tests/studio-supabase-write-ui.cjs`. Optional local PostgreSQL-WASM database validation: install `@electric-sql/pglite@0.3.14` in a disposable directory, then run `STUDIO_PGLITE_MODULE=/absolute/path/to/node_modules/@electric-sql/pglite/dist/index.js node tests/studio-supabase-write-sql.mjs`. This latter test runs the generated SQL in an isolated local PostgreSQL engine, including default grants and inherited-client-grant rollback. No new product dependency is needed.
+
+## Rechecking an uncertain result
+
+During the original review window, **Recheck result** sends only the existing
+sealed plan. The server checks account, session, owner configuration, project,
+expiry and exact SQL digest again. It consumes the existing review budget,
+checks project access and queries only the read-only catalog endpoint. The
+operation marker, columns, RLS and grants must all match for verification.
+It never resubmits a create statement. Changing the form or account clears
+the pending check. After expiry, inspect the dashboard before further action.
+The pilot remains disabled until separately authorized and configured.

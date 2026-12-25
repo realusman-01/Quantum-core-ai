@@ -71,6 +71,15 @@ try{
  r=await execute({...p,plan:p.plan+'x'},session);assert.equal(r.status,403);r=await execute({...p,plan:alterSyntheticPlan(p.plan,{sqlHash:'0'.repeat(64)})},session);assert.equal(r.status,403);user=otherOwner;assert.equal((await execute(p,session)).status,403);user=pilotOwner;
  const differentSession=await connect();assert.equal((await execute(p,differentSession)).status,403);oauthData={...okToken,project_refs:[other]};const differentProject=await connect();assert.equal((await execute(p,differentProject)).status,403);oauthData={...okToken};assert.equal(writeCount,0);
  r=await execute(p,session);assert.equal(r.status,200,await r.clone().text());d=await r.json();assert.equal(d.status,'verified');assert.equal(d.operationId,p.operationId);assert.equal(d.project,project);assert.equal(writeCount,1);assert(!JSON.stringify(d).includes(writeToken));assert([...counts.keys()].some(x=>x.startsWith('aux_sb_write_once_0_')));
+ const beforeCheck=providerCalls().length;
+ assert.equal((await action('verify',{plan:p.plan},differentSession)).status,403);
+ assert.equal((await action('verify',{plan:p.plan,sql:'invalid'},session)).status,400);
+ assert.equal((await action('verify',{plan:p.plan+'x'},session)).status,403);
+ assert.equal(providerCalls().length,beforeCheck);
+ const checked=await action('verify',{plan:p.plan},session);
+ assert.equal(checked.status,200);assert.equal((await checked.json()).status,'verified');
+ assert.deepEqual(providerCalls().slice(beforeCheck).map(c=>c.path),['/v1/projects','/v1/projects/'+project+'/database/query/read-only']);
+ assert.equal(writeCount,1);
  const after=providerCalls().length;r=await execute(p,session);assert.equal(r.status,429);assert.equal(writeCount,1);assert.equal(providerCalls().length,after);
  reset();p=await review(session);const concurrent=await Promise.all([execute(p,session),execute(p,session)]);assert.deepEqual(concurrent.map(r=>r.status).sort(),[200,429]);assert.equal(writeCount,1);
  reset();occupied=true;r=await action('review',{spec},session);assert.equal(r.status,409);assert.equal(writeCount,0);
@@ -80,7 +89,7 @@ try{
  reset();p=await review(session);const oldNow=Date.now;Date.now=()=>oldNow()+181000;try{assert.equal((await execute(p,session)).status,403);}finally{Date.now=oldNow;}assert.equal(writeCount,0);
  reset();p=await review(session);const realNow=Date.now;advanceBeforeWrite=realNow;try{assert.equal((await execute(p,session)).status,403);}finally{Date.now=realNow;advanceBeforeWrite=false;}assert.equal(writeCount,0);
  reset();p=await review(session);quotaFailure=true;r=await execute(p,session);assert.equal(r.status,503);assert.equal(writeCount,0);
- reset();p=await review(session);behavior='fake-success';r=await execute(p,session);assert.equal(r.status,502);assert.equal((await r.json()).status,'unconfirmed');assert.equal(writeCount,1);assert.equal((await execute(p,session)).status,429);assert.equal(writeCount,1);
+ reset();p=await review(session);behavior='fake-success';r=await execute(p,session);assert.equal((await (await action('verify',{plan:p.plan},session)).json()).status,'unconfirmed');assert.equal(writeCount,1);assert.equal(r.status,502);assert.equal((await r.json()).status,'unconfirmed');assert.equal(writeCount,1);assert.equal((await execute(p,session)).status,429);assert.equal(writeCount,1);
  reset();p=await review(session);behavior='lost-ack';r=await execute(p,session);assert.equal(r.status,200);assert.equal((await r.json()).status,'verified');assert.equal(writeCount,1);
  for(const bad of ['rls','force_rls','no_policies','no_client_grants','columns','marker']){
   reset();p=await review(session);readbackOverride=[{kind:'r',rls:true,force_rls:true,no_policies:true,no_client_grants:true,columns:validColumns,marker:'Quantum Studio reviewed create-table '+p.operationId,[bad]:bad==='columns'?[]:false}];r=await execute(p,session);assert.equal(r.status,502);assert.equal((await r.json()).status,'unconfirmed');assert.equal(writeCount,1);

@@ -15,6 +15,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    if(body.action==='supabase_write_review'){
     assert.equal(connected,true);reviewNumber++;const op=String(reviewNumber).padStart(32,'0');lastReview={project:{ref:project,label:'Disposable QA'},table:'public.'+body.spec.table,operationId:op,sql:'DO … CREATE TABLE public.'+body.spec.table+' …;',plan:'opaque-review-'+reviewNumber,expiresAt:Date.now()+120000,confirmation:'CREATE '+body.spec.table};return r.fulfill({json:lastReview});
    }
+   if(body.action==='supabase_write_verify'){assert.deepEqual(body,{action:'supabase_write_verify',plan:lastReview.plan});return r.fulfill({json:{operationId:lastReview.operationId,project,table:lastReview.table,status:'verified'}});}
    if(body.action==='supabase_write_execute'){assert.deepEqual(body,{action:'supabase_write_execute',plan:lastReview.plan,confirmation:lastReview.confirmation});return r.fulfill({status:outcome==='verified'?200:502,json:{operationId:lastReview.operationId,project,table:lastReview.table,status:outcome}});}
    if(body.action==='supabase_write_disconnect'){connected=false;return r.fulfill({json:{connected:false}});}
    return r.abort();
@@ -26,11 +27,19 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   configured=true;connected=true;await p.locator('#sbWriteRefresh').click();await p.locator('#sbWriteReview').waitFor({state:'visible'});assert(await p.locator('#sbWriteDisconnect').isVisible());
   await p.locator('#sbWriteReview').click();await p.locator('#sbWriteConfirmPanel').waitFor({state:'visible'});assert.match(await p.locator('#sbWriteTarget').innerText(),new RegExp(project));assert(await p.locator('#sbWriteExecute').isDisabled());await p.locator('#sbWriteConfirmation').fill('wrong');assert(await p.locator('#sbWriteExecute').isDisabled());await p.locator('#sbWriteConfirmation').fill('CREATE qa_items');assert(!await p.locator('#sbWriteExecute').isDisabled());assert.equal(requests.filter(x=>x.action==='supabase_write_execute').length,0);
   await p.locator('#sbWriteTable').fill('qa_edited');assert(!await p.locator('#sbWriteConfirmPanel').isVisible());await p.locator('#sbWriteReview').click();await p.locator('#sbWriteConfirmPanel').waitFor({state:'visible'});await p.locator('#sbWriteConfirmation').fill('CREATE qa_edited');await p.locator('#sbWriteExecute').click();await p.locator('#sbWriteReceipt').getByText(/could not be confirmed/).waitFor();assert(!await p.locator('#sbWriteConfirmPanel').isVisible());assert.equal(requests.filter(x=>x.action==='supabase_write_execute').length,1);await p.waitForTimeout(150);assert.equal(requests.filter(x=>x.action==='supabase_write_execute').length,1);
+  await p.click('#sbWriteVerify');await p.locator('#sbWriteReceipt').getByText(/Creation verified/).waitFor();
+  assert.equal(requests.filter(x=>x.action==='supabase_write_verify').length,1);assert.equal(requests.filter(x=>x.action==='supabase_write_execute').length,1);
+  assert(await p.locator('#sbWriteVerify').isHidden());
   // No auto-retry: explicitly review a different target and confirm it.
   outcome='verified';await p.locator('#sbWriteTable').fill('qa_second');await p.locator('#sbWriteReview').click();await p.locator('#sbWriteConfirmPanel').waitFor({state:'visible'});await p.locator('#sbWriteConfirmation').fill('CREATE qa_second');await p.locator('#sbWriteExecute').click();await p.locator('#sbWriteReceipt').getByText(/Creation verified/).waitFor();assert.match(await p.locator('#sbWriteReceipt').innerText(),/public.qa_second/);assert.equal(requests.filter(x=>x.action==='supabase_write_execute').length,2);
   assert(await p.locator('#integrationDialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
   await p.locator('[data-provider="figma"]').click();assert(!await p.locator('#sbWritePanel').isVisible());await p.locator('[data-provider="supabase"]').click();await p.locator('#sbWritePanel summary').click();assert.equal(await p.locator('#sbWriteTable').inputValue(),'');assert(!await p.locator('#sbWriteReceipt').isVisible());
   await p.locator('#sbWriteRefresh').click();await p.locator('#sbWriteReview').waitFor({state:'visible'});await p.locator('#sbWriteTable').fill('qa_private');await p.locator('#sbWriteReview').click();await p.locator('#sbWriteConfirmPanel').waitFor({state:'visible'});
+  await p.fill('#sbWriteConfirmation','CREATE qa_private');
+  await p.locator('#sbWriteTable').evaluate(el=>el.value='changed_without_event');
+  await p.click('#sbWriteExecute');await p.locator('#sbWriteStatus').getByText(/no longer matches/).waitFor();
+  assert.equal(requests.filter(x=>x.action==='supabase_write_execute').length,2);
+  await p.fill('#sbWriteTable','qa_private');await p.click('#sbWriteReview');await p.locator('#sbWriteConfirmPanel').waitFor({state:'visible'});
   await p.evaluate(()=>window._authCallbacks.forEach(fn=>fn('SIGNED_OUT',null)));assert(!await p.locator('#integrationDialog').isVisible());assert.equal(await p.locator('#sbWriteTable').inputValue(),'');assert(!await p.locator('#sbWriteConfirmPanel').isVisible());
   const files=await p.evaluate(()=>JSON.parse(localStorage.getItem('qc_studio_projects_v1'))[0].files);assert.deepEqual(files,{'index.html':'<h1>QA</h1>'});assert.equal(errors.length,0,errors.join('\n'));assert(!requests.some(x=>x.action.startsWith('integration_write')));console.log(width,'safe Write draft, separate grant, typed confirmation, edit invalidation, no blind retry, receipt and signout PASS');await p.close();
  }

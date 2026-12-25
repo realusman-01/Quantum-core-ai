@@ -64,6 +64,59 @@ $("professionalSettingsClose").onclick=()=>$("professionalSettingsDialog").close
 const professionalTemplates=[
  {id:"landing",name:"Landing page",detail:"Responsive product website with navigation and call to action",files:{"index.html":`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Studio Launch</title><link rel="stylesheet" href="style.css"></head><body><nav><strong>Launch.</strong><a href="#features">Features</a></nav><main><section class="hero"><p>MAKE SOMETHING REMARKABLE</p><h1>Build a better first impression.</h1><p>Start with a responsive page and make it yours.</p><a class="button" href="#features">Explore features</a></section><section id="features"><article><h2>Fast</h2><p>Lightweight by design.</p></article><article><h2>Flexible</h2><p>Edit every component.</p></article><article><h2>Responsive</h2><p>Designed for every screen.</p></article></section></main></body></html>`,"style.css":`*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,sans-serif;background:#0b1020;color:#e8edff}nav{display:flex;justify-content:space-between;padding:20px max(24px,7vw);border-bottom:1px solid #29334c}a{color:#c4b5fd}main{max-width:1100px;margin:auto;padding:32px}.hero{padding:8vh 0}.hero h1{font-size:clamp(2.4rem,7vw,4.8rem);line-height:1.05;max-width:15ch}.button{display:inline-block;background:#a78bfa;color:#141128;border-radius:12px;padding:12px 18px;font-weight:700;text-decoration:none}#features{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px}article{padding:24px;background:#182239;border-radius:14px}html{scroll-behavior:smooth}`}},
  {id:"dashboard",name:"Dashboard",detail:"Mobile-friendly metric cards and interactive task tracking",files:{"index.html":`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Studio Dashboard</title><link rel="stylesheet" href="style.css"></head><body><main><header><p>WORKSPACE OVERVIEW</p><h1>Dashboard</h1></header><section class="cards"><article><h2>Projects</h2><strong>3</strong></article><article><h2>Tasks</h2><strong id="count">0</strong></article><article><h2>Status</h2><strong>Ready</strong></article></section><section class="tasks"><h2>Tasks</h2><form id="task-form"><label for="task">New task</label><div><input id="task" required maxlength="100"><button>Add</button></div></form><ul id="list"></ul></section></main><script src="script.js"><\/script></body></html>`,"style.css":`*{box-sizing:border-box}body{margin:0;background:#111827;color:#eef2ff;font:16px/1.5 system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:24px}header p{color:#a78bfa}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}article,.tasks{background:#202b40;padding:20px;border:1px solid #394761;border-radius:15px}article h2{font-size:14px;margin:0;color:#cbd5e1}article strong{font-size:26px}.tasks{margin-top:18px}.tasks form div{display:flex;gap:8px}input,button{min-height:44px;border-radius:8px;padding:8px;border:1px solid #8794aa}input{flex:1;min-width:0}button{background:#a78bfa;font-weight:700;cursor:pointer}li{margin:10px 0;overflow-wrap:anywhere}`,"script.js":`const form=document.querySelector('#task-form'),input=document.querySelector('#task'),list=document.querySelector('#list'),count=document.querySelector('#count');form.addEventListener('submit',event=>{event.preventDefault();const value=input.value.trim();if(!value)return;const item=document.createElement('li');item.textContent=value;list.append(item);input.value='';count.textContent=list.children.length;input.focus();});`}},
+ {id:"fullstack",name:"Full-stack counter",detail:"A web page and a local API. Open Terminal → Local full-stack preview.",files:{
+  "index.html":`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Counter</title>
+<style>body{font:16px system-ui;background:#121124;color:#f5f3ff;margin:0;display:grid;place-items:center;min-height:100vh}main{text-align:center;padding:24px}output{font-size:56px;display:block;margin:16px}button{padding:12px 20px;border:0;border-radius:12px;background:#bda8ff;color:#211742;font-weight:700}p{color:#c0b7d8;max-width:32ch}</style>
+</head><body><main><h1>Shared counter</h1><output id="total">0</output>
+<button type="button" id="add">Add one</button> <button type="button" id="clear">Reset</button>
+<p id="note">Open Terminal → Local full-stack preview and press Start.</p></main>
+<script>
+const note=document.getElementById("note");
+async function change(action) {
+  if(!window.qcLocalApi&&!document.URL.startsWith("http://127.0.0.1:"))return;
+  try {
+    const response=await fetch("/api/counter", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action})});
+    if(!response.ok)throw Error();
+    document.getElementById("total").textContent=(await response.json()).count;
+    note.textContent="Updated by the local API";
+  } catch { note.textContent="Start the local API from Terminal, then try again."; }
+}
+document.getElementById("add").onclick=()=>change("add");
+document.getElementById("clear").onclick=()=>change("reset");
+<\/script></body></html>`,
+  "server.js":`let count=0;
+async function handle(request) {
+  if(new URL(request.url).pathname!=="/api/counter")return new Response("Missing",{status:404});
+  if(request.method==="POST"){
+    const {action}=await request.json();
+    if(action==="reset")count=0;
+    else if(action==="add")count++;
+    else return new Response("Bad action",{status:400});
+  }
+  return Response.json({count});
+}
+if(typeof module!=="undefined")module.exports=handle;`,
+  "dev.cjs":`// Optional loopback-only development server for Node 24. Run: node dev.cjs
+const http=require("node:http"),fs=require("node:fs"),handle=require("./server.js");
+const origin="http://127.0.0.1:"+Number(process.env.PORT||3000);
+http.createServer(async (req,res)=>{
+  try {
+    if(req.headers.host!==new URL(origin).host||req.headers.origin&&req.headers.origin!==origin){res.writeHead(403).end();return;}
+    if(req.method==="GET"&&req.url==="/"){
+      res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});
+      res.end(fs.readFileSync(__dirname+"/index.html"));return;
+    }
+    if(req.url!=="/api/counter"||!["POST","GET"].includes(req.method)){res.writeHead(404).end();return;}
+    const chunks=[];let size=0;
+    for await(const chunk of req){size+=chunk.length;if(size>4000){res.writeHead(413).end();return;}chunks.push(chunk);}
+    const response=await handle(new Request(origin+req.url,{method:req.method,body:req.method==="POST"?Buffer.concat(chunks):undefined}));
+    res.writeHead(response.status,{"Content-Type":response.headers.get("content-type")||"text/plain"});
+    res.end(await response.text());
+  }catch{res.writeHead(400).end();}
+}).listen(Number(new URL(origin).port),"127.0.0.1",()=>console.log(origin));`
+ }},
  {id:"react",name:"React counter",detail:"A small React component with state and reset",files:{"src/App.jsx":`import React, {useState} from 'react';\nimport './style.css';\nexport default function App(){const [count,setCount]=useState(0);return <main><h1>React Counter</h1><p aria-live="polite">{count}</p><button onClick={()=>setCount(n=>n+1)}>Increment</button> <button onClick={()=>setCount(0)}>Reset</button></main>;}`,"src/style.css":`*{box-sizing:border-box}body{margin:0;background:#101629;color:#e9e8ff;font:16px/1.5 system-ui,sans-serif}main{max-width:460px;margin:10vh auto;padding:28px;text-align:center}p{font-size:48px;font-weight:800}button{min-height:44px;padding:10px 18px;border:0;border-radius:10px;background:#a78bfa;color:#1c1831;font-weight:700}`}}
 ];
 function createFromTemplate(template){

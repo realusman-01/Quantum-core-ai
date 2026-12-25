@@ -126,6 +126,11 @@ function rpc(actor,b){
   await tick(a);await liveStatus(a,/New revision available/);assert.equal(await a.locator('#code').inputValue(),'<h1>Owner unsaved draft</h1>');
   assert(!(await saved(a)).find(p=>p.id===ac.id).files['index.html'].includes('Editor shared update'));
   await a.locator('#liveCollabReview').click();await status(a,/Team workspaces ready/);
+  await a.getByRole('button',{name:'Compare with local files'}).click();
+  await a.locator('#sharedCompare').waitFor({state:'visible'});
+  assert.equal(await a.textContent('#compareLocal'),'<h1>Owner unsaved draft</h1>');
+  assert.equal(await a.textContent('#compareRemote'),'<h1>Editor shared update</h1>');
+  await a.click('#compareClose');
   assert(await a.locator('#teamPrepare').isDisabled());assert.match(await a.locator('#teamLocalState').textContent(),/New shared revision/);
   await a.getByRole('button',{name:'Open team revision as local copy'}).click();await status(a,/Local team copy saved/);
   const savedA=await saved(a);assert.equal(savedA.find(p=>p.id===ac.id).files['index.html'],'<h1>Owner unsaved draft</h1>');assert(savedA.some(p=>p.id!==ac.id&&p.files['index.html']==='<h1>Editor shared update</h1>'));

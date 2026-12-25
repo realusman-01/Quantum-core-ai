@@ -20,6 +20,7 @@ function liveShow(message,review=false){
 }
 function stopLiveCollaboration(message="",show=false){
  const s=liveCollab;liveCollab=null;if(s){clearInterval(s.timer);s.controller?.abort();}
+ $("draftOpen").hidden=true;
  $("liveCollabStatus").textContent="";$("liveCollabReview").hidden=true;$("liveCollabBar").hidden=true;
  if(show&&message)liveShow(message);
 }
@@ -47,6 +48,7 @@ async function liveHeartbeat(s){
   if(!response.ok){const e=Error("Live collaboration access or connection changed.");e.status=response.status;throw e;}
   if(!data||data.accountId!==s.account||data.scope!==s.scope||data.teamId!==s.teamId||data.projectId!==s.projectId||!teamId(data.revision)||!collabRoles.includes(data.role)||!Number.isInteger(data.activeCount)||data.activeCount<1||data.activeCount>9)throw Error("Live metadata could not be verified.");
   const changed=liveProjectLink(s.target)?.revision!==data.revision;
+  $("draftOpen").hidden=changed||!["owner","editor"].includes(data.role);
   liveShow("Live revision status ("+s.scope+") · "+data.activeCount+" active in last 25s · "+data.role+(changed?" · New revision available; your local draft was not changed.":" · Linked revision is current; publish local changes explicitly."),changed);
  }catch(e){
   if(!liveCurrent(s))return;

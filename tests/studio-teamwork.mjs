@@ -52,3 +52,28 @@ actor=C;r=await req({action:'team_read',teamId:T,projectId:P,revision:R});assert
 r=await req({action:'live_watch',scope:'team',teamId:T,projectId:P});assert.equal(r.status,404);
 r=await req({action:'team_publish',teamId:T,projectId:P,revision:R,name:'Shared',files:{a:'forged'}});assert.equal(r.status,403);
 console.log('Team/live API: verified account, exact identity, scope/role/request validation, quota, server-only RPC, credential rejection, CAS, no raw presence/file leakage PASS');
+const lease={action:'team_draft_ticket',scope:'team',teamId:T,projectId:P,revision:R,room:'a'.repeat(64)};
+assert.equal((await req(lease)).status,404);
+actor=A;
+const originalNow=Date.now;let now=1000000;Date.now=()=>now;
+try{
+ const owner=await (await req(lease)).json();
+ assert.match(owner.topic,/^[a-f0-9]{64}$/);assert.notEqual(owner.topic,owner.key);
+ assert.equal(owner.ttl,20000);
+ actor=B;
+ const editor=await (await req(lease)).json();
+ assert.equal(editor.key,owner.key);assert.equal(editor.topic,owner.topic);
+ now+=20000;
+ const renewed=await (await req(lease)).json();
+ assert.equal(renewed.topic,editor.topic);assert.notEqual(renewed.key,editor.key);
+ for(const extra of [{scope:'direct',teamId:null},{room:'b'.repeat(64)}]){
+  const other=await (await req({...lease,...extra})).json();
+  assert.notEqual(other.topic,editor.topic);assert.notEqual(other.key,renewed.key);
+ }
+ assert.equal((await req({...lease,revision:N})).status,409);
+ override={projectId:P,teamId:T,scope:'team',role:'viewer',revision:R,activeCount:2};
+ assert.equal((await req(lease)).status,403);
+ for(const extra of [{room:'bad'},{files:{}},{account:A}])assert.equal((await req({...lease,...extra})).status,400);
+ quota=101;assert.equal((await req(lease)).status,429);
+}finally{Date.now=originalNow;}
+console.log('Shared draft server: editor-only, scope isolation, key renewal, revision and quota passed');

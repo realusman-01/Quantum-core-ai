@@ -5,7 +5,7 @@ Edit the JavaScript sections here and run `npm run studio:sync`. Commit both the
 These sections share the surrounding entry point scope. They are assembled at development time so existing static hosting, browser tests and serverless handlers need no extra loader. Code outside the markers remains in the entry points.
 
 - studio.html uses storage, versions, preview, context and validation.
-- api/chat.js uses failures, routing, routeway, xkiro, inferaft and openrouter.
+- api/chat.js uses failures, routing, routeway, xkiro, inferaft, openrouter and quota.
 
 Run `npm test` for backend and context tests. The Studio regression workflow also runs every browser script. Browser tests use local fixtures and simulated providers. They do not verify production quotas or deployments.
 
@@ -345,14 +345,12 @@ starts or the project changes. Enable it for a single local static HTML,
 classic JavaScript and CSS Build to check a proposed patch before any workspace
 file is saved. The candidate runs in a short-lived, opaque-origin browser
 iframe, with empty temporary preview storage, no storage persistence, strict
-resource CSP and no user interaction. Up to 40 eligible files / 600 KB are
+resource CSP and no interaction by default. Up to 40 eligible files / 600 KB are
 considered, up to 15 changed files are reviewable, and a loading preview gets a
 650 ms error-observation window (2.5-second deadline when the browser remains
 responsive). Code that appears to require network, navigation, dynamic
 evaluation, modules, sensitive sources, and unsupported active resources is
-declined rather than changed automatically. Framework/React, server, terminal,
-package installation, and interaction checks are not covered by this opt-in
-increment; existing normal previews still work.
+declined rather than changed automatically. Framework/React, server, terminal and package installation are outside this startup check; existing normal previews still work.
 
 If startup fails with a bounded diagnostic and the failure can be assigned
 to exactly one already-proposed editable operation, Studio requests at most one
@@ -411,7 +409,7 @@ remove independent direct project grants or erase local/downloaded copies.
 Owners may revoke all invitations and members and rename teams. To change a member’s role, revoke and re-invite with the intended role. There is
 intentionally no irreversible team-data deletion action.
 
-The **Live updates** control works during local editing of a linked direct
+The **Live updates** monitor works during local editing of a linked direct
 or team copy. After explicit opt-in, it displays the latest revision and a
 count of authorized monitors active in the same direct/team context over the
 last 25 seconds. Every heartbeat checks the authenticated account, ban,
@@ -424,9 +422,7 @@ revocation, account/project switch, hidden-session expiry or failure.
 
 If a newer remote revision appears, the monitor shows **Review latest**.
 Opening the latest snapshot is a separate explicit action; never automatically
-replace a local draft or upload editor changes. This is near-live,
-revision-based collaboration with presence, **not** simultaneous character
-editing, cursor sharing, background file sync, or a CRDT merge engine.
+replace a local draft or upload editor changes. The monitor sends metadata only. Co-editing requires a separate opt-in as described below.
 
 Limits are three owned teams, five linked shared projects per team, eight
 team members per workspace and twenty incoming memberships per account.
@@ -459,3 +455,83 @@ Run `node tests/studio-teamwork.mjs`,
 `STUDIO_CHROMIUM_PATH=... node tests/studio-teamwork-ui.cjs`, and the full
 backend/browser regression checks. No production migrations or external
 provider changes are required for offline testing.
+
+## Compare and co-edit a shared file
+
+For a linked copy, **Compare with local files** loads the selected exact
+revision in Collaboration or Team workspaces. It displays changed, local-only
+and shared-only eligible text files. It never publishes, applies, or opens a
+new copy. The existing revision check still protects every publish.
+
+For simultaneous editing, two trusted owners or editors open the same file on
+the same direct or team link. Choose **Live updates**, then **Co-edit file**.
+Share a fresh room code privately. Enter the same code on both devices and
+choose **Join and share edits** on each. Identical starting text is required.
+Do not enter secrets. The temporary draft exchanges edits, including deleted
+text, with the other participating editors. It does not upload the original
+file, send drafts to a model, edit GitHub, or advance the shared revision.
+
+The existing server-only live RPC verifies membership, editor role and current
+revision before it issues each short-lived key. A SHA-256 fingerprint binds
+the invite, path and initial text. The server derives separate opaque topics
+and 20-second AES-GCM keys scoped by project, team, revision and fingerprint.
+Only encrypted edit packets travel through Supabase Realtime Broadcast.
+The topic alone conveys no edit key. Transport metadata and payload sizes
+are visible to the service. An existing participant can retain data already
+received and use an issued key until its epoch ends. This is a shared editor
+room, without proof of authorship of individual keystrokes.
+
+A replicated sequence identifies individual Unicode characters, orders
+concurrent inserts deterministically and deletes only observed characters.
+Updates batch at 500 ms and resynchronize on join and lease renewal. No durable
+message history is provided. A dropped final packet may not reach peers.
+Check the text before **Stop and review**, **Apply locally**, and a separate
+reviewed publication. Applying creates an undo checkpoint and respects prior
+opt-in cloud backup settings. Closing a draft discards unapplied edits.
+
+The session stops after five minutes, when hidden, on a failed access check,
+or on a connection error. A session uses the existing 100 live checks/hour
+budget with up to 30 key checks. Limits include 12,000 UTF-16 code units,
+360 change batches, a 24,000-unit operation log, 400 send attempts and
+2 MB of encoded outbound payload per participant. The new mode needs
+Web Crypto, the existing Supabase client and available Realtime Broadcast.
+It requires no new tables or OAuth scopes. If unavailable, use a private
+revision and compare copies. The browser regression uses isolated accounts
+and a simulated transport, with actual Web Crypto and rendering.
+
+## Staged interactions and visual layouts
+
+**Test click** adds one assertion to the next opt-in static Build check.
+Choose a unique enabled button ID outside a form, a result ID and expected
+text. The temporary frame clicks once and checks for a change to that text
+after 350 ms. Only allowlisted diagnostic codes and bounded locations reach
+the existing constrained repair path. Test fields and resulting DOM text
+are excluded from that payload. Describe the goal in the Build request.
+The same check runs after a repair and requires explicit review before apply.
+This is a short observation of untrusted project code, not proof of behavior.
+
+In Visual Builder, select one to eight contiguous supported siblings. Drag
+the first selected item or use the Move controls. Flow siblings can be
+wrapped as a responsive grid or vertical stack. Gaps containing comments,
+text, nested elements or another container break the selection. Structural
+edits still require an exact reviewed patch and reparse before local apply.
+
+## Local full-stack preview
+
+Choose **Templates → Full-stack counter**, then **Terminal → Local full-stack
+preview**. A static index.html can call fetch on local /api/ paths. Define
+an async handle(request) function returning a Response in server.js. It runs
+in a dedicated worker created by the temporary sandboxed frame. The bridge
+handles GET and JSON POST. No cloud terminal quota is consumed. There is no
+public port or provider credential. Use trusted code only. This browser
+preview cannot contain every form of navigation or browser resource abuse.
+
+The handler keeps state until Stop, Close, a project change, a timeout or the
+five-minute deadline. The client allows 60 requests, four outstanding at
+once, two seconds per response, 4 KB request bodies and 16 KB text or JSON
+responses. The existing cloud Node/Python terminal still has its own limits.
+
+The exported starter also runs on a developer machine with Node 24 via
+`node dev.cjs`. Open the printed loopback URL. The HTTP process serves the
+starter index.html and /api/counter until stopped. No dependencies, public
+hosting, persistent database or remote service are provisioned.

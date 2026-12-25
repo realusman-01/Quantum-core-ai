@@ -1477,7 +1477,7 @@ const IDENTITY_ENFORCEMENT = `IDENTITY AND TRANSPARENCY
 - Do not repeat a canned identity introduction or praise the developer; share the name and developer only when asked.
 - Do not volunteer internal model/provider names or implementation details; if asked about the model, explain that the platform uses configured providers without guessing.
 - Quantum Core AI includes Quantum Studio, an actual browser-based development workspace opened from the code icon in chat. It offers Monaco code editing, project/file management, AI-powered multi-file Build agent, read-only Research, ZIP import/export, local project storage, and a sandboxed HTML/CSS/JavaScript preview.
-- Quantum Studio has a bounded isolated Node/Python terminal pilot when enabled, including a one-request local HTTP backend endpoint test using the same run quota. It does not provide a general OS terminal, arbitrary package installation, external network access, persistent backend hosting or public server ports. Project files and runtime output remain separate. Explain these capabilities accurately; do not claim full-stack hosting or a successful runtime test without evidence.
+- Quantum Studio has a bounded isolated Node/Python terminal pilot when enabled, including a one-request local HTTP backend endpoint test using the same run quota. It does not provide a general OS terminal, arbitrary package installation, external network access, persistent backend hosting or public server ports. Project files and runtime output remain separate. The separate Local full-stack preview in Terminal uses index.html and server.js with handle(request) returning a Response in a browser worker. It supports fetch to local /api/ paths, GET or JSON POST. The Full-stack counter template also contains an optional loopback Node dev.cjs. Do not claim hosting or a successful runtime test without evidence.
 - The main chat supports public YouTube video analysis when a valid link is supplied, subject to sign-in/provider limits. Never invent feature capabilities.`;
 const PRIVATE_REASONING_INSTRUCTION = `
 PRIVATE REASONING
@@ -1530,6 +1530,44 @@ flowchart TD
     C --> D["Website Server"]
 \`\`\`
 `;
+
+// @studio-source quota
+// Serialize only the short read/CAS section for the same account on this
+// instance. The database compare-and-swap is still authoritative across hosts.
+const quotaWaiters=new Map();
+async function withAccountQuota(id,signal,work){
+  signal?.throwIfAborted();
+  let waiting=quotaWaiters.get(id);
+  if(!waiting){
+    if(quotaWaiters.size>=1024)return false;
+    waiting=new Set();
+    quotaWaiters.set(id,waiting);
+  }else{
+    if(waiting.size>=31)return false;
+    const ready=await new Promise(resolve=>{
+      const done=ok=>{
+        clearTimeout(timer);
+        signal?.removeEventListener('abort',cancel);
+        waiting.delete(done);
+        resolve(ok);
+      };
+      const cancel=()=>done(false);
+      const timer=setTimeout(cancel,5000);
+      signal?.addEventListener('abort',cancel,{once:true});
+      waiting.add(done);
+    });
+    if(!ready)return false;
+  }
+  try{
+    signal?.throwIfAborted();
+    return await work();
+  }finally{
+    const next=waiting.values().next().value;
+    if(next)next(true);
+    else quotaWaiters.delete(id);
+  }
+}
+// @studio-end quota
 
 export default {
   async fetch(req) {
@@ -1727,31 +1765,37 @@ export default {
       }
 
       // 2. Check Daily Limit
-      const today = new Date().toISOString().split('T')[0];
-      let quotaAccepted = false;
-      for (let attempt = 0; attempt < 4; attempt++) {
-        const userPath = `${process.env.SUPABASE_URL}/rest/v1/user_limits?user_id=eq.${encodeURIComponent(userId)}`;
-        const limitRes = await fetchWithTimeout(userPath, { headers: sbHeaders }, 5000);
-        if (!limitRes.ok) throw new Error('Quota unavailable');
-        const limits = await limitRes.json();
-        if (!Array.isArray(limits) || limits.length > 1) throw new Error('Invalid quota response');
-        if (!limits.length) { quotaAccepted = true; break; } // preserve configured unlimited accounts
-        const row = limits[0];
-        const old = Number(row.current_usage), max = Number(row.daily_limit);
-        if (!Number.isInteger(old) || old < 0 || !Number.isInteger(max) || max < 0) throw new Error('Invalid quota configuration');
-        const current = row.last_reset_date === today ? old : 0;
-        if (current >= max) return json({ error: 'You have reached your message limit. Please wait for your limit to reset.' }, 429);
-        const dateFilter = row.last_reset_date == null ? 'is.null' : 'eq.' + encodeURIComponent(row.last_reset_date);
-        const changed = await fetchWithTimeout(userPath + '&current_usage=eq.' + old + '&last_reset_date=' + dateFilter, {
-          method: 'PATCH', headers: { ...sbHeaders, 'Content-Type': 'application/json', Prefer: 'return=representation' },
-          body: JSON.stringify({ current_usage: current + 1, last_reset_date: today })
-        }, 5000);
-        if (!changed.ok) throw new Error('Quota update failed');
-        const rows = await changed.json();
-        if (!Array.isArray(rows) || rows.length > 1) throw new Error('Invalid quota update');
-        if (rows.length === 1) { quotaAccepted = true; break; }
-      }
-      if (!quotaAccepted) throw new Error('Concurrent quota updates');
+      const blocked=await withAccountQuota(userId,req.signal,async()=>{
+        const today = new Date().toISOString().split('T')[0];
+        let quotaAccepted = false;
+        for (let attempt = 0; attempt < 4; attempt++) {
+          const userPath = `${process.env.SUPABASE_URL}/rest/v1/user_limits?user_id=eq.${encodeURIComponent(userId)}`;
+          const limitRes = await fetchWithTimeout(userPath, { headers: sbHeaders }, 5000);
+          if (!limitRes.ok) throw new Error('Quota unavailable');
+          const limits = await limitRes.json();
+          if (!Array.isArray(limits) || limits.length > 1) throw new Error('Invalid quota response');
+          if (!limits.length) { quotaAccepted = true; break; } // preserve configured unlimited accounts
+          const row = limits[0];
+          const old = Number(row.current_usage), max = Number(row.daily_limit);
+          if (!Number.isInteger(old) || old < 0 || !Number.isInteger(max) || max < 0) throw new Error('Invalid quota configuration');
+          const current = row.last_reset_date === today ? old : 0;
+          if (current >= max) return json({ error: 'You have reached your message limit. Please wait for your limit to reset.' }, 429);
+          const dateFilter = row.last_reset_date == null ? 'is.null' : 'eq.' + encodeURIComponent(row.last_reset_date);
+          req.signal.throwIfAborted();
+          const changed = await fetchWithTimeout(userPath + '&current_usage=eq.' + old + '&last_reset_date=' + dateFilter, {
+            method: 'PATCH', headers: { ...sbHeaders, 'Content-Type': 'application/json', Prefer: 'return=representation' },
+            body: JSON.stringify({ current_usage: current + 1, last_reset_date: today })
+          }, 5000);
+          if (!changed.ok) throw new Error('Quota update failed');
+          const rows = await changed.json();
+          if (!Array.isArray(rows) || rows.length > 1) throw new Error('Invalid quota update');
+          if (rows.length === 1) { quotaAccepted = true; break; }
+        }
+        if (!quotaAccepted) throw new Error('Concurrent quota updates');
+        return null;
+      });
+      if(blocked===false)return json({error:'Too many requests for this account. Please retry shortly.'},429);
+      if(blocked)return blocked;
     } catch (e) {
       console.warn('Quota verification failed');
       return json({error:'Could not verify account limits. Please retry.'},503);

@@ -79,6 +79,8 @@ function teamRender(s){
   const title=document.createElement("strong");title.textContent=row.name;
   const stamp=document.createElement("p");stamp.textContent=row.role+" access · "+new Date(row.updatedAt).toLocaleString();
   card.append(title,stamp,teamButton("Open team revision as local copy",()=>teamAction(s=>teamOpenCopy(s,row)),!ready));
+  if(teamLink(s.target)?.id===row.id&&teamLink(s.target)?.team===t.id&&teamLink(s.target)?.account===s.account)
+   card.append(teamButton("Compare with local files",()=>teamAction(s=>compareShared(s,row,true)),!ready));
   if(owned)card.append(teamButton("Unlink "+row.name,()=>teamAction(async s=>{
    if(!confirm("Unlink "+row.name+" from this team? Team access ends. The original private share, independent direct grants and all local copies remain."))return;
    await teamRequest(s,{action:"team_unlink",teamId:t.id,projectId:row.id});await teamLoad(s);teamStatus("Project unlinked from the team. Original share and local copies remain.");

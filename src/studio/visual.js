@@ -119,12 +119,45 @@ function visualCanMove(items,from,to){
   for(let i=first;i<last;i++)if(items[i].nextStart!==items[i+1].start||items[i+1].prevStart!==items[i].start)return false;
   return true;
 }
+function visualRange(s,from=s.index){
+  if(!s?.items[from]?.structural)return 1;
+  return from===s.index?s.range||1:1;
+}
+function visualAdjacent(s,from,to){
+  const end=from+visualRange(s,from)-1;
+  return (to<from||to>end)&&visualCanMove(s.items,from,to)&&
+    (from===end||visualCanMove(s.items,from,end));
+}
+function visualWrap(s,kind){
+  const count=visualRange(s),first=s.items[s.index],last=s.items[s.index+count-1];
+  if(count<2||!visualCanMove(s.items,s.index,s.index+count-1)||!VISUAL_FLOW_PARENTS.has(first.parentTag))throw Error("Select two or more adjacent blocks outside a list.");
+  const css=kind==="grid"?"display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem":"display:flex;flex-direction:column;gap:1rem";
+  const open='<div style="'+css+'">',end=last.start+last.raw.length;
+  const expected=s.items.slice(s.index,s.index+count).map(item=>({start:item.start+open.length,raw:item.raw,parentTag:"div"}));
+  return visualPatch(s.source,first.start,end,open+s.source.slice(first.start,end)+"</div>",kind==="grid"?"Responsive columns":"Vertical stack",expected);
+}
+function visualRangeControls(s,locked){
+  const item=s.items[s.index],count=visualRange(s),select=$("visualRange");
+  let max=1;
+  while(max<8&&visualCanMove(s.items,s.index,s.index+max))max++;
+  select.replaceChildren(...Array.from({length:max},(_,i)=>new Option(i?"Next "+(i+1)+" blocks":"One block",String(i+1))));
+  select.value=String(count);select.disabled=locked||max===1;
+  $("visualGrid").disabled=$("visualStack").disabled=locked||count<2||!VISUAL_FLOW_PARENTS.has(item?.parentTag);
+  Array.from($("visualCanvas").children).forEach((node,i)=>node.classList.toggle("qc-range",!locked&&count>1&&i>=s.index&&i<s.index+count));
+}
+$("visualRange").onchange=()=>{
+ const s=visualSession;if(!s||s.busy||s.structure)return;
+ s.range=Number($("visualRange").value)||1;visualControls();
+ $("visualStatus").textContent=s.range>1?"Drag the first highlighted block or use the move buttons. Styles and text apply to the first block.":"One block selected.";
+};
+$("visualGrid").onclick=()=>stageVisual(()=>visualWrap(visualSession,"grid"));
+$("visualStack").onclick=()=>stageVisual(()=>visualWrap(visualSession,"stack"));
 function visualMovePatch(s,from,to,where){
-  if(!visualCanMove(s.items,from,to)||!["before","after"].includes(where))throw Error("Move blocks only within an uninterrupted group of supported siblings.");
-  const first=Math.min(from,to),last=Math.max(from,to),group=s.items.slice(first,last+1),gaps=[];
+  if(!visualAdjacent(s,from,to)||!["before","after"].includes(where))throw Error("Move blocks only within an uninterrupted group of supported siblings.");
+  const count=visualRange(s,from),first=Math.min(from,to),last=Math.max(from+count-1,to),group=s.items.slice(first,last+1),gaps=[];
   for(let i=0;i<group.length-1;i++)gaps.push(s.source.slice(group[i].start+group[i].raw.length,group[i+1].start));
-  const order=group.slice(),moved=order.splice(from-first,1)[0],target=s.items[to],dest=order.indexOf(target)+(where==="after"?1:0);
-  order.splice(dest,0,moved);
+  const order=group.slice(),moved=order.splice(from-first,count),target=s.items[to],dest=order.indexOf(target)+(where==="after"?1:0);
+  order.splice(dest,0,...moved);
   let replacement="",cursor=group[0].start;const expected=[];
   order.forEach((item,i)=>{expected.push({start:cursor,raw:item.raw,parentTag:item.parentTag});const part=item.raw+(gaps[i]||"");replacement+=part;cursor+=part.length;});
   const end=group.at(-1).start+group.at(-1).raw.length;
@@ -159,8 +192,9 @@ function visualControls(){
   }
   $("visualInsertBefore").disabled=$("visualInsertAfter").disabled=locked||!visualCanInsert(item,s.component);
   $("visualAddEnd").disabled=locked||s.append===null||s.component==="listitem";
-  $("visualMoveUp").disabled=locked||!visualCanMove(s.items,s.index,s.index-1);
-  $("visualMoveDown").disabled=locked||!visualCanMove(s.items,s.index,s.index+1);
+  visualRangeControls(s,locked);
+  $("visualMoveUp").disabled=locked||!visualAdjacent(s,s.index,s.index-1);
+  $("visualMoveDown").disabled=locked||!visualAdjacent(s,s.index,s.index+visualRange(s));
   $("visualDiscard").hidden=!s?.structure;
   $("visualText").disabled=locked||!item;
   $("visualStyle").disabled=locked||!item?.canStyle;
@@ -171,7 +205,7 @@ function visualClearDrag(){
   $("visualAddEnd").removeAttribute("data-drop");
 }
 function visualDropSide(event,button){const box=button.getBoundingClientRect();return event.clientY<box.top+box.height/2?"before":"after";}
-function visualCanDrop(s,drag,index){return drag?.kind==="component"?visualCanInsert(s.items[index],drag.key):drag?.kind==="move"&&visualCanMove(s.items,drag.from,index);}
+function visualCanDrop(s,drag,index){return drag?.kind==="component"?visualCanInsert(s.items[index],drag.key):drag?.kind==="move"&&visualAdjacent(s,drag.from,index);}
 function visualRenderCanvas(items,selected=-1,staged=false){
   const s=visualSession,canvas=$("visualCanvas"),scroll=canvas.scrollTop;
   canvas.replaceChildren();canvas.dataset.staged=String(staged);
@@ -230,7 +264,7 @@ function visualDraft(){
   return replacement;
 }
 function loadVisualSelection(index){
-  const s=visualSession,item=s.items[index];s.index=item?index:-1;
+  const s=visualSession,item=s.items[index];s.index=item?index:-1;s.range=1;
   visualRenderCanvas(s.items,s.index);
   $("visualText").value=item?.text||"";
   $("visualSize").value="";$("visualAlign").value="";$("visualTint").checked=false;
@@ -292,7 +326,7 @@ for(const button of $("visualPalette").querySelectorAll("[data-component]")){
 $("visualInsertBefore").onclick=()=>stageVisual(()=>visualInsertPatch(visualSession,visualSession.component,visualSession.index,"before"));
 $("visualInsertAfter").onclick=()=>stageVisual(()=>visualInsertPatch(visualSession,visualSession.component,visualSession.index,"after"));
 $("visualMoveUp").onclick=()=>stageVisual(()=>visualMovePatch(visualSession,visualSession.index,visualSession.index-1,"before"));
-$("visualMoveDown").onclick=()=>stageVisual(()=>visualMovePatch(visualSession,visualSession.index,visualSession.index+1,"after"));
+$("visualMoveDown").onclick=()=>stageVisual(()=>visualMovePatch(visualSession,visualSession.index,visualSession.index+visualRange(visualSession),"after"));
 $("visualAddEnd").onclick=()=>stageVisual(()=>visualInsertPatch(visualSession,visualSession.component,-1,"end"));
 $("visualAddEnd").ondragover=e=>{const s=visualSession;if(!s||s.structure||s.busy||s.append===null||s.drag?.kind!=="component"||s.drag.key==="listitem")return;e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect="copy";$("visualAddEnd").dataset.drop="after";};
 $("visualAddEnd").ondragleave=()=>$("visualAddEnd").removeAttribute("data-drop");

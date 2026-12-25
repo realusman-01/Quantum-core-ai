@@ -53,7 +53,7 @@ load regression command, not a production deployment benchmark.
 | Held-provider / larger contexts | All 32 held-provider and 16 large-context responses correct; at least 16 observed simultaneous local HTTP requests in held wave; no cross-request results or output-limit error. Request and response caps respected. |
 | Fallback / Ask | All 16 injected one-provider failures recover on a second mock attempt with one quota increment; all 12 attempted Ask edits discarded. |
 | Abuse | Rotating 40 guest IDs behind one trusted mock IP: exactly 25 allowed, 15 HTTP 429; one guest ID with 12 requests: exactly 5 allowed, 7 HTTP 401. No provider calls after refusal. The hashed IP bucket does not expose the address. |
-| Authenticated quota race | At least one and at most seven accepted under a 7-message quota and 24 simultaneous requests; persisted mock quota and provider calls equal accepted requests. Others fail with 429 or fail-closed 503, never overspend. Contention errors are measured, not treated as healthy throughput. |
+| Authenticated quota race | With a limit of seven and 24 concurrent requests on one instance, expect seven HTTP 200, 17 HTTP 429, seven durable updates and seven provider calls. |
 | Outage and malformed inputs | All 12 quota-outage requests return 503 with zero provider calls; oversized/invalid-auth requests return 413/401 without quota/model invocation. |
 | Collaboration | 20 simultaneous attempts to publish the same revision: exactly one confirmation, 19 conflicts; viewers may read but not write, outsiders cannot read. A 56-request same-owner burst respects the 50-write scope limit; forged/protected/oversized inputs are rejected before RPC. Atomicity is modeled by the mock, not proof of actual database concurrency. |
 | Cancellation | All eight in-flight direct-handler mock provider calls abort without fallback. |
@@ -63,11 +63,37 @@ load regression command, not a production deployment benchmark.
 The timing thresholds are intentionally generous **local regression guardrails**,
 not real-world service-level objectives. Timing variation alone on different
 machines is not proof of a defect. Status codes, one-write/CAS and isolation
-assertions are the meaningful safety criteria. The authenticated quota race
-explicitly tolerates fail-closed 503 under contention and reports them for a
-future improvement; it is not an assertion that 503 is desirable.
+assertions are the meaningful safety criteria. A separate quota-outage wave must still return 503.
 
-## Recorded local run
+## Same-account contention and database tests
+
+A bounded FIFO now serializes the short quota read and conditional update per
+account within one server instance. Up to 31 requests wait for up to five
+seconds. At capacity the server returns 429. The database still enforces the
+conditional update across instances. Unverifiable quota state still fails
+closed. The queue holds neither model work nor response streams.
+
+The 437-request local regression now expects the 24-request quota wave to use
+24 reads and seven conditional writes. The original run below documents the
+baseline before the change. Results on multiple hosts can differ.
+
+### Disposable PostgreSQL test
+
+Use a non-root account with Node 24, PostgreSQL binaries on PATH (initdb,
+pg_ctl and postgres) and the pg package available locally. Run
+`npm run test:postgres`. The script creates an isolated directory and
+password-protected loopback cluster on an ephemeral port. It checks that
+the server data directory matches the fresh cluster, loads the two sharing
+migrations and the repository's two role and access suites, then opens 20
+independent connections. Ten waves race direct and team publishes for the
+same revision. Each must produce exactly one commit, 19 conflicts and an
+identical winner on readback. The process stops the temporary database and
+removes its directory on completion. It accepts no remote database URL.
+
+This tests actual PostgreSQL locking and permissions with synthetic users.
+The hosted Auth, Realtime and PostgREST layers require separate verification.
+
+## Historical local run before queueing
 
 Executed against the completed Phase 16 combined checkout (isolated copy), on
 2026-12-25 Pakistan local date. **PASS**. Runtime Node v24.24.0, Linux x64, 9

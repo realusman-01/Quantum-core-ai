@@ -84,6 +84,8 @@ function collabRender(s){
    }),!ready));
   }else{
    box.append(collabButton("Open latest as local copy",()=>collabAction(s=>collabOpenCopy(s,row)),!ready));
+   if(collabLink(s.target)?.id===row.id&&collabLink(s.target)?.account===s.account)
+    box.append(collabButton("Compare with local files",()=>collabAction(s=>compareShared(s,row,false)),!ready));
    if(row.role==="owner")box.append(collabButton(row.id===s.selected?"Managing members":"Manage members",()=>collabAction(async s=>{
     s.selected=row.id;s.members=null;await collabReadMembers(s);
    }),!ready));
