@@ -6,6 +6,7 @@ const integrationCards=[
  {id:"figma",label:"Figma",description:"Inspect a chosen design file's structure, layout and appearance. No comments or raw design text.",setupUrl:"https://www.figma.com/developers/apps",dashboard:"https://www.figma.com/files/",authOrigin:"https://www.figma.com",authPath:"/oauth",locatorLabel:"Figma file link or key",locatorRequired:true,locatorPlaceholder:"https://www.figma.com/design/…"},
  {id:"cloudflare",label:"Cloudflare",description:"Authorized domain zones and DNS record types. No DNS changes or raw record targets.",setupUrl:"https://developers.cloudflare.com/fundamentals/oauth/create-an-oauth-client/",dashboard:"https://dash.cloudflare.com/",authOrigin:"https://dash.cloudflare.com",authPath:"/oauth2/auth"}
 ];
+const integrationPausedMessage="Sentry connection is temporarily unavailable due to a provider authorization issue. No action is needed. Please check back later.";
 const integrationContextMarker="[Studio integration context: review only]";
 let integrationJob=null,integrationStates=new Map(),integrationId="supabase",integrationOverview=null,integrationRows=[],integrationOwner=null,integrationContextUsed=false;
 function stopIntegrationJob(){integrationJob?.controller.abort();integrationJob=null;}
@@ -20,12 +21,12 @@ async function integrationRequest(body,signal){
 }
 function renderIntegrationCard(){
  const card=integrationCards.find(c=>c.id===integrationId),state=integrationStates.get(card.id)||{};$("sbWritePanel").hidden=card.id!=="supabase";
- for(const button of $("integrationProviders").querySelectorAll("button")){const id=button.dataset.provider,s=integrationStates.get(id);button.classList.toggle("selected",id===card.id);button.setAttribute("aria-pressed",String(id===card.id));button.querySelector("small").textContent=s?.connected?"Connected":s?.configured?"Ready to connect":integrationStates.has(id)?"Setup pending":"Not checked";}
+ for(const button of $("integrationProviders").querySelectorAll("button")){const id=button.dataset.provider,s=integrationStates.get(id);button.classList.toggle("selected",id===card.id);button.setAttribute("aria-pressed",String(id===card.id));button.querySelector("small").textContent=s?.connected?"Connected":s?.authorizationPaused?"Temporarily unavailable":s?.configured?"Ready to connect":integrationStates.has(id)?"Setup pending":"Not checked";}
  $("integrationTitle").textContent=card.label;$("integrationDescription").textContent=card.description;$("integrationDashboard").href=card.dashboard;$("integrationSetup").href=card.setupUrl;
- $("integrationConnect").hidden=!state.configured||state.connected;$("integrationDisconnect").hidden=!state.connected;
+ $("integrationConnect").hidden=!state.configured||state.connected||state.authorizationPaused;$("integrationDisconnect").hidden=!state.connected;
  $("integrationReadPanel").hidden=!state.connected;
  const locLabel=state.locatorLabel||card.locatorLabel;$("integrationLocatorLabel").hidden=!locLabel;$("integrationLocatorTitle").textContent=locLabel||"Resource locator";$("integrationLocator").placeholder=String(state.locatorPlaceholder||card.locatorPlaceholder||"").slice(0,150);
- $("integrationStatus").textContent=state.connected?"Connected for this browser session. Choose an authorized resource to read metadata.":state.configured?"Connect and approve the specific read-only resources you choose.":integrationStates.has(card.id)?"The app owner must register a read-only authorization app before this connection can activate.":"Check account connection status. Sign-in is required.";
+ $("integrationStatus").textContent=state.connected?(state.authorizationPaused?"Connected for this browser session. New Sentry connections are temporarily unavailable.":"Connected for this browser session. Choose an authorized resource to read metadata."):state.authorizationPaused?integrationPausedMessage:state.configured?"Connect and approve the specific read-only resources you choose.":integrationStates.has(card.id)?"The app owner must register a read-only authorization app before this connection can activate.":"Check account connection status. Sign-in is required.";
  $("integrationInspect").disabled=!$("integrationResource").value;
  for(const id of ["integrationRefresh","integrationLocator","integrationResource","integrationConnect","integrationDisconnect","integrationList","integrationDraft"])$(id).disabled=false;
 }
@@ -41,7 +42,7 @@ async function refreshIntegrationCatalog(){return integrationAction(async(job,cu
  $("integrationStatus").textContent="Checking configured connections…";
  const data=await integrationRequest({action:"integration_catalog"},job.controller.signal);if(!current())return;
  if(!Array.isArray(data.providers))throw Error("Invalid account connection response.");
- integrationStates=new Map(data.providers.filter(s=>integrationCards.some(c=>c.id===s?.id)).map(s=>[s.id,{configured:s.configured===true,connected:s.connected===true,locatorLabel:typeof s.locatorLabel==="string"?s.locatorLabel.slice(0,100):null,locatorPlaceholder:typeof s.locatorPlaceholder==="string"?s.locatorPlaceholder.slice(0,150):null,locatorRequired:s.locatorRequired===true}]));
+ integrationStates=new Map(data.providers.filter(s=>integrationCards.some(c=>c.id===s?.id)).map(s=>[s.id,{configured:s.configured===true,connected:s.connected===true,authorizationPaused:s.id==="sentry"&&s.authorizationPaused===true,locatorLabel:typeof s.locatorLabel==="string"?s.locatorLabel.slice(0,100):null,locatorPlaceholder:typeof s.locatorPlaceholder==="string"?s.locatorPlaceholder.slice(0,150):null,locatorRequired:s.locatorRequired===true}]));
  resetIntegrationSelection();renderIntegrationCard();
  });}
 function selectIntegration(id){if(!integrationCards.some(c=>c.id===id)||writeJob?.executing)return;stopIntegrationJob();resetSupabaseWrite();integrationId=id;resetIntegrationSelection();$("integrationLocator").value="";renderIntegrationCard();}
@@ -51,7 +52,7 @@ async function openStudioIntegrations(){
  if(requested||status||writeStatus){url.searchParams.delete("integration");url.searchParams.delete("integrationStatus");url.searchParams.delete("supabaseWriteStatus");window.history.replaceState(null,"",url.href);}
  closeIntegrationView();if(integrationCards.some(c=>c.id===requested))integrationId=requested;
  renderIntegrationCard();$("integrationDialog").showModal();await refreshIntegrationCatalog();
- if(status==="authorization-failed"&&$("integrationDialog").open)$("integrationStatus").textContent="Authorization was not completed. Reconnect and approve only the listed read-only permissions.";
+ if(status==="authorization-failed"&&$("integrationDialog").open&&!integrationStates.get(integrationId)?.authorizationPaused)$("integrationStatus").textContent="Authorization was not completed. Reconnect and approve only the listed read-only permissions.";
  if(writeStatus&&integrationId==="supabase"&&$("integrationDialog").open){$("sbWritePanel").open=true;await refreshSupabaseWrite();if(writeStatus!=="connected")$("sbWriteStatus").textContent="Write authorization was not completed. Use only the separate write app and choose exactly one project.";}
 }
 for(const card of integrationCards){const button=document.createElement("button"),name=document.createElement("strong"),small=document.createElement("small");button.type="button";button.className="btn integration-card";button.dataset.provider=card.id;button.setAttribute("aria-pressed","false");name.textContent=card.label;small.textContent="Not checked";button.append(name,small);button.onclick=()=>{selectIntegration(card.id);if(!integrationStates.has(card.id))refreshIntegrationCatalog();};$("integrationProviders").append(button);}
@@ -61,6 +62,7 @@ $("integrationDialog").addEventListener("cancel",e=>{if(writeJob?.executing)e.pr
 $("integrationDialog").addEventListener("close",closeIntegrationView);
 $("integrationRefresh").onclick=refreshIntegrationCatalog;
 $("integrationConnect").onclick=()=>integrationAction(async(job,current)=>{
+ if(integrationStates.get(job.id)?.authorizationPaused)throw Error(integrationPausedMessage);
  if(!save())throw Error("Save your workspace before connecting an account.");await flushWorkspace();
  const result=await integrationRequest({action:"integration_authorize",provider:job.id},job.controller.signal);if(!current())return;
  const card=integrationCards.find(c=>c.id===job.id),url=new URL(result.authorizeUrl);
