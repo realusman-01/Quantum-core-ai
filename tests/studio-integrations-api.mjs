@@ -49,6 +49,16 @@ r=await post('integration_catalog','',{},'',true,'https://evil.invalid');assert.
 assert((await catalog('')).every(x=>!x.configured&&!x.connected));
 assert.equal((await post('integration_authorize','figma')).status,503);
 for(const [a,b] of Object.values(env)){process.env[a]='synthetic-client-id';process.env[b]='synthetic-client-secret-12345';}
+delete process.env.SENTRY_STUDIO_AUTHORIZATION_ENABLED;
+const pausedCatalog=await catalog('');
+assert.equal(pausedCatalog.find(x=>x.id==='sentry').configured,true);
+assert.equal(pausedCatalog.find(x=>x.id==='sentry').authorizationPaused,true);
+assert(pausedCatalog.filter(x=>x.id!=='sentry').every(x=>x.authorizationPaused===false));
+const pausedCount=calls.filter(c=>!c.url.includes('mock.invalid')).length;
+r=await post('integration_authorize','sentry');assert.equal(r.status,503);assert.match((await r.json()).error,/temporarily unavailable/);assert.equal(r.headers.get('set-cookie'),null);
+assert.equal(calls.filter(c=>!c.url.includes('mock.invalid')).length,pausedCount);
+process.env.SENTRY_STUDIO_AUTHORIZATION_ENABLED='true';
+assert.equal((await catalog('')).find(x=>x.id==='sentry').authorizationPaused,false);
 const sessions={},refs={};
 for(const id of providers){
  r=await post('integration_authorize',id);assert.equal(r.status,200,await r.clone().text());const data=await r.json(),u=new URL(data.authorizeUrl);assert.equal(u.searchParams.get('redirect_uri'),BASE+'?provider='+id);assert.equal(u.searchParams.get('code_challenge_method'),'S256');assert(!JSON.stringify(data).includes('synthetic-client-secret'));
@@ -63,6 +73,16 @@ for(const id of providers){
  count=calls.filter(c=>!c.url.includes('mock.invalid')).length;r=await post('integration_inspect',id,{ref:refs[id]+'A'},sessions[id]);assert.equal(r.status,403);assert.equal(calls.filter(c=>!c.url.includes('mock.invalid')).length,count);
  user='account-B';assert.equal((await catalog(sessions[id])).find(x=>x.id===id).connected,false);assert.equal((await post('integration_list',id,{locator},sessions[id])).status,401);user='account-A';
 }
+// A pause after a transaction was started must not exchange its code, but
+// a previously established owner-bound read session remains intact.
+r=await post('integration_authorize','sentry');const pendingSentry=new URL((await r.json()).authorizeUrl),pendingCookie=r.headers.get('set-cookie').split(';')[0];
+delete process.env.SENTRY_STUDIO_AUTHORIZATION_ENABLED;
+let pauseCallbackCount=calls.length;
+r=await handler.fetch(new Request(BASE+'?provider=sentry&code=test-code&state='+pendingSentry.searchParams.get('state'),{headers:{cookie:pendingCookie}}));
+assert.match(r.headers.get('location'),/provider-paused/);assert.equal(calls.length,pauseCallbackCount);assert(r.headers.getSetCookie().every(c=>!c.startsWith('__Host-qc_integ_sentry_session=')));
+assert.equal((await catalog(sessions.sentry)).find(x=>x.id==='sentry').connected,true);
+assert.equal((await post('integration_list','sentry',{},sessions.sentry)).status,200);
+process.env.SENTRY_STUDIO_AUTHORIZATION_ENABLED='true';
 const all=Object.values(sessions).join('; ');assert.equal((await catalog(all)).filter(x=>x.connected).length,4);
 assert.equal((await post('integration_inspect','cloudflare',{ref:refs.supabase},all)).status,403);
 revoked=true;assert.equal((await post('integration_inspect','supabase',{ref:refs.supabase},all)).status,403);revoked=false;
