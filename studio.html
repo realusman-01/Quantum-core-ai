@@ -669,6 +669,15 @@ html,body{background:var(--bg);font-family:Inter,ui-sans-serif,system-ui,-apple-
 @media(max-height:620px){#side .tree{min-height:85px}#side .side-foot{flex-basis:58%;max-height:58%;min-height:112px;padding:7px 8px}#side .file-help-project-row .project-name{padding-block:5px}.studio-tools-heading>div{gap:1px}}
 #center .toolbar .btn[aria-pressed="true"],.toolbar #codeTab[aria-pressed="true"],.toolbar #previewTab[aria-pressed="true"],.toolbar #splitToggle[aria-pressed="true"]{background:#302743;border-color:#6e5a93;color:#f2e9ff}
 @media(min-height:660px){#right .intro{margin:10px 12px 3px;padding:12px;border:1px solid #35394c;border-left:3px solid #9e83ec;border-radius:10px;background:linear-gradient(125deg,#25223a,#191c27 67%)}#right .intro strong{margin-top:5px;font-size:15px}#right .intro p{margin:5px 0 0;line-height:1.5}#right .agent-capabilities{margin-top:8px}#right .intro .live-dot{width:6px;height:6px}}
+/* Mobile and compact screens use a single outer scroll for all tool rows.
+   A bounded file list may scroll independently, but it chains into the panel. */
+@media(max-width:900px),(max-height:620px){
+ #side{overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+ #side .head,#side .file-help-project-row,#side .filter-bar,#side #githubBadge{flex-shrink:0}
+ #side .tree{flex:0 0 auto;min-height:85px;max-height:min(34dvh,280px);overflow-y:auto;overscroll-behavior-y:auto}
+ #side .side-foot{flex:0 0 auto;min-height:0;max-height:none;overflow:visible;overscroll-behavior:auto;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+}
+#dialogSubmit:disabled{opacity:.45;cursor:not-allowed}
 @media(prefers-reduced-motion:reduce){.studio-tool-group>summary::before{transition:none}}
 
 </style></head><body><div class="app" inert>
@@ -695,7 +704,7 @@ html,body{background:var(--bg);font-family:Inter,ui-sans-serif,system-ui,-apple-
 <dialog id="workspaceDialog" class="workspace-dialog" aria-labelledby="dialogTitle" aria-describedby="dialogDescription">
  <form id="workspaceDialogForm" novalidate>
   <h2 id="dialogTitle"></h2><p id="dialogDescription"></p>
-  <label id="dialogField" for="dialogInput"><span id="dialogLabel"></span><input id="dialogInput" type="text" autocomplete="off" spellcheck="false" aria-describedby="dialogError"></label>
+  <label id="dialogField" for="dialogInput"><span id="dialogLabel"></span><input id="dialogInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="dialogError"></label>
   <p id="dialogError" class="dialog-error" role="alert" hidden></p>
   <div class="dialog-actions"><button type="button" class="btn" id="dialogCancel">Cancel</button><button type="submit" class="btn primary" id="dialogSubmit">Save</button></div>
  </form>
@@ -1026,7 +1035,7 @@ const studioFileToolHelp={
   rename:["Rename project",["Select the project, tap Rename project and enter a new display name.","Confirm the rename; existing files remain unchanged."],"This changes the local display name, not a GitHub repository or cloud backup name."],
   renameFile:["Rename file",["Open the file you want to rename, then tap Rename file.","Enter its new relative path and confirm. Update imports, links and other references to the old path if needed."],"The file contents stay unchanged; remote repositories are not automatically updated."],
   deleteFile:["Delete file",["Select the correct file, tap Delete file and read the confirmation carefully.","Export a backup or save a checkpoint first if needed, then confirm only if you intend to remove it."],"This local deletion cannot be undone with the normal Delete action. At least one file must remain."],
-  delete:["Delete project",["Select the correct project and export a backup first if you need it.","Tap Delete project, review the name and file count, and confirm only if you intend to remove the local project."],"This cannot be undone. It does not delete separate cloud backups, shared projects or GitHub repositories."]
+  delete:["Delete project",["Select the correct project and export a backup first if you need it.","Tap Delete project, review the name and file count, then type the exact case-sensitive project name. The Delete project button only enables when it matches."],"This cannot be undone. It does not delete separate cloud backups, shared projects or GitHub repositories."]
 };
 function initStudioFileHelp(){
   const dialog=$("fileHelpDialog"),title=$("fileHelpTitle"),steps=$("fileHelpSteps"),note=$("fileHelpNote");
@@ -1389,6 +1398,10 @@ function activateSection(section,persist=true){
   if(persist){try{localStorage.setItem(ACTIVE_SECTION_KEY,section)}catch(e){}}
 }
 let dialogAction=null,dialogTrigger=null,dialogSaving=false;
+function syncWorkspaceDialogSubmit(){
+  const required=dialogAction?.confirmText;
+  $("dialogSubmit").disabled=dialogSaving||(typeof required==="string"&&$("dialogInput").value!==required);
+}
 function dialogFailure(message){$("dialogError").textContent=message;$("dialogError").hidden=false;$("dialogInput").setAttribute("aria-invalid","true")}
 function openWorkspaceDialog(options){
   const dialog=$("workspaceDialog"),field=$("dialogField"),input=$("dialogInput");
@@ -1398,17 +1411,18 @@ function openWorkspaceDialog(options){
   field.hidden=!options.label;input.disabled=!options.label;input.value=options.value||"";input.maxLength=options.maxLength||180;$("dialogLabel").textContent=options.label||"";
   $("dialogError").textContent="";$("dialogError").hidden=true;input.removeAttribute("aria-invalid");
   $("dialogSubmit").textContent=options.submit||"Save";$("dialogSubmit").className="btn "+(options.danger?"danger":"primary");
-  dialog.showModal();
+  syncWorkspaceDialogSubmit();dialog.showModal();
   if(options.label){input.focus();if(options.value)input.select();}else $("dialogCancel").focus();
 }
 function closeWorkspaceDialog(){const trigger=dialogTrigger;dialogAction=null;dialogTrigger=null;$("workspaceDialog").close();requestAnimationFrame(()=>{const fallback=document.querySelector("[data-tab].active");if(trigger&&trigger.isConnected&&trigger.getClientRects().length)trigger.focus();else if(fallback&&fallback.getClientRects().length)fallback.focus();else $("projectSelect").focus();})}
 $("dialogCancel").onclick=()=>{if(!dialogSaving)closeWorkspaceDialog()};
 $("workspaceDialog").addEventListener("cancel",event=>{event.preventDefault();if(!dialogSaving)closeWorkspaceDialog()});
-$("dialogInput").oninput=()=>{$("dialogError").hidden=true;$("dialogInput").removeAttribute("aria-invalid")};
+$("dialogInput").oninput=()=>{$("dialogError").hidden=true;$("dialogInput").removeAttribute("aria-invalid");syncWorkspaceDialogSubmit()};
 $("workspaceDialogForm").onsubmit=async event=>{
   event.preventDefault();if(!dialogAction||dialogSaving)return;
   try{
     const options=dialogAction,value=options.label?$("dialogInput").value:"";
+    if(typeof options.confirmText==="string"&&value!==options.confirmText)throw Error("Type the exact project name to confirm deletion.");
     const validated=options.validate?options.validate(value):value;
     const message=options.action(validated);
     if(writing){
@@ -1420,7 +1434,7 @@ $("workspaceDialogForm").onsubmit=async event=>{
     if(storageConflict)closeWorkspaceDialog();
     else dialogFailure(error.message||"Unable to complete this action.");
   }finally{
-    dialogSaving=false;$("dialogSubmit").disabled=false;$("dialogCancel").disabled=false;
+    dialogSaving=false;syncWorkspaceDialogSubmit();$("dialogCancel").disabled=false;
     $("dialogInput").disabled=!dialogAction?.label;
   }
 };
@@ -1438,9 +1452,9 @@ function renameProject(){
   }});
 }
 function deleteCurrentProject(){if(githubBusy){toast("Wait for the GitHub operation before deleting a project.");return;}
-  if(projects.length<2)return toast("Keep at least one project");const target=project;
-  openWorkspaceDialog({title:"Delete project?",description:'Delete "'+target.name+'" and all '+Object.keys(target.files).length+' files from this browser? This cannot be undone. Export a backup first if needed.',submit:"Delete project",danger:true,action:()=>{
-    if(project!==target||projects.length<2)throw Error("Project changed. Cancel and try again.");save();const remaining=projects.filter(p=>p!==target);persistProjects(remaining);
+  if(projects.length<2)return toast("Keep at least one project");const target=project,expectedName=String(target.name);
+  openWorkspaceDialog({title:"Delete project?",description:'Delete "'+expectedName+'" and all '+Object.keys(target.files).length+' files from this browser? This cannot be undone. Export a backup first if needed. Type the exact project name (case-sensitive) to confirm. Cloud backups and GitHub repositories stay unchanged.',label:"Type the exact project name",value:"",maxLength:Math.max(60,expectedName.length),confirmText:expectedName,submit:"Delete project",danger:true,action:entered=>{
+    if(project!==target||projects.length<2||target.name!==expectedName||entered!==expectedName||githubBusy)throw Error("Project or operation changed. Cancel and try again.");if(!save())throw Error("Could not save the current workspace. Export a backup before deleting.");const remaining=projects.filter(p=>p!==target);persistProjects(remaining);
     resetPreview();previewStorage.delete(target);agentStates.delete(target.id);projects=remaining;project=projects[0];switchAgentState();file=Object.keys(project.files)[0];render();openFile(file);save();return "Project deleted";
   }});
 }
