@@ -50,3 +50,28 @@ process.env.VERCEL_ENV='preview';const ok=await upload.fetch(formReq('%PDF-1.7\n
 process.env.VERCEL_ENV='production';const fresh=await upload.fetch(formReq('%PDF-1.7\n',guest.id));assert.equal(fresh.status,200);const freshResult=await fresh.json();assert.match(freshResult.pathname,/^quantum-pdfs\/ret7v1-\d{13}-x\.pdf$/);assert.equal(freshResult.retentionDays,7);assert(verifyPdfReference(freshResult.reference,freshResult.pathname,guest));assert(!verifyPdfReference(freshResult.reference,freshResult.pathname,user));assert.equal(stored,2);
 console.log('PASS: endpoint auth, banned session, invalid bearer, durable quota key/rate failure, title/image/TTS protection, retired diagnostic, PDF validation and signed ownership.');
 } finally { try { unlinkSync(mockPath); } catch {} }
+
+// Homepage personalization is opt-in; the server receives only coarse topic
+// enums and can return only six distinct reviewed catalog IDs.
+let suggestionCalls=0,quotaCalls=[],mockIds=['python','api','code-review','webapp','study','summary'],suggestCount=1,globalCount=1,anonymous=false;
+globalThis.fetch=async(url,opts)=>{
+ if(url.includes('/auth/v1/user'))return Response.json({id:'verified-home-user',is_anonymous:anonymous});
+ if(url.includes('/blocked_users'))return Response.json([]);
+ if(url.includes('/rpc/consume_guest_message')){const bucket=JSON.parse(opts.body).p_guest_id;quotaCalls.push(bucket);return Response.json(bucket.includes('home-suggestions-global')?globalCount:suggestCount);}
+ if(url.includes('generativelanguage')){suggestionCalls++;const b=JSON.parse(opts.body);assert.match(b.contents[0].parts[0].text,/categories: coding/);assert(!b.contents[0].parts[0].text.includes('private-user-message'));return Response.json({candidates:[{content:{parts:[{text:JSON.stringify(mockIds)}]}}]});}
+ throw Error('unexpected fetch');
+};
+async function recommend(body,headers={authorization:'Bearer test'}){const r=response();await title(request(body,headers),r);return r;}
+const topicBody={action:'recommendations',topics:['coding']};
+assert.equal((await recommend({...topicBody,prompt:'private-user-message'})).code,400);
+assert.equal((await recommend({action:'recommendations',topics:['private-user-message']})).code,400);
+assert.equal((await recommend(topicBody,{})).code,401);
+anonymous=true;assert.equal((await recommend(topicBody)).code,401);anonymous=false;
+assert.equal(suggestionCalls,0);
+const recommendation=await recommend(topicBody);assert.equal(recommendation.code,200);assert.deepEqual(recommendation.data.ids,mockIds);assert.equal(suggestionCalls,1);assert.equal(quotaCalls.length,2);
+suggestCount=2;assert.equal((await recommend(topicBody)).code,429);assert.equal(suggestionCalls,1);suggestCount=1;
+globalCount=21;assert.equal((await recommend(topicBody)).code,429);assert.equal(suggestionCalls,1);globalCount=1;
+mockIds=['python','api','code-review','webapp','study','bad-ID'];assert.equal((await recommend(topicBody)).code,502);
+mockIds=['python','python','code-review','webapp','study','summary'];assert.equal((await recommend(topicBody)).code,502);
+mockIds=['email','rewrite','story','translate','study','summary'];assert.equal((await recommend(topicBody)).code,502);
+console.log('PASS: homepage enum-only input and verified-account gate, per-account and global quota, safe AI ID validation and malformed/irrelevant rejection.');
