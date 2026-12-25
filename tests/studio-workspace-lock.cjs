@@ -17,7 +17,7 @@ try{
   await a.locator('#code').fill('latest saved value');await a.waitForFunction(k=>JSON.parse(localStorage.getItem(k))?.[0].files['index.html']==='latest saved value',key);
   await b.close({runBeforeUnload:true});assert.equal((await stored())[0].files['index.html'],'latest saved value');
   const b2=await c.newPage();await b2.goto('https://qa.invalid/studio.html');await b2.locator('#workspaceLockDialog').waitFor({state:'visible'});
-  await a.close();await b2.locator('#workspaceReload').click();await b2.locator('#workspaceLockDialog').waitFor({state:'hidden'});
+  await a.close();await b2.locator('#workspaceReload').click();await b2.locator('#workspaceLockDialog').waitFor({state:'hidden'});await b2.waitForFunction(()=>!document.querySelector('.app').inert);
   if(width===390&&await b2.locator('#side').evaluate(e=>e.classList.contains('open')))await b2.locator('#closeFiles').click();
   assert.equal(await b2.locator('#code').inputValue(),'latest saved value');
   // Simulate an older version of Studio not respecting the Web Lock.

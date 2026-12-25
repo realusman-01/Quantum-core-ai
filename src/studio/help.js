@@ -20,7 +20,7 @@ const studioFileToolHelp={
   rename:["Rename project",["Select the project, tap Rename project and enter a new display name.","Confirm the rename; existing files remain unchanged."],"This changes the local display name, not a GitHub repository or cloud backup name."],
   renameFile:["Rename file",["Open the file you want to rename, then tap Rename file.","Enter its new relative path and confirm. Update imports, links and other references to the old path if needed."],"The file contents stay unchanged; remote repositories are not automatically updated."],
   deleteFile:["Delete file",["Select the correct file, tap Delete file and read the confirmation carefully.","Export a backup or save a checkpoint first if needed, then confirm only if you intend to remove it."],"This local deletion cannot be undone with the normal Delete action. At least one file must remain."],
-  delete:["Delete project",["Select the correct project and export a backup first if you need it.","Tap Delete project, review the name and file count, and confirm only if you intend to remove the local project."],"This cannot be undone. It does not delete separate cloud backups, shared projects or GitHub repositories."]
+  delete:["Delete project",["Select the correct project and export a backup first if you need it.","Tap Delete project, review the name and file count, then type the exact case-sensitive project name. The Delete project button only enables when it matches."],"This cannot be undone. It does not delete separate cloud backups, shared projects or GitHub repositories."]
 };
 function initStudioFileHelp(){
   const dialog=$("fileHelpDialog"),title=$("fileHelpTitle"),steps=$("fileHelpSteps"),note=$("fileHelpNote");
